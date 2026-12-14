@@ -37,15 +37,16 @@
 </section>
 
 <section class="card blue">
-  <div class="card-head"><span class="hic"><?= ic('building') ?></span><h2>Session dates by school<small>Each school's 12 months for every session</small></h2></div>
-  <div class="table-wrap"><table class="simple-table"><thead><tr><th>School</th><?php foreach (array_reverse($sessions) as $s): ?><th><?= esc($s['label']) ?></th><?php endforeach ?></tr></thead><tbody>
+  <div class="card-head"><span class="hic"><?= ic('building') ?></span><h2>Session dates by school<small>Each school's 12 months, and the session it is working in now (chosen by the school)</small></h2></div>
+  <div class="table-wrap"><table class="simple-table"><thead><tr><th>School</th><th>Working in</th><?php foreach (array_reverse($sessions) as $s): ?><th><?= esc($s['label']) ?></th><?php endforeach ?></tr></thead><tbody>
     <?php foreach ($schools as $sc): $m = (int) $sc['session_start_month']; ?>
-      <tr><td><b><?= esc($sc['name']) ?></b><div class="small muted"><?= esc($sc['code']) ?><?= $sc['status'] !== 'Active' ? ' · ' . esc($sc['status']) : '' ?></div></td>
+      <tr><td><b><?= esc($sc['name']) ?></b><div class="small muted"><?= esc($sc['code']) ?><?= $sc['status'] !== 'Active' ? ' · ' . esc($sc['status']) : '' ?></div></td><td><?= $sc['current_session'] ? '<span class="pill green">' . esc($sc['current_session']) . '</span>' : '<span class="muted">—</span>' ?></td>
         <?php foreach (array_reverse($sessions) as $s): $y = (int) $s['start_year']; ?>
           <td class="nowrap small"><?= month_name($m, true) ?> <?= $y ?> – <?= month_name($m === 1 ? 12 : $m - 1, true) ?> <?= $m === 1 ? $y : $y + 1 ?></td>
         <?php endforeach ?></tr>
     <?php endforeach ?>
   </tbody></table></div>
+  <?= view('sa/_pager', ['total' => $total, 'per' => $per, 'pageNo' => $pageNo]) ?>
 </section>
 <?= $this->endSection() ?>
 

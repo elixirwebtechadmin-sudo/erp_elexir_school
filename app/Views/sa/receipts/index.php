@@ -1,12 +1,6 @@
 <?= $this->extend('sa/layout') ?>
 <?= $this->section('content') ?>
-<?php
-$cur    = array_filter($rows, static fn ($r) => $current && $r['session'] === $current['label']);
-$billed = array_sum(array_column($cur, 'total'));
-$coll   = array_sum(array_map(static fn ($r) => $r['paid_on'] ? $r['total'] : 0, $cur));
-$od     = array_filter($rows, static fn ($r) => $r['status'] === 'Overdue');
-$due    = array_filter($rows, static fn ($r) => $r['status'] === 'Due');
-?>
+
 <section class="page-head">
   <div><h1>Subscriptions &amp; receipts</h1><p>Receipts are created automatically on each school's billing date, with pro-rata receipts for part cycles.</p></div>
   <div class="page-actions"><?php if (can('receipts', 'create')): ?>
@@ -15,10 +9,10 @@ $due    = array_filter($rows, static fn ($r) => $r['status'] === 'Due');
 </section>
 
 <section class="stats" aria-label="Receipt totals">
-  <article class="stat blue"><div class="stat-top"><div class="stat-icon"><?= ic('receipt') ?></div></div><div class="stat-value"><?= inr($billed) ?></div><div class="stat-label">Billed in <?= esc($current['label'] ?? '') ?></div></article>
-  <article class="stat green"><div class="stat-top"><div class="stat-icon"><?= ic('check') ?></div></div><div class="stat-value"><?= inr($coll) ?></div><div class="stat-label">Collected in <?= esc($current['label'] ?? '') ?></div></article>
-  <article class="stat orange"><div class="stat-top"><div class="stat-icon"><?= ic('cal') ?></div></div><div class="stat-value"><?= inr(array_sum(array_column($due, 'total'))) ?></div><div class="stat-label"><?= count($due) ?> due, not yet late</div></article>
-  <article class="stat red"><div class="stat-top"><div class="stat-icon"><?= ic('lock') ?></div></div><div class="stat-value"><?= inr(array_sum(array_column($od, 'total'))) ?></div><div class="stat-label"><?= count($od) ?> overdue</div></article>
+  <article class="stat blue"><div class="stat-top"><div class="stat-icon"><?= ic('receipt') ?></div></div><div class="stat-value"><?= inr($k['billed']) ?></div><div class="stat-label">Billed in <?= esc($current['label'] ?? '') ?></div></article>
+  <article class="stat green"><div class="stat-top"><div class="stat-icon"><?= ic('check') ?></div></div><div class="stat-value"><?= inr($k['collected']) ?></div><div class="stat-label">Collected in <?= esc($current['label'] ?? '') ?></div></article>
+  <article class="stat orange"><div class="stat-top"><div class="stat-icon"><?= ic('cal') ?></div></div><div class="stat-value"><?= inr($k['due']) ?></div><div class="stat-label"><?= (int) $k['due_n'] ?> due, not yet late</div></article>
+  <article class="stat red"><div class="stat-top"><div class="stat-icon"><?= ic('lock') ?></div></div><div class="stat-value"><?= inr($k['overdue']) ?></div><div class="stat-label"><?= (int) $k['overdue_n'] ?> overdue</div></article>
 </section>
 
 <section class="card orange" style="--ewt-dt-min:820px">
@@ -56,19 +50,19 @@ $due    = array_filter($rows, static fn ($r) => $r['status'] === 'Due');
 (function () {
   var U = EwtUI, esc = U.escape, $ = function (s) { return document.querySelector(s); };
   var base = <?= json_encode(site_url('super-admin/receipts')) ?>, canE = <?= can('receipts', 'edit') ? 'true' : 'false' ?>;
-  var rows = <?= json_encode(array_values($rows), JSON_HEX_TAG | JSON_HEX_AMP) ?>;
   var stc = { Paid: 'green', Due: 'orange', Overdue: 'red' }, kc = { Annual: 'green', Monthly: 'blue', Quarterly: 'blue', 'Half-yearly': 'purple', 'Pro-rata': 'orange', Adjustment: 'orange' };
   function inr(n) { return '₹' + Math.round(n).toLocaleString('en-IN'); }
   function fd(d) { return d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : ''; }
   function fm(d) { return new Date(d).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }); }
   var dt = new U.DataTable('#rTable', {
     title: 'Subscription receipts', filename: 'subscription-receipts', pageSize: 10, pageSizes: [10, 25, 50], toolbar: $('#filters'),
-    searchPlaceholder: 'Search receipt no. or school…', selectable: canE, data: rows,
+    searchPlaceholder: 'Search receipt no. or school…', selectable: canE,
+    server: { url: <?= json_encode(site_url('super-admin/receipts/list')) ?>, params: function () { return { session: $('#fSession').value, status: $('#fStatus').value, cycle: $('#fCycle').value }; } },
     selectionActions: canE ? [{ label: 'Mark selected as paid (NEFT, today)', onClick: function (sel) {
       var f = $('#bulkForm'); f.querySelectorAll('input[name="ids[]"]').forEach(function (i) { i.remove(); });
       sel.filter(function (r) { return !r.paid_on; }).forEach(function (r) { var i = document.createElement('input'); i.type = 'hidden'; i.name = 'ids[]'; i.value = r.id; f.appendChild(i); });
       if (!f.querySelector('input[name="ids[]"]')) { U.notify.info('The selected receipts are already paid.'); return; }
-      U.confirm({ title: 'Mark ' + f.querySelectorAll('input[name="ids[]"]').length + ' receipt(s) as paid?', message: 'They will be recorded as paid today by NEFT.' }).then(function (ok) { if (ok) f.submit(); });
+      U.confirm({ title: 'Mark ' + f.querySelectorAll('input[name="ids[]"]').length + ' receipt(s) as paid?', message: 'They will be recorded as paid today by NEFT. Only rows selected on this page are included.' }).then(function (ok) { if (ok) f.submit(); });
     } }] : null,
     columns: [
       { key: 'receipt_no', label: 'Receipt', primary: true, render: function (r) { return '<a class="linkbtn" href="' + base + '/' + r.id + '"><b class="nowrap">' + esc(r.receipt_no) + '</b></a><div class="small muted">' + esc(r.session) + '</div>'; } },
@@ -89,12 +83,7 @@ $due    = array_filter($rows, static fn ($r) => $r['status'] === 'Due');
     $('#pmInfo').innerHTML = '<span><b>' + esc(e.row.receipt_no) + '</b> · ' + esc(e.row.school) + ' · ' + inr(e.row.total) + '</span>';
     openModal('payModal');
   });
-  function apply() {
-    var s = $('#fSession').value, st = $('#fStatus').value, c = $('#fCycle').value;
-    dt.setFilter(s || st || c ? function (r) { return (!s || r.session === s) && (!st || r.status === st) && (!c || r.billing_cycle === c); } : null);
-  }
-  ['#fSession', '#fStatus', '#fCycle'].forEach(function (id) { $(id).onchange = apply; });
-  apply();
+  ['#fSession', '#fStatus', '#fCycle'].forEach(function (id) { $(id).onchange = function () { dt.reload(); }; });
 })();
 </script>
 <?= $this->endSection() ?>

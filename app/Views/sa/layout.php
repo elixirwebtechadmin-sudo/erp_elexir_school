@@ -19,6 +19,7 @@ $nav = [
     'Admin' => [
         ['modules', 'super-admin/modules', 'grid', 'Module types'],
         ['users', 'super-admin/users', 'key', 'Users & Roles'],
+        ['activity', 'super-admin/activity', 'eye', 'Activity log'],
     ],
 ];
 $icons = [
@@ -88,7 +89,7 @@ $roleKey = $me['role_key'] ?? '';
     </div></div>
     <nav class="nav" aria-label="Main navigation">
       <?php foreach ($nav as $group => $items):
-          $items = array_filter($items, static fn ($n) => can($n[0], 'view'));
+          $items = array_filter($items, static fn ($n) => $n[0] === 'activity' ? is_super() : can($n[0], 'view'));
           if (! $items) continue; ?>
         <div class="nav-label"><?= $group ?></div>
         <?php foreach ($items as [$id, $url, $icon, $label]): ?>

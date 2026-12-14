@@ -228,7 +228,8 @@
       search: true, searchPlaceholder: 'Search…', exportable: true, printable: true,
       selectable: false, selectionActions: null, responsive: true, compact: false,
       emptyText: 'No records found', title: '', filename: 'export', toolbar: null,
-      onRowClick: null, sort: null
+      onRowClick: null, sort: null,
+      server: null   // { url: '/list', params: function () { return { status: 'Paid' }; } } → GET url?page&size&q&sort&dir&… returns { rows: [], total: n }
     }, options);
     this.data = this.o.data.slice();
     this.q = ''; this.page = 1; this.size = this.o.pageSize;
@@ -236,6 +237,7 @@
     this.sortDir = this.o.sort && this.o.sort.dir === 'desc' ? -1 : 1;
     this.filterFn = null; this.selected = []; this.events = {};
     this.id = 'ewtdt' + (++uid);
+    this._seq = 0; this._loadedKey = null; this._serverRows = null; this._serverTotal = 0;
     this._build();
     this.render();
   }
@@ -282,7 +284,7 @@
 
     // events
     var input = this.el.querySelector('.ewt-dt-search input'), t;
-    if (input) input.addEventListener('input', function () { clearTimeout(t); t = setTimeout(function () { self.search(input.value); }, 150); });
+    if (input) input.addEventListener('input', function () { clearTimeout(t); t = setTimeout(function () { self.search(input.value); }, o.server ? 350 : 150); });
     this.thead.addEventListener('click', function (e) {
       var b = e.target.closest('.ewt-dt-sort'); if (!b) return;
       var k = b.dataset.key;
@@ -339,7 +341,24 @@
     if (typeof x === 'number' && typeof y === 'number') return x - y;
     return String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: 'base' });
   };
+  DataTable.prototype._params = function (extra) {
+    var o = this.o, p = assign({ page: this.page, size: this.size, q: this.q, sort: this.sortKey || '', dir: this.sortDir === -1 ? 'desc' : 'asc' }, o.server.params ? o.server.params() : {}, extra || {});
+    return Object.keys(p).filter(function (k) { return p[k] !== '' && p[k] != null; }).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(p[k]); }).join('&');
+  };
+  DataTable.prototype._url = function (extra) { var u = this.o.server.url; return u + (u.indexOf('?') > -1 ? '&' : '?') + this._params(extra); };
+  DataTable.prototype._load = function (key) {
+    var self = this, seq = ++this._seq;
+    this.el.classList.add('ewt-loading'); this.el.setAttribute('aria-busy', 'true');
+    fetch(this._url(), { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (d) { if (seq !== self._seq) return; self._serverRows = d.rows || []; self._serverTotal = +d.total || 0; self._error = false; done(); })
+      .catch(function () { if (seq !== self._seq) return; self._serverRows = []; self._serverTotal = 0; self._error = true; done(); });
+    function done() { self._loadedKey = key; self.selected = []; self.el.classList.remove('ewt-loading'); self.el.removeAttribute('aria-busy'); self.render(); self._emit('load', { total: self._serverTotal }); }
+  };
+  /** Server mode: fetch again (e.g. after a filter outside the table changed) */
+  DataTable.prototype.reload = function (resetPage) { if (resetPage !== false) this.page = 1; this._loadedKey = null; return this.render(); };
   DataTable.prototype.rows = function () {
+    if (this.o.server) return this._serverRows || [];
     var self = this, o = this.o, q = this.q.toLowerCase();
     var r = this.data.filter(function (row) {
       if (self.filterFn && !self.filterFn(row)) return false;
@@ -358,11 +377,20 @@
   };
 
   DataTable.prototype.render = function () {
-    var self = this, o = this.o, all = this.rows(), total = all.length;
+    var self = this, o = this.o;
+    if (o.server) {
+      var key = this._params();
+      if (key !== this._loadedKey) {
+        if (this._serverRows === null) this.tbody.innerHTML = '<tr class="ewt-dt-empty"><td colspan="' + (o.columns.length + (o.selectable ? 1 : 0)) + '">Loading…</td></tr>';
+        this._load(key);
+        return this;
+      }
+    }
+    var all = this.rows(), total = o.server ? this._serverTotal : all.length;
     var pages = o.paging ? Math.max(1, Math.ceil(total / this.size)) : 1;
-    if (this.page > pages) this.page = pages;
+    if (this.page > pages) { this.page = pages; if (o.server) return this.render(); }
     var start = o.paging ? (this.page - 1) * this.size : 0;
-    var rows = o.paging ? all.slice(start, start + this.size) : all;
+    var rows = o.server ? all : (o.paging ? all.slice(start, start + this.size) : all);
     this._pageRows = rows; this._filtered = all;
 
     // header sort state
@@ -376,7 +404,7 @@
 
     var colspan = o.columns.length + (o.selectable ? 1 : 0);
     if (!rows.length) {
-      this.tbody.innerHTML = '<tr class="ewt-dt-empty"><td colspan="' + colspan + '">' + svg('inbox', 34) + esc(this.q ? 'No results for “' + this.q + '”' : o.emptyText) + '</td></tr>';
+      this.tbody.innerHTML = '<tr class="ewt-dt-empty"><td colspan="' + colspan + '">' + svg('inbox', 34) + esc(this._error ? 'Could not load the list. Check your connection and try again.' : this.q ? 'No results for “' + this.q + '”' : o.emptyText) + '</td></tr>';
     } else {
       this.tbody.innerHTML = rows.map(function (row, ri) {
         var sel = self.selected.indexOf(row) > -1;
@@ -406,8 +434,8 @@
 
     // info + pages
     var info = this.el.querySelector('.ewt-dt-info');
-    var filteredNote = total !== this.data.length ? ' (filtered from ' + this.data.length + ')' : '';
-    info.textContent = total ? (o.paging ? 'Showing ' + (start + 1) + '–' + (start + rows.length) + ' of ' + total : total + (total === 1 ? ' record' : ' records')) + filteredNote : '0 records' + filteredNote;
+    var filteredNote = !o.server && total !== this.data.length ? ' (filtered from ' + this.data.length + ')' : '';
+    info.textContent = total ? (o.paging ? 'Showing ' + (start + 1).toLocaleString('en-IN') + '–' + (start + rows.length).toLocaleString('en-IN') + ' of ' + total.toLocaleString('en-IN') : total + (total === 1 ? ' record' : ' records')) + filteredNote : '0 records' + filteredNote;
     var nav = this.el.querySelector('.ewt-dt-pages');
     if (nav) {
       var p = this.page, list = [];
@@ -442,6 +470,7 @@
   DataTable.prototype._exportCols = function () { return this.o.columns.filter(function (c) { return c.export !== false && (c.key || c.value || c.exportValue); }); };
   DataTable.prototype._exportVal = function (row, c) { var v = typeof c.exportValue === 'function' ? c.exportValue(row) : this._val(row, c); return v == null ? '' : v; };
   DataTable.prototype.exportCSV = function (filename) {
+    if (this.o.server) { location.href = this._url({ export: 'csv', page: '', size: '' }); this._emit('export', { rows: this._serverTotal }); return this; }
     var self = this, cols = this._exportCols(), rows = this.getRows();
     var q = function (v) { v = String(v); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
     var csv = [cols.map(function (c) { return q(c.label || c.key); }).join(',')].concat(rows.map(function (r) { return cols.map(function (c) { return q(self._exportVal(r, c)); }).join(','); })).join('\r\n');

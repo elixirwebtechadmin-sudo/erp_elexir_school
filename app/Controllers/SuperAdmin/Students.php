@@ -4,38 +4,49 @@ namespace App\Controllers\SuperAdmin;
 
 class Students extends BaseSA
 {
-    /** Search by name, permanent ID (EWT000123), yearly ID (SPS2627-0142) or admission no. */
     public function index()
     {
-        $q        = trim((string) $this->request->getGet('q'));
-        $schoolId = (int) $this->request->getGet('school');
-        $current  = $this->db->table('academic_sessions')->where('is_current', 1)->get()->getRowArray();
-        $session  = (int) ($this->request->getGet('session') ?: ($current['id'] ?? 0));
-
-        $b = $this->db->table('student_enrollments e')
-            ->select('st.id, st.uid, st.name, st.gender, st.admission_no, st.status student_status, e.student_yearly_id, e.roll_no, e.status, e.attendance_pct,
-                      c.name class_name, sec.name section, s.id school_id, s.name school, s.code, a.label session')
-            ->join('students st', 'st.id = e.student_id')->join('schools s', 's.id = e.school_id')
-            ->join('classes c', 'c.id = e.class_id')->join('sections sec', 'sec.id = e.section_id')->join('academic_sessions a', 'a.id = e.session_id');
-        if ($q !== '') {
-            // An exact ID finds the student in any session
-            if (preg_match('/^(EWT\d{6}|[A-Z]{2,6}\d{4}-\d{4})$/i', $q)) {
-                $b->groupStart()->where('st.uid', strtoupper($q))->orWhere('e.student_yearly_id', strtoupper($q))->groupEnd();
-            } else {
-                $b->where('e.session_id', $session)->groupStart()->like('st.name', $q)->orLike('st.admission_no', $q)->orLike('e.student_yearly_id', $q)->groupEnd();
-            }
-        } else {
-            $b->where('e.session_id', $session);
-        }
-        if ($schoolId) {
-            $b->where('e.school_id', $schoolId);
-        }
-        $rows  = $b->orderBy('s.name')->orderBy('c.sort_order')->orderBy('sec.name')->orderBy('e.roll_no')->limit(500)->get()->getResultArray();
-        $total = $this->db->table('student_enrollments')->where('session_id', $session)->countAllResults();
+        $current = $this->db->table('academic_sessions')->where('is_current', 1)->get()->getRowArray();
 
         return $this->render('students/index', [
-            'title' => 'Students', 'page' => 'students', 'rows' => $rows, 'q' => $q, 'schoolId' => $schoolId, 'session' => $session, 'total' => $total,
+            'title' => 'Students', 'page' => 'students', 'q' => (string) $this->request->getGet('q'), 'session' => (int) ($this->request->getGet('session') ?: ($current['id'] ?? 0)),
+            'schoolId' => (int) $this->request->getGet('school'),
             'schools' => $this->db->table('schools')->select('id, name, code')->orderBy('name')->get()->getResultArray(), 'sessions' => $this->sessionsList(),
+        ]);
+    }
+
+    /**
+     * JSON / CSV, server-side. Search by name, admission no., permanent ID (EWT000123) or yearly ID (SPS2627-0142).
+     * An exact ID finds the student in any session.
+     */
+    public function list()
+    {
+        $q  = trim((string) $this->request->getGet('q'));
+        $b  = $this->db->table('student_enrollments e')
+            ->select('st.id, st.uid, st.name, st.gender, st.admission_no, e.student_yearly_id, e.roll_no, e.status, e.attendance_pct,
+                      c.name class_name, c.sort_order, sec.name section, s.id school_id, s.name school, s.code, a.label session')
+            ->join('students st', 'st.id = e.student_id')->join('schools s', 's.id = e.school_id')
+            ->join('classes c', 'c.id = e.class_id')->join('sections sec', 'sec.id = e.section_id')->join('academic_sessions a', 'a.id = e.session_id');
+        $exact = preg_match('/^(EWT\d{6}|[A-Z]{2,6}\d{4}-\d{4})$/i', $q);
+        if ($exact) {
+            $b->groupStart()->where('st.uid', strtoupper($q))->orWhere('e.student_yearly_id', strtoupper($q))->groupEnd();
+        } elseif ($sid = (int) $this->request->getGet('session')) {
+            $b->where('e.session_id', $sid);
+        }
+        $school = (int) $this->request->getGet('school');
+        if ($school) {
+            $b->where('e.school_id', $school);
+        }
+        $sid = (int) $this->request->getGet('session');
+
+        return \App\Libraries\ServerTable::respond($b, [
+            'count'   => $exact ? null : fn () => $this->db->table('student_enrollments')->where(array_filter(['session_id' => $sid, 'school_id' => $school]))->countAllResults(),
+            'search'  => $exact ? [] : ['st.name', 'st.admission_no', 'e.student_yearly_id', 'st.uid'],
+            'sort'    => ['name' => 'st.name', 'student_yearly_id' => 'e.student_yearly_id', 'school' => 's.name', 'class_name' => 'c.sort_order', 'attendance_pct' => 'e.attendance_pct', 'status' => 'e.status'],
+            'default' => ['e.id', 'DESC'],          // newest first: uses the primary key, fast across lakhs of rows
+            'file'    => 'students',
+            'csv'     => ['Permanent ID' => 'uid', 'Yearly ID' => 'student_yearly_id', 'Admission no.' => 'admission_no', 'Name' => 'name', 'Gender' => 'gender',
+                'School' => 'school', 'Session' => 'session', 'Class' => fn ($r) => $r['class_name'] . '-' . $r['section'], 'Roll' => 'roll_no', 'Attendance %' => 'attendance_pct', 'Status' => 'status'],
         ]);
     }
 

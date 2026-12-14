@@ -3,7 +3,50 @@
 use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
-$routes->get('/', static fn () => redirect()->to(site_url('super-admin')));
+// School sign-in: common page (search your school) and each school's own page
+$routes->get('/', 'SchoolLogin::index');
+$routes->get('school-search', 'SchoolLogin::search');
+$routes->get('s/(:segment)', 'SchoolLogin::school/$1');
+$routes->post('s/(:segment)/login', 'SchoolLogin::attempt/$1');
+$routes->get('s/(:segment)/logout', 'SchoolLogin::logout/$1');
+
+// School admin panel: /s/{slug}/admin
+$routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', 'filter' => 'schoolauth:admin'], static function ($routes) {
+    $routes->get('/', 'Dashboard::index/$1');
+    $routes->get('config', 'Configuration::index/$1');
+    $routes->post('config/sessions/(:num)/(:alpha)', 'Configuration::session/$1/$2/$3');      // activate | deactivate | current
+    $routes->post('config/classes', 'Configuration::addClass/$1');
+    $routes->post('config/classes/(:num)/(:alpha)', 'Configuration::classAction/$1/$2/$3');   // rename | up | down | delete | section
+    $routes->post('config/sections/(:num)/(:alpha)', 'Configuration::sectionAction/$1/$2/$3'); // capacity | delete
+    $routes->post('config/running', 'Configuration::running/$1');                              // switch classes / sections on or off in a session
+    $routes->get('admission', 'Admission::new/$1');
+    $routes->post('admission', 'Admission::create/$1');
+    $routes->get('admission/sibling', 'Admission::sibling/$1');
+    $routes->post('admission/sibling/find', 'Admission::findParent/$1');
+    $routes->post('admission/sibling', 'Admission::createSibling/$1');
+    $routes->get('admission/done', 'Admission::done/$1');
+    $routes->get('students', 'Students::index/$1');
+    $routes->get('students/list', 'Students::list/$1');
+    $routes->get('students/(:num)', 'Students::show/$1/$2');
+    $routes->post('students/(:num)/password', 'Students::password/$1/$2');
+    $routes->get('activity', 'Activity::index/$1');
+    $routes->get('activity/list', 'Activity::list/$1');
+    $routes->get('profile', 'Profile::index/$1');
+    $routes->post('profile', 'Profile::save/$1');
+    $routes->get('m/(:segment)', 'Placeholder::index/$1/$2');
+});
+
+// Parent / student panel: /s/{slug}/parent
+$routes->group('s/(:segment)/parent', ['namespace' => 'App\Controllers\Family', 'filter' => 'schoolauth:family'], static function ($routes) {
+    $routes->get('/', 'Home::index/$1');
+    $routes->get('child/(:num)', 'Home::child/$1/$2');
+    $routes->get('attendance', 'Pages::attendance/$1');
+    $routes->get('results', 'Pages::results/$1');
+    $routes->get('fees', 'Pages::fees/$1');
+    $routes->get('profile', 'Pages::profile/$1');
+    $routes->post('profile', 'Pages::password/$1');
+    $routes->get('m/(:segment)', 'Pages::soon/$1/$2');
+});
 
 // Sign in (platform team)
 $routes->get('login', 'Auth::login');
@@ -19,7 +62,8 @@ $routes->group('super-admin', ['namespace' => 'App\Controllers\SuperAdmin', 'fil
         $routes->get('/', 'Schools::index');
         $routes->get('new', 'Schools::new');
         $routes->post('/', 'Schools::create');
-        $routes->get('quote', 'Schools::quote');                    // JSON billing preview for the form
+        $routes->get('quote', 'Schools::quote');
+        $routes->get('list', 'Schools::list');                    // JSON billing preview for the form
         $routes->get('(:num)', 'Schools::show/$1');
         $routes->get('(:num)/edit', 'Schools::edit/$1');
         $routes->post('(:num)', 'Schools::update/$1');
@@ -37,6 +81,7 @@ $routes->group('super-admin', ['namespace' => 'App\Controllers\SuperAdmin', 'fil
 
     $routes->group('receipts', ['filter' => 'saauth:receipts'], static function ($routes) {
         $routes->get('/', 'Receipts::index');
+        $routes->get('list', 'Receipts::list');
         $routes->post('generate', 'Receipts::generate');
         $routes->post('pay-bulk', 'Receipts::payBulk');
         $routes->get('(:num)', 'Receipts::show/$1');
@@ -46,6 +91,7 @@ $routes->group('super-admin', ['namespace' => 'App\Controllers\SuperAdmin', 'fil
 
     $routes->group('students', ['filter' => 'saauth:students'], static function ($routes) {
         $routes->get('/', 'Students::index');
+        $routes->get('list', 'Students::list');
         $routes->get('(:num)', 'Students::show/$1');
     });
 
@@ -60,6 +106,7 @@ $routes->group('super-admin', ['namespace' => 'App\Controllers\SuperAdmin', 'fil
 
     $routes->group('leads', ['filter' => 'saauth:leads'], static function ($routes) {
         $routes->get('/', 'Leads::index');
+        $routes->get('list', 'Leads::list');
         $routes->post('/', 'Leads::create');
         $routes->get('(:num)', 'Leads::show/$1');
         $routes->post('(:num)', 'Leads::update/$1');
@@ -75,8 +122,12 @@ $routes->group('super-admin', ['namespace' => 'App\Controllers\SuperAdmin', 'fil
         $routes->post('(:num)/delete', 'Modules::delete/$1');
     });
 
+    $routes->get('activity', 'Activity::index');
+    $routes->get('activity/list', 'Activity::list');
+
     $routes->group('users', ['filter' => 'saauth:users'], static function ($routes) {
         $routes->get('/', 'Users::index');
+        $routes->get('school-admins', 'Users::schoolAdmins');
         $routes->post('/', 'Users::create');
         $routes->post('(:num)', 'Users::update/$1');
         $routes->post('(:num)/status', 'Users::status/$1');

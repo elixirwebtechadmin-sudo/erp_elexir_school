@@ -1,9 +1,7 @@
 <?= $this->extend('sa/layout') ?>
 <?= $this->section('content') ?>
 <?php
-$count = array_count_values(array_column($rows, 'stage'));
 $today = date('Y-m-d');
-$dueFU = count(array_filter($rows, static fn ($r) => $r['follow_up_on'] && $r['follow_up_on'] <= $today && ! in_array($r['stage'], ['Won', 'Lost'], true)));
 $sc    = ['New' => 'blue', 'Contacted' => 'blue', 'Demo Scheduled' => 'purple', 'Proposal Sent' => 'orange', 'Negotiation' => 'orange', 'Won' => 'green', 'Lost' => 'red'];
 ?>
 <section class="page-head">
@@ -12,7 +10,7 @@ $sc    = ['New' => 'blue', 'Contacted' => 'blue', 'Demo Scheduled' => 'purple', 
 </section>
 
 <section style="display:flex;gap:8px;flex-wrap:wrap" aria-label="Filter by stage">
-  <button type="button" class="btn btn-ghost btn-sm stage-btn" data-stage="" aria-pressed="true">All <b><?= count($rows) ?></b></button>
+  <button type="button" class="btn btn-ghost btn-sm stage-btn" data-stage="" aria-pressed="true">All <b><?= array_sum($count) ?></b></button>
   <button type="button" class="btn btn-ghost btn-sm stage-btn" data-stage="__due" aria-pressed="false">Follow-up due <b><?= $dueFU ?></b></button>
   <?php foreach ($stages as $st): ?><button type="button" class="btn btn-ghost btn-sm stage-btn" data-stage="<?= esc($st, 'attr') ?>" aria-pressed="false"><span class="pill <?= $sc[$st] ?>" style="padding:2px 8px"><?= $st ?></span> <b><?= (int) ($count[$st] ?? 0) ?></b></button><?php endforeach ?>
 </section>
@@ -41,8 +39,9 @@ $sc    = ['New' => 'blue', 'Contacted' => 'blue', 'Demo Scheduled' => 'purple', 
 (function () {
   var U = EwtUI, esc = U.escape, base = <?= json_encode(site_url('super-admin/leads/')) ?>, today = <?= json_encode($today) ?>;
   var sc = <?= json_encode($sc) ?>;
+  var stage = '';
   var dt = new U.DataTable('#leadTable', { title: 'Leads', filename: 'leads', pageSize: 10, pageSizes: [10, 25, 50], searchPlaceholder: 'Search school, contact, city or phone…',
-    data: <?= json_encode($rows, JSON_HEX_TAG | JSON_HEX_AMP) ?>, onRowClick: function (r) { location.href = base + r.id; },
+    server: { url: <?= json_encode(site_url('super-admin/leads/list')) ?>, params: function () { return { stage: stage }; } }, onRowClick: function (r) { location.href = base + r.id; },
     columns: [
       { key: 'school_name', label: 'School', primary: true, searchText: function (r) { return r.school_name + ' ' + r.contact_name + ' ' + r.city + ' ' + r.phone; },
         render: function (r) { return '<a class="linkbtn" href="' + base + r.id + '"><b>' + esc(r.school_name) + '</b></a><div class="small muted">' + esc(r.city) + (r.students ? ' · ' + (+r.students).toLocaleString('en-IN') + ' students' : '') + '</div>'; } },
@@ -58,8 +57,7 @@ $sc    = ['New' => 'blue', 'Contacted' => 'blue', 'Demo Scheduled' => 'purple', 
   document.querySelectorAll('.stage-btn').forEach(function (b) {
     b.onclick = function () {
       document.querySelectorAll('.stage-btn').forEach(function (x) { x.setAttribute('aria-pressed', x === b); x.classList.toggle('btn-brand', x === b); x.classList.toggle('btn-ghost', x !== b); });
-      var s = b.dataset.stage;
-      dt.setFilter(!s ? null : s === '__due' ? function (r) { return r.follow_up_on && r.follow_up_on <= today && r.stage !== 'Won' && r.stage !== 'Lost'; } : function (r) { return r.stage === s; });
+      stage = b.dataset.stage; dt.reload();
     };
   });
   <?php if ($openNew && can('leads', 'create')): ?>openModal('leadModal');<?php endif ?>

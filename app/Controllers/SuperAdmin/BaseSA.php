@@ -35,6 +35,7 @@ abstract class BaseSA extends BaseController
             $this->billing->generate();
             cache()->save('receipts_generated_on', $today, DAY);
         }
+        \App\Libraries\ActivityLog::purgeDaily();   // keep 30 days of activity
     }
 
     /** Stop with a message when the role may not do this. */

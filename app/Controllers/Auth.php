@@ -39,6 +39,10 @@ class Auth extends BaseController
             ->get()->getRowArray();
 
         if (! $user || ! password_verify((string) $this->request->getPost('password'), $user['password_hash'])) {
+            if ($user) {
+                \App\Libraries\ActivityLog::write('Failed sign-in', 'Wrong password', ['school_id' => null, 'user_id' => (int) $user['id'], 'name' => $user['name'], 'role' => $user['role_name']]);
+            }
+
             return redirect()->back()->withInput()->with('error', 'Email or password is wrong.');
         }
         if ($user['status'] !== 'Active') {
@@ -55,6 +59,8 @@ class Auth extends BaseController
             'role_key' => $user['role_key'], 'role_name' => $user['role_name'], 'perms' => $perms, 'checked_at' => time(),
         ]);
 
+        \App\Libraries\ActivityLog::write('Signed in', 'Super admin panel');
+
         $return = session('sa_return');
         session()->remove('sa_return');
 
@@ -64,6 +70,9 @@ class Auth extends BaseController
 
     public function logout()
     {
+        if (session('sa_user')) {
+            \App\Libraries\ActivityLog::write('Signed out', 'Super admin panel');
+        }
         session()->destroy();
 
         return redirect()->to(site_url('login'));

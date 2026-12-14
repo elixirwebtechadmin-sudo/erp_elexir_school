@@ -8,17 +8,37 @@ class Schools extends BaseSA
 {
     public function index()
     {
-        $rows = $this->db->query(
-            'SELECT s.id, s.code, s.slug, s.name, s.city, s.status, s.billing_cycle, s.student_basis, s.contracted_students,
-                    s.session_start_month, s.joined_on, s.brand_color, s.logo_url, p.name package, p.pricing_type,
-                    COALESCE(SUM(IF(r.paid_on IS NULL, r.total, 0)), 0) outstanding,
-                    COALESCE(SUM(IF(r.paid_on IS NULL AND r.due_on < CURDATE(), 1, 0)), 0) overdue
-             FROM schools s JOIN packages p ON p.id = s.package_id
-             LEFT JOIN subscription_receipts r ON r.school_id = s.id
-             GROUP BY s.id ORDER BY s.name'
-        )->getResultArray();
+        $t = $this->db->query('SELECT COUNT(*) total, SUM(status = "Active") active, SUM(IF(status = "Active", contracted_students, 0)) students FROM schools')->getRowArray();
+        $u = $this->db->query('SELECT COALESCE(SUM(total), 0) unpaid FROM subscription_receipts WHERE paid_on IS NULL')->getRow()->unpaid;
 
-        return $this->render('schools/index', ['title' => 'Schools', 'page' => 'schools', 'rows' => $rows]);
+        return $this->render('schools/index', ['title' => 'Schools', 'page' => 'schools', 't' => $t, 'unpaid' => $u]);
+    }
+
+    /** JSON / CSV for the schools table (server-side paging) */
+    public function list()
+    {
+        $b = $this->db->table('schools s')
+            ->select('s.id, s.code, s.slug, s.name, s.city, s.status, s.billing_cycle, s.student_basis, s.contracted_students, s.session_start_month, s.joined_on, s.brand_color, s.logo_url, p.name package, p.pricing_type,
+                (SELECT COALESCE(SUM(r.total), 0) FROM subscription_receipts r WHERE r.school_id = s.id AND r.paid_on IS NULL) outstanding,
+                (SELECT COUNT(*) FROM subscription_receipts r WHERE r.school_id = s.id AND r.paid_on IS NULL AND r.due_on < CURDATE()) overdue,
+                (SELECT a.label FROM school_sessions ss JOIN academic_sessions a ON a.id = ss.session_id WHERE ss.school_id = s.id AND ss.is_current = 1 LIMIT 1) current_session', false)
+            ->join('packages p', 'p.id = s.package_id');
+        if (in_array($status = $this->request->getGet('status'), ['Active', 'Suspended'], true)) {
+            $b->where('s.status', $status);
+        }
+        if ($pkg = (int) $this->request->getGet('package')) {
+            $b->where('s.package_id', $pkg);
+        }
+
+        return \App\Libraries\ServerTable::respond($b, [
+            'search'  => ['s.name', 's.code', 's.city', 's.slug'],
+            'sort'    => ['name' => 's.name', 'package' => 'p.name', 'billing_cycle' => 's.billing_cycle', 'contracted_students' => 's.contracted_students', 'joined_on' => 's.joined_on', 'outstanding' => 'outstanding', 'status' => 's.status'],
+            'default' => ['s.name', 'ASC'],
+            'file'    => 'schools',
+            'csv'     => ['Code' => 'code', 'School' => 'name', 'City' => 'city', 'Package' => 'package', 'Billing' => fn ($r) => cycle_label($r['billing_cycle']),
+                'Session start' => fn ($r) => month_name((int) $r['session_start_month']), 'Current session' => 'current_session', 'Students' => 'contracted_students',
+                'Joined' => 'joined_on', 'Unpaid' => 'outstanding', 'Status' => 'status'],
+        ]);
     }
 
     public function new()
@@ -148,7 +168,7 @@ class Schools extends BaseSA
         // School admin login (level 2: created by the super admin)
         $db->table('users')->insert([
             'school_id' => $id, 'role_id' => $db->table('roles')->where('role_key', 'school_admin')->get()->getRow()->id,
-            'name' => $this->request->getPost('admin_name'), 'email' => strtolower($this->request->getPost('admin_login')),
+            'name' => $this->request->getPost('admin_name'), 'email' => strtolower($this->request->getPost('admin_login')), 'username' => strtolower($this->request->getPost('admin_login')),
             'password_hash' => password_hash((string) $this->request->getPost('admin_password'), PASSWORD_DEFAULT), 'status' => 'Active', 'created_by' => $this->me['id'],
         ]);
 
@@ -160,7 +180,7 @@ class Schools extends BaseSA
         // Current session switched on, with classes 1–10 and section A ready to edit
         $current = $db->table('academic_sessions')->where('is_current', 1)->get()->getRowArray();
         if ($current) {
-            $db->table('school_sessions')->insert(['school_id' => $id, 'session_id' => $current['id'], 'is_active' => 1, 'activated_on' => date('Y-m-d')]);
+            $db->table('school_sessions')->insert(['school_id' => $id, 'session_id' => $current['id'], 'is_active' => 1, 'is_current' => 1, 'activated_on' => date('Y-m-d')]);
         }
         for ($c = 1; $c <= 10; $c++) {
             $db->table('classes')->insert(['school_id' => $id, 'name' => (string) $c, 'sort_order' => $c]);

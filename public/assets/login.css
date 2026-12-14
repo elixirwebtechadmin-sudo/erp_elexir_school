@@ -1,0 +1,47 @@
+/* Elexirweb Tech — login pages (common + per-school). Uses lib/ewt-theme.css */
+body{margin:0}
+.auth-art.branded{background:radial-gradient(120% 120% at 100% 0%,color-mix(in srgb,var(--school) 70%,#fff) 0%,var(--school) 45%,color-mix(in srgb,var(--school) 55%,#000) 100%)}
+.auth-art .orb{border-color:rgba(255,255,255,.12)}
+.school-logo{width:84px;height:84px;border-radius:24px;background:#FFF;display:grid;place-items:center;overflow:hidden;box-shadow:0 14px 30px rgba(0,0,0,.2);flex:0 0 auto}
+.school-logo img{width:100%;height:100%;object-fit:contain;padding:8px;box-sizing:border-box}
+.school-logo span{font-weight:800;font-size:28px;color:var(--school,#7A4F00)}
+.logo-sm{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;overflow:hidden;flex:0 0 auto;font-weight:800;font-size:14px;color:#FFF}
+.logo-sm img{width:100%;height:100%;object-fit:contain;background:#FFF;padding:3px;box-sizing:border-box}
+.school-meta{display:flex;flex-direction:column;gap:6px;color:rgba(255,255,255,.85);font-size:13.5px}
+.school-meta span{display:flex;align-items:center;gap:8px}
+.powered{display:flex;align-items:center;gap:10px;font-size:12.5px;color:rgba(255,255,255,.75)}
+.powered b{color:#FFF}
+
+/* searchable school dropdown */
+.combo{position:relative}
+.combo-input{display:flex;align-items:center;gap:10px;height:54px;padding:0 14px;border-radius:16px;border:1.5px solid var(--line);background:var(--surface-2);transition:border-color .2s,box-shadow .2s}
+.combo-input:focus-within{border-color:var(--gold);box-shadow:0 0 0 4px color-mix(in srgb,var(--gold) 18%,transparent)}
+.combo-input input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:14.5px;color:var(--ink)}
+.combo-list{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:20;max-height:320px;overflow-y:auto;margin:0;padding:6px;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-lg)}
+.combo-list[hidden]{display:none}
+.combo-list li{display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px;cursor:pointer}
+.combo-list li[aria-selected="true"],.combo-list li:hover{background:var(--gold-soft)}
+.combo-list li .t{flex:1;min-width:0}
+.combo-list li b{display:block;font-size:14px}
+.combo-list li small{font-size:12px;color:var(--muted)}
+.combo-list li mark{background:color-mix(in srgb,var(--gold) 40%,transparent);color:inherit;border-radius:3px}
+.combo-list .grp{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:8px 10px 4px;cursor:default}
+.combo-list .grp:hover{background:none}
+.combo-empty{padding:16px;text-align:center;color:var(--muted);font-size:13px}
+.picked{display:flex;align-items:center;gap:12px;padding:12px;border-radius:18px;background:var(--surface-2);border:1.5px solid var(--line)}
+.picked .t{flex:1;min-width:0}
+.picked b{display:block;font-size:15px}
+.picked small{font-size:12px;color:var(--muted)}
+.role-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;background:var(--bg-2);border-radius:14px}
+.role-tabs button{height:42px;border:0;border-radius:11px;background:transparent;font:inherit;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.role-tabs button.on{background:var(--surface);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.field .err{color:var(--c-red);font-size:12px;min-height:0}
+.field input.invalid{border-color:var(--c-red)}
+.found{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--c-green-s);font-size:12.5px;color:var(--ink-2)}
+.found b{color:var(--ink)}
+.hint{font-size:12px;color:var(--muted)}
+.own-link{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;border:1px dashed var(--line);font-size:12.5px;color:var(--ink-2);word-break:break-all}
+.own-link a{color:var(--blue);font-weight:600}
+[data-theme="dark"] .own-link a{color:#7FB0EE}
+@media (max-width:1100px){.auth-art{min-height:0}.school-logo{width:64px;height:64px;border-radius:18px}.school-logo span{font-size:22px}}
+@media (max-width:520px){.role-tabs button{font-size:12px}}

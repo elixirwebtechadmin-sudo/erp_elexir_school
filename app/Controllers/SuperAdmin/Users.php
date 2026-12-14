@@ -18,11 +18,22 @@ class Users extends BaseSA
         foreach ($this->db->table('role_permissions')->get()->getResultArray() as $p) {
             $perms[$p['role_id']][$p['module']] = $p;
         }
-        $schoolAdmins = $this->db->table('users u')->select('u.name, u.email, u.status, u.last_login_at, s.name school, s.id school_id')
-            ->join('roles r', 'r.id = u.role_id')->join('schools s', 's.id = u.school_id')->where('r.role_key', 'school_admin')->orderBy('s.name')->get()->getResultArray();
 
         return $this->render('users', ['title' => 'Users & Roles', 'page' => 'users', 'users' => $users, 'roles' => $roles, 'perms' => $perms,
-            'modules' => StarterSeeder::MODULES, 'schoolAdmins' => $schoolAdmins]);
+            'modules' => StarterSeeder::MODULES]);
+    }
+
+    /** JSON / CSV: school admins of every school (server-side) */
+    public function schoolAdmins()
+    {
+        $b = $this->db->table('users u')->select('u.id, u.name, u.email, u.username, u.status, u.last_login_at, s.name school, s.id school_id')
+            ->join('roles r', 'r.id = u.role_id')->join('schools s', 's.id = u.school_id')->where('r.role_key', 'school_admin');
+
+        return \App\Libraries\ServerTable::respond($b, [
+            'search' => ['u.name', 'u.email', 's.name'], 'sort' => ['name' => 'u.name', 'school' => 's.name', 'last_login_at' => 'u.last_login_at', 'status' => 'u.status'],
+            'default' => ['s.name', 'ASC'], 'file' => 'school-admins',
+            'csv' => ['Name' => 'name', 'Login' => 'email', 'School' => 'school', 'Status' => 'status', 'Last sign-in' => 'last_login_at'],
+        ]);
     }
 
     protected function platformRole(int $roleId): ?array

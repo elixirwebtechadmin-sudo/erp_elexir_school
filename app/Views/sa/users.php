@@ -31,11 +31,9 @@
   <div class="note blue"><span><b>Super Admin</b> always has full access. Leads: roles without <i>delete</i> on Leads only see their own leads.</span></div>
 </section>
 
-<section class="card green">
+<section class="card green" style="--ewt-dt-min:640px">
   <div class="card-head"><span class="hic"><?= ic('building') ?></span><h2>School admins<small>Level 2: created with each school</small></h2></div>
-  <div class="table-wrap"><table class="simple-table"><thead><tr><th>Name</th><th>School</th><th>Status</th><th>Last sign-in</th></tr></thead><tbody>
-    <?php foreach ($schoolAdmins as $a): ?><tr><td><b><?= esc($a['name']) ?></b><div class="small muted"><?= esc($a['email']) ?></div></td><td><a class="linkbtn" href="<?= site_url('super-admin/schools/' . $a['school_id']) ?>"><?= esc($a['school']) ?></a></td><td><?= status_pill($a['status']) ?></td><td class="small"><?= $a['last_login_at'] ? d_fmt($a['last_login_at']) : 'Never' ?></td></tr><?php endforeach ?>
-  </tbody></table></div>
+  <div id="saTable"></div>
 </section>
 <?= $this->endSection() ?>
 
@@ -91,6 +89,13 @@
         if (!canE) return '';
         return '<div class="row-actions"><button class="act" data-action="edit" aria-label="Edit ' + esc(r.name) + '" title="Edit">' + SAI.ic('edit', 'width:16px;height:16px') + '</button>' +
           (r.id == me ? '' : '<button class="act" data-action="status" aria-label="' + (r.status === 'Active' ? 'Deactivate ' : 'Activate ') + esc(r.name) + '" title="' + (r.status === 'Active' ? 'Deactivate' : 'Activate') + '" style="color:var(--c-' + (r.status === 'Active' ? 'red' : 'green') + ')">' + SAI.ic(r.status === 'Active' ? 'lock' : 'check', 'width:16px;height:16px') + '</button>') + '</div>'; } }
+    ] });
+  new U.DataTable('#saTable', { title: 'School admins', filename: 'school-admins', pageSize: 10, server: { url: <?= json_encode(site_url('super-admin/users/school-admins')) ?> },
+    columns: [
+      { key: 'name', label: 'Name', primary: true, render: function (r) { return '<b>' + esc(r.name) + '</b><div class="small muted">' + esc(r.email || r.username || '') + '</div>'; } },
+      { key: 'school', label: 'School', render: function (r) { return '<a class="linkbtn" href="' + <?= json_encode(site_url('super-admin/schools/')) ?> + r.school_id + '">' + esc(r.school) + '</a>'; } },
+      { key: 'status', label: 'Status', render: function (r) { return '<span class="pill ' + (r.status === 'Active' ? 'green' : 'red') + '">' + r.status + '</span>'; } },
+      { key: 'last_login_at', label: 'Last sign-in', render: function (r) { return r.last_login_at ? new Date(r.last_login_at.replace(' ', 'T')).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '<span class="muted">Never</span>'; } }
     ] });
   dt.on('action', function (e) {
     var r = e.row;

@@ -1,0 +1,220 @@
+<?php
+/**
+ * School admin layout: coloured sidebar with the 27-item menu.
+ * Expects $school, $me, $session, $base, $title, $page (key of the active item).
+ */
+$slugify = static fn (string $t) => trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($t)), '-');
+$working = [   // menu items that work today → their pages; everything else opens "coming soon"
+    'Dashboard'          => '',
+    'My Profile'         => 'profile',
+    'Academic Session'   => 'config#sessions',
+    'Classes & Sections' => 'config#classes',
+    'Admission Form'     => 'admission',
+    'Add Sibling'        => 'admission/sibling',
+    'All Students'       => 'students',
+    'Add Student'        => 'admission',
+    'Activity Log'       => 'activity',
+];
+$menu = [
+    ['Dashboard', 'home'], ['My Profile', 'user'],
+    ['Configuration', 'gear', ['School Profile', 'Academic Session', 'Classes & Sections', 'Subjects', 'Roles & Permissions', 'SMS & Email Settings']],
+    ['AutoGenerate Timetable', 'magic'],
+    ['HR and Payroll', 'wallet', ['Employees', 'Salary Structure', 'Process Payroll', 'Leave Management', 'Payslips']],
+    ['Admission Mgmt', 'form', ['New Enquiry', 'Admission Form', 'Add Sibling', 'Applications', 'Admission Test', 'Admission Fee']],
+    ['Student Mgmt', 'cap', ['All Students', 'Add Student', 'Promote Students', 'ID Cards', 'Transfer Certificate', 'Documents']],
+    ['Staff Mgmt', 'team', ['All Staff', 'Add Staff', 'Departments', 'Staff ID Cards']],
+    ['Fee Management', 'rupee', ['Collect Fee', 'Fee Structure', 'Fee Due List', 'Concessions', 'Fee Receipts', 'Online Payments']],
+    ['Transport Mgmt', 'bus', ['Routes', 'Vehicles', 'Drivers', 'Stops', 'Assign Students', 'Transport Fees']],
+    ['Hostel Mgmt', 'bed', ['Hostels', 'Rooms', 'Allocate Room', 'Hostel Fees', 'Visitors']],
+    ['Attendance Mgmt', 'check', ['Student Attendance', 'Staff Attendance', 'Leave Requests', 'Attendance Report']],
+    ['Bus Attendance', 'busCheck', ['Mark Bus Attendance', 'Live Tracking', 'Bus Attendance Report']],
+    ['Std. Communication', 'mega', ['Send SMS', 'Send Notice', 'WhatsApp Message', 'Email', 'Message History']],
+    ['Library Management', 'book', ['Books', 'Issue Book', 'Return Book', 'Members', 'Fines']],
+    ['Exam Management', 'exam', ['Exam Schedule', 'Marks Entry', 'Grade System', 'Report Cards', 'Admit Cards']],
+    ['Staff Connect', 'chat', ['Staff Notices', 'Staff Chat', 'Meetings', 'Circulars']],
+    ['Task Management', 'task', ['All Tasks', 'Assign Task', 'My Tasks', 'Task Report']],
+    ['TimeTable', 'clock', ['Class Timetable', 'Teacher Timetable', 'Substitutions', 'Exam Timetable']],
+    ['Misc. Account', 'ledger', ['Income', 'Expenses', 'Day Book', 'Ledger', 'Bank Accounts']],
+    ['Tools Management', 'tool', ['Inventory', 'Stock In / Out', 'Suppliers', 'Assets']],
+    ['AV ROOM', 'av', ['Room Bookings', 'Equipment', 'Schedule']],
+    ['DONATION', 'heart', ['Receive Donation', 'Donors', 'Donation Receipts', 'Donation Report']],
+    ['Report', 'chart', ['Student Reports', 'Fee Reports', 'Attendance Reports', 'Staff Reports', 'Custom Report']],
+    ['School Report', 'report', ['School Summary', 'Class-wise Strength', 'Results Analysis', 'Annual Report', 'Activity Log']],
+    ['Salary Slip', 'slip'],
+];
+$href = static function (string $label) use ($working, $base, $slugify) {
+    return isset($working[$label]) ? rtrim($base . '/' . $working[$label], '/') : $base . '/m/' . $slugify($label);
+};
+$icons = [
+    'home' => '<path d="M3 10l9-7 9 7v10a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/>',
+    'user' => '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    'gear' => '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+    'magic' => '<path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
+    'wallet' => '<path d="M20 12V8H6a2 2 0 0 1 0-4h12v4"/><path d="M4 6v12a2 2 0 0 0 2 2h14v-4"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/>',
+    'form' => '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 10h8M8 14h5"/>',
+    'cap' => '<path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>',
+    'team' => '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M17 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/>',
+    'rupee' => '<path d="M6 3h12M6 8h12M6 3c6 0 6 10 0 10l8 8"/>',
+    'bus' => '<rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M8 18v3M16 18v3"/><circle cx="8" cy="14.5" r=".5"/><circle cx="16" cy="14.5" r=".5"/>',
+    'bed' => '<path d="M2 20V6M2 14h20v6M22 14v-3a3 3 0 0 0-3-3h-8v6"/><circle cx="7" cy="10" r="2"/>',
+    'check' => '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
+    'busCheck' => '<rect x="3" y="3" width="13" height="13" rx="3"/><path d="M3 10h13M7 16v3M12 16v3"/><path d="M15 19l2 2 4-4"/>',
+    'mega' => '<path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+    'book' => '<path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M8 7h8M8 11h6"/>',
+    'exam' => '<path d="M9 3h6l1 3H8z"/><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 12l2 2 4-4M8 17h8"/>',
+    'chat' => '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>',
+    'task' => '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M7 12l2 2 4-4M14 16h3"/>',
+    'clock' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    'ledger' => '<path d="M4 3h13l3 3v15H4z"/><path d="M8 8h8M8 12h8M8 16h4"/>',
+    'tool' => '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
+    'av' => '<rect x="2" y="5" width="15" height="12" rx="2"/><path d="M17 9l5-3v10l-5-3M7 21h5"/>',
+    'heart' => '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/>',
+    'chart' => '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+    'report' => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 17v-3M12 17v-6M16 17v-4"/>',
+    'slip' => '<path d="M5 2v20l2.5-1.5L10 22l2-1.5 2 1.5 2.5-1.5L19 22V2l-2.5 1.5L14 2l-2 1.5L10 2 7.5 3.5z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+    'logout' => '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+    'menu' => '<path d="M4 7h16M4 12h10M4 17h16"/>',
+    'moon' => '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+    'sun' => '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    'search' => '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
+    'plus' => '<path d="M12 5v14M5 12h14"/>',
+    'edit' => '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+    'trash' => '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
+    'up' => '<path d="M18 15l-6-6-6 6"/>',
+    'down' => '<path d="M6 9l6 6 6-6"/>',
+    'key' => '<circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M17 6l3 3M15 8l2 2"/>',
+    'cal' => '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h3"/>',
+    'print' => '<path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+    'copy' => '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    'eye' => '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+];
+$page ??= '';
+$color = preg_match('/^#[0-9A-Fa-f]{6}$/', (string) ($school['brand_color'] ?? '')) ? $school['brand_color'] : '#7A4F00';   // validated hex, safe in CSS
+?><!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="csrf-name" content="<?= csrf_token() ?>"><meta name="csrf-hash" content="<?= csrf_hash() ?>">
+<title><?= esc($title ?? 'Dashboard') ?> · <?= esc($school['name']) ?></title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="<?= base_url('assets/ewt-theme.css') ?>">
+<link rel="stylesheet" href="<?= base_url('assets/ewt-ui.css') ?>">
+<link rel="stylesheet" href="<?= base_url('assets/sa.css') ?>">
+<link rel="stylesheet" href="<?= base_url('assets/school.css') ?>">
+<style>:root{--school:<?= $color ?>}</style>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('ewt-theme')||'light'}catch(e){}</script>
+</head>
+<body data-page="<?= esc($page, 'attr') ?>">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<?php foreach ($icons as $k => $p): ?><symbol id="sa-<?= $k ?>" viewBox="0 0 24 24"><?= $p ?></symbol><?php endforeach ?>
+</defs></svg>
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Sidebar">
+    <div class="brand">
+      <div class="brand-mark school-mark"><?php if ($school['logo_url']): ?><img src="<?= base_url($school['logo_url']) ?>" alt=""><?php else: ?><?= esc($school['code']) ?><?php endif ?></div>
+      <div class="brand-name"><?= esc($school['name']) ?><small>SCHOOL ADMIN</small></div>
+    </div>
+    <label class="menu-search"><?= ic('search', 'width:16px;height:16px') ?><input type="search" id="menuSearch" placeholder="Find a menu…" aria-label="Find a menu" autocomplete="off"></label>
+    <nav class="nav admin-nav" id="adminNav" aria-label="Main navigation">
+      <?php foreach ($menu as $m):
+          [$label, $icon] = $m; $subs = $m[2] ?? null; ?>
+        <?php if (! $subs): $h = $href($label); $on = ($label === 'Dashboard' && $page === 'dashboard') || ($label === 'My Profile' && $page === 'profile'); ?>
+          <a href="<?= esc($h, 'attr') ?>" class="nav-item<?= $on ? ' active' : '' ?>" data-title="<?= esc($label, 'attr') ?>"<?= $on ? ' aria-current="page"' : '' ?>><?= ic($icon) ?><span class="nl"><?= esc($label) ?></span><?= isset($working[$label]) ? '' : '<span class="soon-dot" title="Coming soon"></span>' ?></a>
+        <?php else:
+            $activeSub = null;
+            foreach ($subs as $sub) { if (($sub === 'Academic Session' || $sub === 'Classes & Sections') && $page === 'config') { $activeSub = 'config'; } elseif (in_array($sub, ['Admission Form', 'Add Student'], true) && $page === 'admission') { $activeSub = $sub; } elseif ($sub === 'Add Sibling' && $page === 'sibling') { $activeSub = $sub; } elseif ($sub === 'All Students' && $page === 'students') { $activeSub = $sub; } elseif ($sub === 'Activity Log' && $page === 'activity') { $activeSub = $sub; } elseif ($page === 'm-' . $slugify($sub)) { $activeSub = $sub; } }
+            $id = 'sub-' . $slugify($label); ?>
+          <div class="nav-group<?= $activeSub ? ' open has-active' : '' ?>" data-title="<?= esc($label, 'attr') ?>">
+            <button type="button" class="nav-item nav-toggle" data-title="<?= esc($label, 'attr') ?>" aria-expanded="<?= $activeSub ? 'true' : 'false' ?>" aria-controls="<?= $id ?>"><?= ic($icon) ?><span class="nl"><?= esc($label) ?></span><svg class="ico caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+            <div class="nav-sub" id="<?= $id ?>"><div>
+              <?php foreach ($subs as $sub): $isOn = $activeSub === $sub || ($activeSub === 'config' && ($sub === 'Academic Session' || $sub === 'Classes & Sections') && false); ?>
+                <a href="<?= esc($href($sub), 'attr') ?>" data-parent="<?= esc($label, 'attr') ?>" data-title="<?= esc($sub, 'attr') ?>" class="<?= $isOn ? 'active' : '' ?><?= isset($working[$sub]) ? '' : ' soon' ?>"><?= esc($sub) ?></a>
+              <?php endforeach ?>
+            </div></div>
+          </div>
+        <?php endif ?>
+      <?php endforeach ?>
+      <a href="<?= site_url('s/' . $school['slug'] . '/logout') ?>" class="nav-item nav-logout" id="logoutLink" data-title="Logout"><?= ic('logout') ?><span class="nl">Logout</span></a>
+    </nav>
+    <p class="menu-empty" id="menuEmpty" hidden>No menu matches your search.</p>
+  </aside>
+  <div class="overlay" id="overlay"></div>
+  <div class="main">
+    <header class="topbar">
+      <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-controls="sidebar"><?= ic('menu', 'width:22px;height:22px;stroke-width:2.4') ?></button>
+      <div class="crumb"><small><?= esc($school['name']) ?></small><b><?= esc($title ?? '') ?></b></div>
+      <div class="top-actions">
+        <a class="session-pill" href="<?= esc($base . '/config#sessions', 'attr') ?>" title="Change the session in Configuration"><?= ic('cal', 'width:16px;height:16px') ?><?= $session ? 'Session ' . esc($session['label']) : 'No session' ?></a>
+        <button class="icon-btn" id="themeBtn" aria-label="Toggle dark mode"><svg class="ico" aria-hidden="true"><use id="themeIco" href="#sa-moon"/></svg></button>
+        <a class="profile" href="<?= esc($base . '/profile', 'attr') ?>"><div class="pic" style="background:<?= $color ?>"><?= esc(initials($me['name'] ?? '')) ?></div><div class="profile-text"><b><?= esc($me['name'] ?? '') ?></b><small><?= esc($me['role_name'] ?? '') ?></small></div></a>
+      </div>
+    </header>
+    <main class="content">
+      <?php if (! $session && $page !== 'config'): ?>
+        <div class="note orange"><span><b>No session is switched on.</b> Switch one on in <a class="link" href="<?= esc($base . '/config#sessions', 'attr') ?>">Configuration → Academic Session</a> to start admissions.</span></div>
+      <?php endif ?>
+      <?= $this->renderSection('content') ?>
+    </main>
+  </div>
+</div>
+<?= $this->renderSection('modals') ?>
+<script src="<?= base_url('assets/ewt-ui.js') ?>"></script>
+<script>
+(function () {
+  var body = document.body, root = document.documentElement, U = window.EwtUI;
+  function setTheme(t) { root.dataset.theme = t; document.getElementById('themeIco').setAttribute('href', t === 'dark' ? '#sa-sun' : '#sa-moon'); try { localStorage.setItem('ewt-theme', t); } catch (e) {} }
+  setTheme(root.dataset.theme || 'light');
+  var mq = matchMedia('(max-width:1024px)');
+  document.getElementById('menuBtn').onclick = function () { body.classList.toggle(mq.matches ? 'nav-open' : 'nav-collapsed'); };
+  document.getElementById('overlay').onclick = function () { body.classList.remove('nav-open'); };
+  document.getElementById('themeBtn').onclick = function () { setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark'); };
+  // menu accordion
+  document.querySelectorAll('.nav-toggle').forEach(function (b) {
+    b.onclick = function () { var g = b.parentNode, open = !g.classList.contains('open');
+      document.querySelectorAll('.nav-group.open').forEach(function (x) { if (x !== g) { x.classList.remove('open'); x.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); } });
+      g.classList.toggle('open', open); b.setAttribute('aria-expanded', open); };
+  });
+  // menu search
+  var ms = document.getElementById('menuSearch');
+  ms.addEventListener('input', function () {
+    var q = ms.value.trim().toLowerCase(), any = false;
+    document.querySelectorAll('#adminNav > .nav-item, #adminNav > .nav-group').forEach(function (el) {
+      if (el.classList.contains('nav-group')) {
+        var gHit = el.dataset.title.toLowerCase().indexOf(q) > -1, subHit = false;
+        el.querySelectorAll('.nav-sub a').forEach(function (a) { var h = !q || gHit || a.dataset.title.toLowerCase().indexOf(q) > -1; a.hidden = !h; subHit = subHit || (q && a.dataset.title.toLowerCase().indexOf(q) > -1); });
+        var show = !q || gHit || subHit; el.hidden = !show; any = any || show;
+        if (q) el.classList.toggle('open', subHit && !gHit);
+      } else { var show2 = !q || el.dataset.title.toLowerCase().indexOf(q) > -1; el.hidden = !show2; any = any || show2; }
+    });
+    document.getElementById('menuEmpty').hidden = any;
+  });
+  // the active Configuration sub-item follows the tab in the address (#sessions / #classes)
+  function markCfg() { if (body.dataset.page !== 'config') return; var h = location.hash === '#classes' ? 'Classes & Sections' : 'Academic Session';
+    document.querySelectorAll('.nav-sub a').forEach(function (a) { if (a.dataset.parent === 'Configuration') a.classList.toggle('active', a.dataset.title === h); }); }
+  markCfg(); window.addEventListener('hashchange', markCfg);
+  // modals
+  document.addEventListener('click', function (e) {
+    var o = e.target.closest('[data-open]'); if (o) { e.preventDefault(); openModal(o.dataset.open); }
+    if (e.target.closest('[data-close]') || (e.target.classList && e.target.classList.contains('modal'))) { var m = e.target.closest('.modal'); if (m) m.classList.remove('open'); }
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { body.classList.remove('nav-open'); document.querySelectorAll('.modal.open').forEach(function (m) { m.classList.remove('open'); }); } });
+  window.openModal = function (id) { var m = document.getElementById(id); if (!m) return; m.classList.add('open'); var f = m.querySelector('input:not([type=hidden]),select'); if (f) setTimeout(function () { f.focus(); }, 60); };
+  // forms with data-confirm ask first
+  document.addEventListener('submit', function (e) {
+    var f = e.target; if (!f.dataset.confirm || f.dataset.confirmed) return; e.preventDefault();
+    U.confirm({ title: f.dataset.confirmTitle || 'Are you sure?', message: f.dataset.confirm, danger: f.hasAttribute('data-danger'), confirmText: f.dataset.confirmText || 'Yes, continue' })
+      .then(function (ok) { if (ok) { f.dataset.confirmed = '1'; if (f.requestSubmit) f.requestSubmit(); else f.submit(); } });
+  }, true);
+  document.getElementById('logoutLink').addEventListener('click', function (e) { e.preventDefault(); var h = this.href; U.confirm({ title: 'Log out?', message: 'You will need to sign in again.', confirmText: 'Log out' }).then(function (ok) { if (ok) location.href = h; }); });
+  <?php foreach (['success', 'error', 'warning', 'info'] as $t): if (session()->getFlashdata($t)): ?>
+  U.notify.<?= $t ?>(<?= json_encode(session()->getFlashdata($t)) ?>, { duration: 6000 });
+  <?php endif; endforeach ?>
+  <?php if (session('errors')): ?>U.notify.error(<?= json_encode(implode(' ', (array) session('errors'))) ?>, { title: 'Please check the form', duration: 8000 });<?php endif ?>
+})();
+window.SAI = { ic: function (n, st) { return '<svg class="ico" aria-hidden="true"' + (st ? ' style="' + st + '"' : '') + '><use href="#sa-' + n + '"/></svg>'; } };
+</script>
+<?= $this->renderSection('scripts') ?>
+</body>
+</html>

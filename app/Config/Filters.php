@@ -35,6 +35,8 @@ class Filters extends BaseFilters
         'pagecache'     => PageCache::class,
         'performance'   => PerformanceMetrics::class,
         'saauth'        => \App\Filters\SuperAdminAuth::class,
+        'schoolauth'    => \App\Filters\SchoolAuth::class,
+        'activitylog'   => \App\Filters\ActivityLogFilter::class,
     ];
 
     /**
@@ -78,6 +80,7 @@ class Filters extends BaseFilters
             // 'invalidchars',
         ],
         'after' => [
+            'activitylog',
             // 'honeypot',
             // 'secureheaders',
         ],

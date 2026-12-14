@@ -177,3 +177,6 @@ th[aria-sort="ascending"] .ewt-dt-arrows i:last-child,th[aria-sort="descending"]
 }
 @media print{.ewt-toasts,.ewt-dialog-backdrop{display:none!important}}
 @media (prefers-reduced-motion:reduce){.ewt-toast,.ewt-dialog,.ewt-dialog-backdrop,.ewt-dialog-ic::after{animation:none!important}}
+
+/* server-mode tables: dim while a page loads */
+.ewt-dt.ewt-loading .ewt-dt-scroll{opacity:.55;transition:opacity .15s;pointer-events:none}

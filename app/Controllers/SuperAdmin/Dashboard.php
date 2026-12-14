@@ -4,6 +4,18 @@ namespace App\Controllers\SuperAdmin;
 
 class Dashboard extends BaseSA
 {
+    /** Working out every school's next receipt is heavy with thousands of schools: cache it for 10 minutes */
+    protected function upcomingCached(): array
+    {
+        $rows = cache('sa_upcoming_receipts');
+        if (! is_array($rows)) {
+            $rows = array_slice($this->billing->upcoming(45), 0, 6);
+            cache()->save('sa_upcoming_receipts', $rows, 600);
+        }
+
+        return $rows;
+    }
+
     public function index()
     {
         $db      = $this->db;
@@ -48,7 +60,7 @@ class Dashboard extends BaseSA
             'billed'      => $billed,
             'months'      => $months,
             'leadStages'  => $leadStages,
-            'upcoming'    => can('receipts') ? array_slice($this->billing->upcoming(45), 0, 6) : [],
+            'upcoming'    => can('receipts') ? $this->upcomingCached() : [],
             'recent'      => $recent,
             'overdueList' => can('receipts') ? $overdueList : [],
         ]);

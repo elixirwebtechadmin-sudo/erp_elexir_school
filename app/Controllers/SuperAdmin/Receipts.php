@@ -10,20 +10,54 @@ class Receipts extends BaseSA
 
     public function index()
     {
-        $rows = $this->db->table('subscription_receipts r')
-            ->select('r.id, r.receipt_no, r.kind, r.billing_cycle, r.period_start, r.period_end, r.months, r.issued_on, r.due_on, r.paid_on, r.payment_mode, r.amount, r.tax, r.total,
-                      s.id school_id, s.name school, s.city, s.code, a.label session, p.name package')
-            ->join('schools s', 's.id = r.school_id')->join('academic_sessions a', 'a.id = r.session_id')->join('packages p', 'p.id = r.package_id')
-            ->orderBy('r.issued_on', 'DESC')->orderBy('r.id', 'DESC')->get()->getResultArray();
-        foreach ($rows as &$r) {
-            $r['status'] = Billing::status($r);
-        }
-        unset($r);
         $current = $this->db->table('academic_sessions')->where('is_current', 1)->get()->getRowArray();
+        $k = $this->db->query('SELECT
+                COALESCE(SUM(IF(session_id = ?, total, 0)), 0) billed,
+                COALESCE(SUM(IF(session_id = ? AND paid_on IS NOT NULL, total, 0)), 0) collected,
+                COALESCE(SUM(IF(paid_on IS NULL AND due_on >= CURDATE(), total, 0)), 0) due, SUM(paid_on IS NULL AND due_on >= CURDATE()) due_n,
+                COALESCE(SUM(IF(paid_on IS NULL AND due_on < CURDATE(), total, 0)), 0) overdue, SUM(paid_on IS NULL AND due_on < CURDATE()) overdue_n
+            FROM subscription_receipts', [$current['id'] ?? 0, $current['id'] ?? 0])->getRowArray();
 
         return $this->render('receipts/index', [
-            'title' => 'Subscriptions & Receipts', 'page' => 'receipts', 'rows' => $rows, 'sessions' => $this->sessionsList(),
+            'title' => 'Subscriptions & Receipts', 'page' => 'receipts', 'k' => $k, 'sessions' => $this->sessionsList(),
             'current' => $current, 'modes' => self::MODES, 'statusFilter' => $this->request->getGet('status'),
+        ]);
+    }
+
+    /** JSON / CSV for the receipts table (server-side paging) */
+    public function list()
+    {
+        $status = "CASE WHEN r.paid_on IS NOT NULL THEN 'Paid' WHEN r.due_on < CURDATE() THEN 'Overdue' ELSE 'Due' END";
+        $b = $this->db->table('subscription_receipts r')
+            ->select("r.id, r.receipt_no, r.kind, r.billing_cycle, r.period_start, r.period_end, r.months, r.issued_on, r.due_on, r.paid_on, r.payment_mode, r.reference, r.amount, r.tax, r.total,
+                      s.id school_id, s.name school, s.city, s.code, a.label session, p.name package, {$status} status", false)
+            ->join('schools s', 's.id = r.school_id')->join('academic_sessions a', 'a.id = r.session_id')->join('packages p', 'p.id = r.package_id');
+        $g = $this->request->getGet();
+        if (! empty($g['session'])) {
+            $b->where('a.label', $g['session']);
+        }
+        if (! empty($g['cycle']) && isset(Billing::CYCLES[$g['cycle']])) {
+            $b->where('r.billing_cycle', $g['cycle']);
+        }
+        match ($g['status'] ?? '') {
+            'Paid'    => $b->where('r.paid_on IS NOT NULL', null, false),
+            'Overdue' => $b->where('r.paid_on', null)->where('r.due_on <', date('Y-m-d')),
+            'Due'     => $b->where('r.paid_on', null)->where('r.due_on >=', date('Y-m-d')),
+            default   => null,
+        };
+        if (! empty($g['school'])) {
+            $b->where('r.school_id', (int) $g['school']);
+        }
+
+        return \App\Libraries\ServerTable::respond($b, [
+            'search'   => ['r.receipt_no', 's.name', 's.code', 's.city'],
+            'sort'     => ['receipt_no' => 'r.receipt_no', 'school' => 's.name', 'period_start' => 'r.period_start', 'due_on' => 'r.due_on', 'total' => 'r.total', 'status' => 'status'],
+            'default'  => ['r.issued_on', 'DESC'],
+            'tiebreak' => 'r.id',
+            'file'     => 'subscription-receipts',
+            'csv'      => ['Receipt' => 'receipt_no', 'Session' => 'session', 'School' => 'school', 'Code' => 'code', 'Package' => 'package', 'Cycle' => fn ($r) => cycle_label($r['billing_cycle']),
+                'Kind' => 'kind', 'Period start' => 'period_start', 'Period end' => 'period_end', 'Issued' => 'issued_on', 'Due' => 'due_on', 'Amount' => 'amount', 'GST' => 'tax',
+                'Total' => 'total', 'Status' => 'status', 'Paid on' => 'paid_on', 'Mode' => 'payment_mode', 'Reference' => 'reference'],
         ]);
     }
 

@@ -16,9 +16,15 @@ class Sessions extends BaseSA
              FROM academic_sessions a ORDER BY a.start_year DESC'
         )->getResultArray();
         $next    = $sessions ? (int) $sessions[0]['start_year'] + 1 : (int) date('Y');
-        $schools = $this->db->table('schools')->select('id, name, code, session_start_month, status')->orderBy('name')->get()->getResultArray();
+        $per     = 25;
+        $pageNo  = max(1, (int) $this->request->getGet('p'));
+        $total   = $this->db->table('schools')->countAllResults();
+        $schools = $this->db->query('SELECT s.id, s.name, s.code, s.session_start_month, s.status,
+                (SELECT a.label FROM school_sessions ss JOIN academic_sessions a ON a.id = ss.session_id WHERE ss.school_id = s.id AND ss.is_current = 1 LIMIT 1) current_session
+            FROM schools s ORDER BY s.name LIMIT ? OFFSET ?', [$per, ($pageNo - 1) * $per])->getResultArray();
 
-        return $this->render('sessions', ['title' => 'Sessions', 'page' => 'sessions', 'sessions' => $sessions, 'next' => $next, 'schools' => $schools]);
+        return $this->render('sessions', ['title' => 'Sessions', 'page' => 'sessions', 'sessions' => $sessions, 'next' => $next, 'schools' => $schools,
+            'total' => $total, 'per' => $per, 'pageNo' => $pageNo]);
     }
 
     public function create()

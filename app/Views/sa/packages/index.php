@@ -37,10 +37,13 @@
   <div class="table-wrap"><table class="simple-table"><thead><tr><th>Cycle</th><th>Receipts a year</th><th style="text-align:right">Per receipt (excl. GST)</th><th style="text-align:right">With GST</th><th style="text-align:right">Per year with GST</th></tr></thead><tbody id="cBody"></tbody></table></div>
 </section>
 
+<?php if (can('schools')): ?>
 <section class="card blue" style="--ewt-dt-min:720px">
-  <div class="card-head"><span class="hic"><?= ic('building') ?></span><h2>Schools by package</h2></div>
+  <div class="card-head"><span class="hic"><?= ic('building') ?></span><h2>Schools by package</h2>
+    <div class="field right" style="min-width:180px"><select id="spPkg" aria-label="Package"><option value="">All packages</option><?php foreach ($packages as $p): ?><option value="<?= $p['id'] ?>"><?= esc($p['name']) ?></option><?php endforeach ?></select></div></div>
   <div id="spTable"></div>
 </section>
+<?php endif ?>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
@@ -62,7 +65,9 @@
   }
   $('#cPkg').onchange = calc; $('#cStd').oninput = calc; calc();
   var cl = { monthly: 'Monthly', quarterly: 'Quarterly', half_yearly: 'Half-yearly', yearly: 'Yearly' };
-  new U.DataTable('#spTable', { title: 'Schools by package', filename: 'schools-by-package', pageSize: 10, data: <?= json_encode($bySchool, JSON_HEX_TAG | JSON_HEX_AMP) ?>,
+  if (!document.getElementById('spTable')) return;
+  var sp = new U.DataTable('#spTable', { title: 'Schools by package', filename: 'schools-by-package', pageSize: 10,
+    server: { url: <?= json_encode(site_url('super-admin/schools/list')) ?>, params: function () { return { package: $('#spPkg').value }; } },
     columns: [
       { key: 'name', label: 'School', primary: true, render: function (r) { return '<a class="linkbtn" href="' + <?= json_encode(site_url('super-admin/schools/')) ?> + r.id + '"><b>' + esc(r.name) + '</b></a><div class="small muted">' + esc(r.code) + ' · ' + esc(r.city) + '</div>'; } },
       { key: 'package', label: 'Package' },
@@ -70,6 +75,7 @@
       { key: 'contracted_students', label: 'Students', type: 'number', render: function (r) { return (+r.contracted_students).toLocaleString('en-IN') + (r.student_basis === 'enrolled' ? ' <span class="small muted">(enrolled)</span>' : ''); } },
       { key: 'status', label: 'Status', render: function (r) { return '<span class="pill ' + (r.status === 'Active' ? 'green' : 'red') + '">' + r.status + '</span>'; } }
     ] });
+  $('#spPkg').onchange = function () { sp.reload(); };
 })();
 </script>
 <?= $this->endSection() ?>

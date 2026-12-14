@@ -3,6 +3,7 @@
 namespace App\Database\Seeds;
 
 use App\Libraries\Billing;
+use App\Libraries\SchoolService;
 use CodeIgniter\Database\Seeder;
 use DateTimeImmutable;
 
@@ -86,7 +87,7 @@ class DemoSeeder extends Seeder
             $schoolIds[$s[0]] = $id;
             $db->table('school_history')->insert(['school_id' => $id, 'note' => 'School onboarded on ' . $s[4] . ' (' . Billing::CYCLES[$s[5]]['label'] . ')', 'created_by' => $super, 'created_at' => $joined->format('Y-m-d 10:00:00')]);
             $db->table('users')->insert([
-                'school_id' => $id, 'role_id' => $role('school_admin'), 'name' => 'Principal, ' . $s[0], 'email' => 'principal@' . strtolower($s[0]) . '.edu.in',
+                'school_id' => $id, 'role_id' => $role('school_admin'), 'name' => 'Principal, ' . $s[0], 'email' => 'principal@' . strtolower($s[0]) . '.edu.in', 'username' => 'principal@' . strtolower($s[0]) . '.edu.in',
                 'password_hash' => password_hash('Demo@123', PASSWORD_DEFAULT), 'status' => 'Active', 'created_by' => $super,
             ]);
             foreach ($db->table('module_types')->get()->getResultArray() as $m) {
@@ -97,11 +98,16 @@ class DemoSeeder extends Seeder
         // Classes, sections, students and parents for three schools (needed before billing "enrolled" schools)
         $first = ['Aarav', 'Diya', 'Vivaan', 'Ananya', 'Ishaan', 'Saanvi', 'Reyansh', 'Myra', 'Kabir', 'Anika', 'Arjun', 'Kiara', 'Advait', 'Navya', 'Dhruv', 'Pari'];
         $last  = ['Sharma', 'Patel', 'Iyer', 'Reddy', 'Khan', 'Gupta', 'Nair', 'Joshi', 'Singh', 'Das'];
-        $uid   = 0;
+        $uid      = 0;
+        $stuHash  = password_hash('Student@123', PASSWORD_DEFAULT);
+        $parHash  = password_hash('Parent@123', PASSWORD_DEFAULT);
+        $demoParents = $enrolIds = [];
+        $lastGuardian = null;
         foreach (['SPS', 'GVA', 'NHS'] as $si => $code) {
+            $lastGuardian = null;
             $sid = $schoolIds[$code];
             foreach ([$year - 1, $year] as $y) {
-                $db->table('school_sessions')->insert(['school_id' => $sid, 'session_id' => $sessions[$y]['id'], 'is_active' => 1, 'activated_on' => $y . '-04-01']);
+                $db->table('school_sessions')->insert(['school_id' => $sid, 'session_id' => $sessions[$y]['id'], 'is_active' => 1, 'is_current' => (int) ($y === $year), 'activated_on' => $y . '-04-01']);
             }
             $db->table('school_sessions')->insert(['school_id' => $sid, 'session_id' => $sessions[$year + 1]['id'], 'is_active' => 0]);
             $seq = 0;
@@ -128,8 +134,25 @@ class DemoSeeder extends Seeder
                             'name' => $n, 'gender' => $male ? 'Male' : 'Female', 'dob' => (2020 - $c) . '-0' . (1 + $r) . '-1' . $r, 'admitted_on' => ($year - 1) . '-04-05',
                         ]);
                         $studentId = $db->insertID();
-                        $db->table('guardians')->insert(['school_id' => $sid, 'name' => 'Mr. ' . explode(' ', $n)[1] . ' (' . explode(' ', $n)[0] . ')', 'phone' => '+91 9' . str_pad((string) (700000000 + $uid * 137), 9, '0', STR_PAD_LEFT), 'created_by' => $super]);
-                        $db->table('student_guardians')->insert(['student_id' => $studentId, 'guardian_id' => $db->insertID(), 'relation' => 'Father', 'is_primary' => 1]);
+                        $admNo     = $code . '/' . ($year - 1) . '/' . str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
+                        $db->table('users')->insert(['school_id' => $sid, 'role_id' => $role('student'), 'username' => $admNo, 'name' => $n,
+                            'password_hash' => $stuHash, 'status' => 'Active', 'created_by' => $super]);
+                        $db->table('students')->where('id', $studentId)->update(['user_id' => $db->insertID()]);
+                        if ($seq % 7 === 0 && $lastGuardian) {
+                            $gid = $lastGuardian;                       // sibling: same parent as the previous child
+                        } else {
+                            $phone = '9' . str_pad((string) (700000000 + $uid * 137), 9, '0', STR_PAD_LEFT);
+                            $aad   = SchoolService::withVerhoeff((string) (23456789000 + $uid * 7919));
+                            $db->table('users')->insert(['school_id' => $sid, 'role_id' => $role('parent'), 'username' => $phone, 'name' => 'Mr. ' . explode(' ', $n)[1],
+                                'phone' => $phone, 'password_hash' => $parHash, 'status' => 'Active', 'created_by' => $super]);
+                            $db->table('guardians')->insert(['school_id' => $sid, 'user_id' => $db->insertID(), 'name' => 'Mr. ' . explode(' ', $n)[1], 'phone' => $phone,
+                                'aadhaar_hash' => SchoolService::aadhaarHash($aad), 'aadhaar_last4' => substr($aad, -4), 'created_by' => $super]);
+                            $gid = $db->insertID();
+                            $demoParents[] = [$code, $phone, $aad, $n];
+                        }
+                        $lastGuardian = $gid;
+                        $db->table('student_guardians')->insert(['student_id' => $studentId, 'guardian_id' => $gid, 'relation' => 'Father', 'is_primary' => 1]);
+                        $enrolIds[$code][] = $studentId;
                         $db->table('student_enrollments')->insert([
                             'student_yearly_id' => $code . $current['short_code'] . '-' . str_pad((string) $seq, 4, '0', STR_PAD_LEFT),
                             'student_id' => $studentId, 'school_id' => $sid, 'session_id' => $current['id'], 'class_id' => $classId, 'section_id' => $sectionId,
@@ -139,6 +162,66 @@ class DemoSeeder extends Seeder
                 }
             }
             $db->table('id_sequences')->insert(['school_id' => $sid, 'session_id' => $current['id'], 'last_seq' => $seq]);
+        }
+
+        // Every other school: classes 1–10 (section A) and the current session switched on
+        $svc = new SchoolService($db);
+        foreach ($schoolIds as $code => $sid) {
+            if (in_array($code, ['SPS', 'GVA', 'NHS'], true)) {
+                continue;
+            }
+            for ($c = 1; $c <= 10; $c++) {
+                $db->table('classes')->insert(['school_id' => $sid, 'name' => (string) $c, 'sort_order' => $c]);
+                $db->table('sections')->insert(['school_id' => $sid, 'class_id' => $db->insertID(), 'name' => 'A', 'capacity' => 40]);
+            }
+            $svc->activateSession($sid, (int) $current['id']);
+            $db->table('school_sessions')->where(['school_id' => $sid, 'session_id' => $current['id']])->update(['is_current' => 1]);
+        }
+
+        // Sunrise Public School: attendance, a mid-term exam and fees so the parent panel has data
+        $sps  = $schoolIds['SPS'];
+        $ens  = $db->table('student_enrollments')->where(['school_id' => $sps, 'session_id' => $current['id']])->get()->getResultArray();
+        $rows = [];
+        for ($d = 45; $d >= 1; $d--) {
+            $day = $today->modify("-{$d} days");
+            if ((int) $day->format('N') >= 6) {
+                continue;
+            }
+            foreach ($ens as $i => $en) {
+                $r      = ($i * 31 + $d * 17) % 100;
+                $rows[] = ['enrollment_id' => $en['id'], 'att_date' => $day->format('Y-m-d'), 'status' => $r < 4 ? 'A' : ($r < 6 ? 'L' : 'P')];
+            }
+        }
+        foreach (array_chunk($rows, 500) as $chunk) {
+            $db->table('attendance')->insertBatch($chunk);
+        }
+        $subjects = [];
+        foreach (['English', 'Hindi', 'Mathematics', 'Science', 'Social Studies'] as $sub) {
+            $db->table('subjects')->insert(['school_id' => $sps, 'name' => $sub]);
+            $subjects[] = $db->insertID();
+        }
+        $db->table('exams')->insert(['school_id' => $sps, 'session_id' => $current['id'], 'name' => 'Mid-term', 'starts_on' => $year . '-09-15']);
+        $exam   = $db->insertID();
+        $grades = static fn ($m) => $m >= 90 ? 'A+' : ($m >= 80 ? 'A' : ($m >= 70 ? 'B+' : ($m >= 60 ? 'B' : 'C')));
+        $rows   = [];
+        foreach ($ens as $i => $en) {
+            foreach ($subjects as $k => $subId) {
+                $m      = 55 + ($i * 13 + $k * 29) % 45;
+                $rows[] = ['enrollment_id' => $en['id'], 'exam_id' => $exam, 'subject_id' => $subId, 'marks_obtained' => $m, 'max_marks' => 100, 'grade' => $grades($m)];
+            }
+        }
+        $db->table('exam_results')->insertBatch($rows);
+        $db->table('fee_heads')->insert(['school_id' => $sps, 'name' => 'Tuition']);
+        $tuition = $db->insertID();
+        $db->table('fee_heads')->insert(['school_id' => $sps, 'name' => 'Activities']);
+        $act = $db->insertID();
+        foreach ($ens as $i => $en) {
+            foreach ([[$tuition, 18000, $year . '-04-15'], [$tuition, 18000, $year . '-10-15'], [$act, 4000, $year . '-04-15']] as [$head, $amt, $due]) {
+                $db->table('student_fees')->insert(['enrollment_id' => $en['id'], 'fee_head_id' => $head, 'amount' => $amt, 'concession' => $i % 9 === 0 ? 2000 : 0, 'due_on' => $due]);
+            }
+            $paid = $i % 3 === 0 ? 22000 : 40000 - ($i % 9 === 0 ? 2000 : 0);
+            $db->table('fee_payments')->insert(['receipt_no' => 'SPS/F/' . str_pad((string) ($i + 1), 5, '0', STR_PAD_LEFT), 'school_id' => $sps, 'enrollment_id' => $en['id'],
+                'amount' => $paid, 'paid_on' => $year . '-04-12', 'mode' => ['UPI', 'Cash', 'Card'][$i % 3]]);
         }
 
         // Receipts up to today, then mark older ones paid
@@ -180,5 +263,7 @@ class DemoSeeder extends Seeder
         }
 
         echo 'Demo data added: ' . count($schools) . ' schools, ' . $db->table('subscription_receipts')->countAllResults() . " receipts, {$uid} students.\n";
+        echo "Logins (password): school admin principal@sps.edu.in (Demo@123), parent " . $demoParents[0][1] . " (Parent@123), student SPS/" . ($year - 1) . "/0001 (Student@123)\n";
+        echo 'Aadhaar of that parent, for Add sibling: ' . $demoParents[0][2] . "\n";
     }
 }

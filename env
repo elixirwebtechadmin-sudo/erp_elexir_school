@@ -18,6 +18,29 @@
 # Copy this file to .env and fill in the values below.
 
 #--------------------------------------------------------------------
+# ELEXIRWEB ERP
+#--------------------------------------------------------------------
+# Secret used to look up parents by Aadhaar (only a keyed hash is stored).
+# Set it ONCE on the live server and never change it, or existing look-ups stop matching.
+# aadhaar.key = "a-long-random-secret"
+
+# First super admin (used by: php spark db:seed StarterSeeder)
+# SA_EMAIL = admin@elexirweb.tech
+# SA_PASSWORD = "choose-a-strong-password"
+
+# Printed on subscription receipts
+# company.gstin = 27ABCDE1234F1Z5
+# company.paymentNote = "Bank: … · A/c … · IFSC … · UPI …"
+
+# Many users / more than one web server: keep logins in the database (table ci_sessions)
+# session.driver = 'CodeIgniter\Session\Handlers\DatabaseHandler'
+# session.savePath = 'ci_sessions'
+# …or in Redis:
+# session.driver = 'CodeIgniter\Session\Handlers\RedisHandler'
+# session.savePath = 'tcp://127.0.0.1:6379'
+# cache.handler = 'redis'
+
+#--------------------------------------------------------------------
 # APP
 #--------------------------------------------------------------------
 

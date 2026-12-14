@@ -7,13 +7,25 @@ class Modules extends BaseSA
     public function index()
     {
         $types   = $this->db->query('SELECT m.*, (SELECT COUNT(*) FROM school_modules sm WHERE sm.module_id = m.id AND sm.mode = "custom") custom_count FROM module_types m ORDER BY m.built_in DESC, m.name')->getResultArray();
-        $schools = $this->db->table('schools')->select('id, name, code, slug, status')->orderBy('name')->get()->getResultArray();
+        // Schools: 25 per page with search, so the matrix stays fast with thousands of schools
+        $q      = trim((string) $this->request->getGet('q'));
+        $per    = 25;
+        $pageNo = max(1, (int) $this->request->getGet('p'));
+        $b      = $this->db->table('schools')->select('id, name, code, slug, status');
+        if ($q !== '') {
+            $b->groupStart()->like('name', $q)->orLike('code', $q)->orLike('slug', $q)->groupEnd();
+        }
+        $total   = (clone $b)->countAllResults();
+        $schools = $b->orderBy('name')->limit($per, ($pageNo - 1) * $per)->get()->getResultArray();
         $modes   = [];
-        foreach ($this->db->table('school_modules')->get()->getResultArray() as $r) {
-            $modes[$r['school_id']][$r['module_id']] = $r['mode'];
+        if ($schools) {
+            foreach ($this->db->table('school_modules')->whereIn('school_id', array_column($schools, 'id'))->get()->getResultArray() as $r) {
+                $modes[$r['school_id']][$r['module_id']] = $r['mode'];
+            }
         }
 
-        return $this->render('modules', ['title' => 'Module types', 'page' => 'modules', 'types' => $types, 'schools' => $schools, 'modes' => $modes]);
+        return $this->render('modules', ['title' => 'Module types', 'page' => 'modules', 'types' => $types, 'schools' => $schools, 'modes' => $modes,
+            'q' => $q, 'total' => $total, 'per' => $per, 'pageNo' => $pageNo]);
     }
 
     public function create()

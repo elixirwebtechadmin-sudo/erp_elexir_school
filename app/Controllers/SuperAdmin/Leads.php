@@ -33,16 +33,43 @@ class Leads extends BaseSA
 
     public function index()
     {
-        $b = $this->db->table('leads l')->select('l.*, u.name owner, p.name package, s.name school_name_live')
-            ->join('users u', 'u.id = l.owner_id')->join('packages p', 'p.id = l.package_id', 'left')->join('schools s', 's.id = l.school_id', 'left');
+        $b = $this->db->table('leads')->select('stage, COUNT(*) n')->groupBy('stage');
+        $d = $this->db->table('leads')->where('follow_up_on <=', date('Y-m-d'))->whereNotIn('stage', ['Won', 'Lost']);
+        if (! $this->seesAll()) {
+            $b->where('owner_id', $this->me['id']);
+            $d->where('owner_id', $this->me['id']);
+        }
+
+        return $this->render('leads/index', [
+            'title' => 'Leads', 'page' => 'leads', 'count' => array_column($b->get()->getResultArray(), 'n', 'stage'), 'dueFU' => $d->countAllResults(),
+            'stages' => self::STAGES, 'sources' => self::SOURCES, 'owners' => $this->owners(), 'packages' => $this->packages(), 'seesAll' => $this->seesAll(),
+            'openNew' => (bool) $this->request->getGet('new'),
+        ]);
+    }
+
+    /** JSON / CSV for the leads table (server-side paging) */
+    public function list()
+    {
+        $b = $this->db->table('leads l')->select('l.*, u.name owner, p.name package')
+            ->join('users u', 'u.id = l.owner_id')->join('packages p', 'p.id = l.package_id', 'left');
         if (! $this->seesAll()) {
             $b->where('l.owner_id', $this->me['id']);
         }
-        $rows = $b->orderBy('l.created_at', 'DESC')->get()->getResultArray();
+        $stage = (string) $this->request->getGet('stage');
+        if ($stage === '__due') {
+            $b->where('l.follow_up_on <=', date('Y-m-d'))->whereNotIn('l.stage', ['Won', 'Lost']);
+        } elseif (in_array($stage, self::STAGES, true)) {
+            $b->where('l.stage', $stage);
+        }
 
-        return $this->render('leads/index', [
-            'title' => 'Leads', 'page' => 'leads', 'rows' => $rows, 'stages' => self::STAGES, 'sources' => self::SOURCES,
-            'owners' => $this->owners(), 'packages' => $this->packages(), 'seesAll' => $this->seesAll(), 'openNew' => (bool) $this->request->getGet('new'),
+        return \App\Libraries\ServerTable::respond($b, [
+            'search'   => ['l.school_name', 'l.contact_name', 'l.city', 'l.phone'],
+            'sort'     => ['school_name' => 'l.school_name', 'contact_name' => 'l.contact_name', 'package' => 'p.name', 'owner' => 'u.name', 'follow_up_on' => 'l.follow_up_on', 'stage' => 'l.stage'],
+            'default'  => ['l.created_at', 'DESC'],
+            'tiebreak' => 'l.id',
+            'file'     => 'leads',
+            'csv'      => ['School' => 'school_name', 'Contact' => 'contact_name', 'Phone' => 'phone', 'Email' => 'email', 'City' => 'city', 'Students' => 'students',
+                'Source' => 'source', 'Interested in' => 'package', 'Owner' => 'owner', 'Stage' => 'stage', 'Follow-up' => 'follow_up_on', 'Created' => 'created_at'],
         ]);
     }
 

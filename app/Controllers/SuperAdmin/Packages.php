@@ -14,10 +14,8 @@ class Packages extends BaseSA
             $p['cycles'] = array_column($this->db->table('package_cycles')->where('package_id', $p['id'])->get()->getResultArray(), null, 'billing_cycle');
         }
         unset($p);
-        $bySchool = $this->db->table('schools s')->select('s.id, s.name, s.code, s.city, s.status, s.billing_cycle, s.contracted_students, s.student_basis, p.name package')
-            ->join('packages p', 'p.id = s.package_id')->orderBy('p.id')->orderBy('s.name')->get()->getResultArray();
 
-        return $this->render('packages/index', ['title' => 'Packages & Billing', 'page' => 'packages', 'packages' => $packages, 'bySchool' => $bySchool]);
+        return $this->render('packages/index', ['title' => 'Packages & Billing', 'page' => 'packages', 'packages' => $packages]);
     }
 
     public function new()

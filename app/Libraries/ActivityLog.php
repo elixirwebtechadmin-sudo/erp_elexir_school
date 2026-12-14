@@ -1,0 +1,117 @@
+<?php
+
+namespace App\Libraries;
+
+/**
+ * Staff activity log: the Elexirweb team (super admin panel) and school staff (school admin panel).
+ * Parents and students are not logged. Entries are kept for 30 days.
+ * Form contents (passwords, Aadhaar…) are never stored, only what was done.
+ */
+class ActivityLog
+{
+    public const KEEP_DAYS = 30;
+
+    /** Labels for changes, by request path (first match wins) */
+    private const ACTIONS = [
+        '#/schools$#'                    => 'School added',
+        '#/schools/\d+/status$#'         => 'School status changed',
+        '#/schools/\d+/modules$#'        => 'Module pages changed',
+        '#/schools/\d+/generate$#'       => 'Receipts created',
+        '#/schools/\d+$#'                => 'School edited',
+        '#/sessions$#'                   => 'Session added',
+        '#/sessions/\d+/current$#'       => 'Current session changed',
+        '#/sessions/\d+/delete$#'        => 'Session deleted',
+        '#/receipts/generate$#'          => 'Receipts created',
+        '#/receipts/pay-bulk$#'          => 'Receipts paid',
+        '#/receipts/\d+/pay$#'           => 'Receipt paid',
+        '#/receipts/\d+/unpay$#'         => 'Payment removed',
+        '#/packages/\d+/toggle$#'        => 'Package shown/hidden',
+        '#/packages(/\d+)?$#'            => 'Package saved',
+        '#/leads/\d+/stage$#'            => 'Lead stage changed',
+        '#/leads/\d+/note$#'             => 'Lead note added',
+        '#/leads/\d+/delete$#'           => 'Lead deleted',
+        '#/leads(/\d+)?$#'               => 'Lead saved',
+        '#/modules/mode$#'               => 'Module page changed',
+        '#/modules/\d+/delete$#'         => 'Module type deleted',
+        '#/modules$#'                    => 'Module type added',
+        '#/users/roles/\d+$#'            => 'Role permissions changed',
+        '#/users/\d+/status$#'           => 'User activated/deactivated',
+        '#/users(/\d+)?$#'               => 'Team member saved',
+        '#/admin/config/sessions#'       => 'Session settings changed',
+        '#/admin/config/#'               => 'Classes & sections changed',
+        '#/admin/admission/sibling/find#' => 'Parent looked up by Aadhaar',
+        '#/admin/admission/sibling#'     => 'Sibling admitted',
+        '#/admin/admission#'             => 'New admission',
+        '#/admin/students/\d+/password#' => 'Password reset',
+        '#/admin/profile#'               => 'Own password changed',
+    ];
+
+    public static function actionFor(string $path): string
+    {
+        foreach (self::ACTIONS as $re => $label) {
+            if (preg_match($re, $path)) {
+                return $label;
+            }
+        }
+
+        return 'Change';
+    }
+
+    /** Who is acting: a school staff member or a platform user (null for parents / students / guests) */
+    public static function actor(): ?array
+    {
+        $su = session('school_user');
+        if ($su && ! in_array($su['role_key'], ['parent', 'student'], true) && str_contains(current_url(), '/s/')) {
+            return ['school_id' => $su['school_id'], 'user_id' => $su['id'], 'name' => $su['name'], 'role' => $su['role_name']];
+        }
+        $sa = session('sa_user');
+        if ($sa) {
+            return ['school_id' => null, 'user_id' => $sa['id'], 'name' => $sa['name'], 'role' => $sa['role_name']];
+        }
+
+        return null;
+    }
+
+    public static function write(string $action, ?string $details = null, ?array $actor = null): void
+    {
+        $actor ??= self::actor();
+        if (! $actor) {
+            return;
+        }
+        $req = service('request');
+        try {
+            db_connect()->table('activity_logs')->insert([
+                'school_id'  => $actor['school_id'],
+                'user_id'    => $actor['user_id'],
+                'user_name'  => mb_substr($actor['name'], 0, 120),
+                'role'       => mb_substr($actor['role'], 0, 60),
+                'action'     => mb_substr($action, 0, 120),
+                'details'    => $details !== null ? mb_substr(strip_tags($details), 0, 500) : null,
+                'method'     => strtoupper($req->getMethod()),
+                'path'       => mb_substr('/' . ltrim($req->getUri()->getPath(), '/'), 0, 255),
+                'ip'         => $req->getIPAddress(),
+                'user_agent' => mb_substr((string) $req->getUserAgent(), 0, 255),
+            ]);
+        } catch (\Throwable $e) {
+            log_message('error', 'Activity log failed: ' . $e->getMessage());   // logging must never break the page
+        }
+    }
+
+    /** Delete entries older than 30 days. Returns rows deleted. */
+    public static function purge(int $days = self::KEEP_DAYS): int
+    {
+        $db = db_connect();
+        $db->table('activity_logs')->where('created_at <', date('Y-m-d H:i:s', strtotime("-{$days} days")))->delete();
+
+        return $db->affectedRows();
+    }
+
+    /** Run the purge at most once a day (called on page loads; the cron command does the same) */
+    public static function purgeDaily(): void
+    {
+        if (cache('activity_purged_on') !== date('Y-m-d')) {
+            self::purge();
+            cache()->save('activity_purged_on', date('Y-m-d'), DAY);
+        }
+    }
+}

@@ -1,29 +1,46 @@
-# Elexirweb Tech School ERP: Super Admin (CodeIgniter 4)
+# Elexirweb Tech School ERP (CodeIgniter 4)
 
-The super admin panel for the Elexirweb multi-school ERP, built on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**.
-The Elexirweb team (super admin, accounts, BDE, telecaller, support) uses it to onboard schools, run billing, and track sales leads.
+A multi-school ERP on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**. It has three panels, all in the Elexirweb theme, working on phones and in dark mode:
 
-## What's inside
+| Panel | Address | Who signs in, and with what |
+|---|---|---|
+| **Super admin** | `/login` → `/super-admin` | The Elexirweb team (super admin, accounts, BDE, telecaller, support), with their **email** |
+| **School admin** | `/s/{school}` → `/s/{school}/admin` | The school admin, with their **email** |
+| **Parent / student** | `/s/{school}` → `/s/{school}/parent` | Parents with their **mobile number**; students with their **admission number** |
 
-| Module | What it does |
-|---|---|
-| **Overview** | Active schools, students, billed and overdue amounts, collections chart, lead pipeline, next and overdue receipts |
-| **Schools** | Onboard a school with code, web name, logo, brand colour, package, billing cycle, session start month and its first **school admin login**. Each school page shows billing, receipts, the next receipts, admins, Default/Custom module pages and history. Suspend or activate a school. Edit billing (applies from the next receipt). |
-| **Sessions** | Add sessions (2026-2027 …), choose the current one, and see each school's 12-month dates per session |
-| **Subscriptions & Receipts** | Receipts created automatically on each school's billing dates (monthly / quarterly / half-yearly / yearly, with pro-rata receipts for part cycles), 18% GST, record payments (one or in bulk), printable receipt / PDF |
-| **Students** | Search every school by name, admission no., permanent ID (`EWT000123`) or yearly ID (`SPS2627-0142`); a page for each student with every year, parents and siblings |
-| **Packages & Billing** | Fixed-price or per-student packages, allowed cycles with a % discount or extra for each, price calculator, schools by package |
-| **Leads** | BDE / telecaller pipeline (New → Won/Lost), follow-ups, notes, and **Onboard as school**, which pre-fills the school form and marks the lead Won |
-| **Module types** | Add module types and set each school to the **default** page (`modules/{module}/`) or its **custom** one (`schools/{web-name}/{module}/`) |
-| **Users & Roles** | Platform team accounts, role permission matrix (view / create / edit / delete per module), school admins list |
+`/` is the common sign-in page: search your school, then sign in. Every school also has its own branded page, `/s/{web-name}` (e.g. `/s/sunrise-public-school`), showing its logo, colour and details.
 
-How users connect: **super admin → school admin → parents**. Platform users have `users.school_id = NULL`. School admins are created with each school (`users.school_id`). Parents are `guardians` linked to children through `student_guardians`, with an optional parent login. `created_by` records who created whom.
+## What works
 
-## Requirements
+**Super admin**
+- **Overview:** dashboard with the main numbers.
+- **Schools:** onboarding with logo, package, billing and the school admin login, plus each school's login link.
+- **Sessions:** add academic sessions.
+- **Receipts:** automatic, pro-rata, with GST, payments and print.
+- **Students:** search across every school.
+- **Packages & billing.**
+- **Leads:** for BDE and telecaller.
+- **Module types:** Default or Custom pages per school.
+- **Users & roles:** with permissions.
+- **Activity log.**
 
-- PHP 8.2+ with `intl`, `mbstring`, `mysqli`, `json`
-- Composer
-- MySQL 8 or MariaDB 10.6+
+**School admin.** The full 27-item menu is there. Items not built yet show their icon and open a "coming soon" page. These work today:
+- **Dashboard:** students, classes, parents, logins, class-wise strength, recent admissions.
+- **Configuration → Academic Session:** each school switches sessions on or off and picks the session it works in. Schools can be on different sessions, and switching a session on copies last year's classes.
+- **Configuration → Classes & Sections:** classes and sections are created once (add, rename, reorder, seats, delete when unused). You then choose which classes and sections run in each session, or copy the setup from another session.
+- **Admission Mgmt → Admission Form:** the first child of a family creates the **parent login**, with the mobile number as the user ID. Every student gets a login too, with the admission number as the user ID. An admission slip shows both temporary passwords once.
+- **Admission Mgmt → Add Sibling:** find the parent by **Aadhaar number** and admit another child. The parent keeps one login and sees all their children.
+- **Student Mgmt → All Students:** search, filter by session and class, export to CSV, see the student's page and parents, and set new passwords.
+- **School Report → Activity Log**, and **My Profile** (change password).
+
+**Parent / student**
+- **Dashboard:** attendance, fees due, latest result, school contact.
+- **Attendance:** calendar view.
+- **Exams & results.**
+- **Fees & payments.**
+- **Profile:** change password.
+- A parent switches between their children from the sidebar.
+- Homework, timetable, notices, transport and messages show "coming soon".
 
 ## Setup
 
@@ -31,98 +48,119 @@ How users connect: **super admin → school admin → parents**. Platform users 
 git clone https://github.com/elixirwebtechadmin-sudo/erp_elexir_school.git
 cd erp_elexir_school
 composer install
-
-cp env .env                 # then edit .env (see below)
-php spark migrate           # creates all ERP tables
-php spark db:seed StarterSeeder   # packages, modules, roles, first super admin
-# or, to try it with sample data:
-php spark db:seed DemoSeeder      # starter data + 10 schools, receipts, leads, students
-
-php spark serve             # http://localhost:8080
+cp env .env                       # then edit .env, see below
+php spark migrate                 # all tables
+php spark db:seed DemoSeeder      # sample data (or StarterSeeder for an empty start)
+php spark serve                   # http://localhost:8080
 ```
 
-`.env` settings:
+Minimum `.env`:
 
 ```ini
-CI_ENVIRONMENT = development        # production on the live server
+CI_ENVIRONMENT = production          # development while building
 app.baseURL = 'http://localhost:8080/'
-
 database.default.hostname = localhost
 database.default.database = elexir_erp
 database.default.username = root
 database.default.password = secret
 database.default.DBDriver = MySQLi
-
-# First super admin, used by StarterSeeder
-SA_EMAIL = admin@elexirweb.tech
-SA_PASSWORD = "choose-a-strong-password"
-
-# Printed on receipts (optional)
-company.gstin = 27ABCDE1234F1Z5
-company.paymentNote = "Bank: … · A/c … · IFSC … · UPI …"
+aadhaar.key = "a-long-random-secret"  # set once, never change
 ```
 
-**Sign in:** `/login` with `SA_EMAIL` / `SA_PASSWORD` (default `admin@elexirweb.tech` / `Admin@123`, so **change it**).
-With the demo data, the team accounts are `aditi@` (Accounts), `rohit@` and `neha@` (BDE), `imran@` (Telecaller) and `kavya@elexirweb.tech` (Support), all with password `Demo@123`.
+On XAMPP, point `app.baseURL` at the `public` folder, e.g. `http://localhost/erp_elexir_school/public/`, or make `public/` the site's document root.
 
-### Web server
+### Demo logins (after `DemoSeeder`)
 
-Point the document root at **`public/`** (`public/.htaccess` is included for Apache). For Nginx:
+| Panel | Where | User ID | Password |
+|---|---|---|---|
+| Super admin | `/login` | `admin@elexirweb.tech` | `Admin@123` |
+| Elexirweb team | `/login` | `aditi@` (accounts), `rohit@` / `neha@` (BDE), `imran@` (telecaller), `kavya@elexirweb.tech` (support) | `Demo@123` |
+| School admin | `/s/sunrise-public-school` → Admin | `principal@sps.edu.in` (other schools: `principal@{code}.edu.in`) | `Demo@123` |
+| Parent | `/s/sunrise-public-school` → Parent | the mobile number the seeder prints, e.g. `9700000137` | `Parent@123` |
+| Student | `/s/sunrise-public-school` → Student | the admission number the seeder prints, e.g. `SPS/2025/0001` | `Student@123` |
 
-```nginx
-root /var/www/erp_elexir_school/public;
-location / { try_files $uri $uri/ /index.php$is_args$args; }
-```
+The seeder also prints one parent's Aadhaar number, so you can try **Add sibling**. **Change every demo password before going live.**
 
-Make `writable/` and `public/uploads/` writable by the web server.
-
-### Daily receipts (cron)
-
-Receipts are also created when someone first opens the panel each day, but add a cron job so they are created even when no one signs in:
+## Cron jobs
 
 ```cron
 0 6 * * * cd /var/www/erp_elexir_school && php spark receipts:generate >> writable/logs/receipts.log 2>&1
+0 2 * * * cd /var/www/erp_elexir_school && php spark logs:purge
 ```
 
-`php spark receipts:generate --date 2027-04-01` shows what would be created on a given day. It does create those receipts, so use it on a test database.
+Both also run by themselves once a day when someone opens a panel. The cron jobs just make sure they run even on quiet days.
 
-## Billing rules
+## Sessions per school
 
-- Each school's session runs 12 months from its **start month** (e.g. April → March), and is split by its **billing cycle**: 12 monthly, 4 quarterly, 2 half-yearly or 1 yearly receipt.
-- A receipt is created on the first day of each cycle and is due 15 days later.
-- A school joining mid-cycle, or changing its start month or cycle, gets a **pro-rata / adjustment** receipt, so no month is billed twice or skipped.
-- `amount = yearly price × months ÷ 12 × (1 + cycle adjustment %)`, plus 18% GST.
-- Yearly price = package price (fixed), or rate × students (per student, never below the package minimum). Students are the agreed number, or the number **enrolled** in that session.
-- Suspended schools are not billed. When a school is activated again, receipts for the missed period are created.
-- Each receipt stores how its amount was worked out, so changing a package never changes old receipts.
+- The platform adds sessions (Super admin → Sessions).
+- Each school switches the ones it uses on or off, and picks **the session it works in** (`school_sessions.is_active`, `is_current`). The super admin sees each school's current session under Schools and Sessions.
+- Admissions, the dashboard and the parent panel use the school's current session.
+- A switched-off session is read-only.
 
-The engine is in `app/Libraries/Billing.php`.
+## Logins, siblings and Aadhaar
+
+- `users.username` holds the sign-in ID within a school: email for staff, the 10-digit mobile number for parents, and the admission number for students.
+- One parent (`guardians`) can be linked to many children (`student_guardians`).
+- **The Aadhaar number is never stored in full.** Only a keyed hash (HMAC-SHA256 with `aadhaar.key`) is kept for lookup, plus the last 4 digits for display. Numbers are checked with the Verhoeff checksum.
+- The lookup is sent by POST, so the number never appears in addresses or server logs.
+- Each school only sees its own parents and students. A parent can only open children linked to their login.
+
+## Staff activity log
+
+- **What's recorded:** every sign-in, failed staff sign-in, sign-out and change by the Elexirweb team and by school admins, with who, what, when, IP and page. The details are the message the user saw.
+- **What's never recorded:** passwords, Aadhaar numbers or other form contents. Parents and students are not logged.
+- **Where to see it:** Super admin → Activity log (everyone), and School Report → Activity Log (that school's staff).
+- **Clean-up:** entries older than **30 days** are deleted automatically (`php spark logs:purge`, plus a daily check).
+
+## Built for lakhs of users
+
+- **Every list is server-side.** Search, filters, sort, paging and CSV export run in the database; the browser only receives one page (`App\Libraries\ServerTable`, used through `EwtUI.DataTable({ server: { url } })`). The school search on the login page also asks the server (top 20 matches).
+- **Measured on a small 2-core test machine, with 1,00,000 students in one school:**
+  - a page of the student list: 0.12–0.17s
+  - search by name or admission number: about 0.3s
+  - CSV of all 1 lakh rows: about 1.2s
+  - school dashboard: about 0.07s when cached
+  - super admin student list across all schools: about 0.03s
+- **Indexes** on every filter and sort used. Counts use one table when nothing is searched, and large default lists sort narrow rows first, then load only the page.
+- **More than one web server:** store logins in the database (`ci_sessions` table) or Redis, using the settings in `env`. Use Redis for the cache too (`cache.handler = 'redis'`).
+- Heavy numbers (super admin "next receipts", school dashboards) are cached for a few minutes. Receipts and log clean-up run once a day.
+- Production checklist:
+  - `CI_ENVIRONMENT = production`
+  - PHP OPcache on
+  - MySQL `innodb_buffer_pool_size` sized to your data
+  - run PHP-FPM (or Apache mod_php) with enough workers, behind Nginx or Apache, never `php spark serve`
 
 ## Security
 
-- CSRF protection on every form (`app/Config/Filters.php`), passwords hashed with `password_hash`
-- Sign-in is throttled (10 attempts a minute per IP); only active platform users can sign in
-- Every page checks the role's **view** permission (`saauth:{module}` filter); create / edit / delete are checked in the controllers
-- Role and status are re-checked every 5 minutes, so deactivated users are signed out and permission changes reach signed-in users
-- BDE and telecaller users only see their own leads (any role with **delete** on Leads sees all)
+- CSRF protection on every form.
+- Passwords hashed with `password_hash`.
+- Sign-in is throttled (10 attempts a minute per IP).
+- **Super admin:** each module checks the role's view/create/edit/delete permissions. Roles and status are re-checked every 5 minutes, so deactivated users are signed out.
+- **School panels:** the signed-in user must belong to the school in the address. A suspended school or a switched-off login is signed out.
+- **CSV exports** escape formula characters so spreadsheets don't run them.
+
+## Billing rules
+
+- Each school is billed through its own 12-month session on its billing cycle: monthly, quarterly, half-yearly or yearly.
+- There are pro-rata and adjustment receipts for part cycles, so no month is billed twice or skipped.
+- `amount = yearly price × months ÷ 12 × (1 + cycle %)`, plus 18% GST.
+- Per-student packages bill the agreed or enrolled count, never below the package minimum.
+- Suspended schools are not billed.
+- The engine is `app/Libraries/Billing.php`.
 
 ## Project layout
 
 ```
-app/
-  Config/Routes.php            all routes (/login, /super-admin/…)
-  Config/Company.php           details printed on receipts
-  Controllers/Auth.php         sign in / out
-  Controllers/SuperAdmin/      Dashboard, Schools, Sessions, Receipts, Students, Packages, Leads, Modules, Users
-  Filters/SuperAdminAuth.php   login + permission filter
-  Libraries/Billing.php        receipt engine
-  Commands/GenerateReceipts.php   php spark receipts:generate
-  Database/Sql/schema.sql      the full ERP schema (31 tables)
-  Database/Migrations/         runs schema.sql
-  Database/Seeds/              StarterSeeder, DemoSeeder
-  Helpers/sa_helper.php        can(), inr(), icons, dates
-  Views/sa/                    layout and pages
-public/assets/                 Elexirweb theme, UI library (notify, confirm, DataTable), super admin CSS
+app/Config/Routes.php              all routes
+app/Controllers/Auth.php           super admin sign-in
+app/Controllers/SchoolLogin.php    common + per-school sign-in, school search
+app/Controllers/SuperAdmin/        super admin panel
+app/Controllers/School/            school admin panel (dashboard, configuration, admission, students, activity, profile, coming-soon)
+app/Controllers/Family/            parent / student panel
+app/Filters/                       SuperAdminAuth, SchoolAuth, ActivityLogFilter
+app/Libraries/                     Billing, SchoolService (sessions, admissions, IDs, Aadhaar), ServerTable, ActivityLog
+app/Commands/                      receipts:generate, logs:purge
+app/Database/Migrations, Seeds/    schema (31+ tables), StarterSeeder, DemoSeeder
+app/Views/sa, school/              views
+public/assets/                     theme, UI library (notify, confirm, server-side DataTable), panel CSS
 ```
-
-The HTML prototypes for the school admin dashboard and parent portal are in [elexirweb-erp](https://github.com/elixirwebtechadmin-sudo/elexirweb-erp).

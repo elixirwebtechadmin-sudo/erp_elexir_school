@@ -19,7 +19,8 @@
 </section>
 
 <section class="card blue">
-  <div class="card-head"><span class="hic"><?= ic('building') ?></span><h2>Default or custom, school by school<small><?= can('modules', 'edit') ? 'Changes save straight away' : 'View only for your role' ?></small></h2></div>
+  <div class="card-head"><span class="hic"><?= ic('building') ?></span><h2>Default or custom, school by school<small><?= can('modules', 'edit') ? 'Changes save straight away' : 'View only for your role' ?></small></h2>
+    <form method="get" class="right" style="display:flex;gap:8px"><div class="field" style="min-width:200px"><input name="q" value="<?= esc($q) ?>" placeholder="Search school…" aria-label="Search school"></div><button class="btn btn-ghost btn-sm" type="submit">Search</button></form></div>
   <div class="table-wrap"><table class="simple-table" id="modeTable"><thead><tr><th>School</th><?php foreach ($types as $t): ?><th style="text-align:center"><?= esc($t['name']) ?></th><?php endforeach ?></tr></thead><tbody>
     <?php foreach ($schools as $s): ?>
       <tr><td><b><?= esc($s['name']) ?></b><div class="small muted"><?= esc($s['slug']) ?></div></td>
@@ -30,6 +31,7 @@
         <?php endforeach ?></tr>
     <?php endforeach ?>
   </tbody></table></div>
+  <?= view('sa/_pager', ['total' => $total, 'per' => $per, 'pageNo' => $pageNo]) ?>
 </section>
 <?= $this->endSection() ?>
 

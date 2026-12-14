@@ -56,6 +56,7 @@ $endM    = $s['session_start_month'] == 1 ? 12 : $s['session_start_month'] - 1;
     <div class="card-head"><span class="hic"><?= ic('building') ?></span><h2>School &amp; logins</h2></div>
     <dl class="kv">
       <dt>Web name</dt><dd><?= esc($s['slug']) ?></dd>
+      <dt>Login page</dt><dd><a class="linkbtn" href="<?= site_url('s/' . $s['slug']) ?>" target="_blank" rel="noopener"><?= esc(site_url('s/' . $s['slug'])) ?></a></dd>
       <dt>Phone</dt><dd><?= esc($s['phone'] ?? '—') ?></dd>
       <dt>Office email</dt><dd><?= esc($s['admin_email'] ?? '—') ?></dd>
       <dt>Address</dt><dd><?= esc($s['address'] ?? '—') ?></dd>
