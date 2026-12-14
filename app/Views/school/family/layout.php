@@ -57,7 +57,7 @@ $cls   = $e ? 'Class ' . $e['class_name'] . '-' . $e['section'] . ' · Roll ' . 
   <aside class="sidebar" id="sidebar" aria-label="Sidebar">
     <div class="brand">
       <div class="brand-mark school-mark"><?php if ($school['logo_url']): ?><img src="<?= base_url($school['logo_url']) ?>" alt=""><?php else: ?><?= esc($school['code']) ?><?php endif ?></div>
-      <div class="brand-name"><?= esc($school['name']) ?><small><?= $isParent ? 'PARENT PORTAL' : 'STUDENT PORTAL' ?></small></div>
+      <div class="brand-name"><?= esc($school['short_name'] ?: $school['name']) ?><small><?= $isParent ? 'PARENT PORTAL' : 'STUDENT PORTAL' ?></small></div>
     </div>
     <?php if ($child): ?>
     <div class="child-switch" id="childSwitch">

@@ -184,7 +184,9 @@ class SchoolService
         $row    = $this->db->query('SELECT MAX(CAST(SUBSTRING(admission_no, ?) AS UNSIGNED)) n FROM students WHERE school_id = ? AND admission_no LIKE ?',
             [strlen($prefix) + 1, $school['id'], $prefix . '%'])->getRow();
 
-        return $prefix . str_pad((string) (((int) ($row->n ?? 0)) + 1), 4, '0', STR_PAD_LEFT);
+        $start = max(1, (int) ($school['admission_no_start'] ?? 1));   // "Admission no. starting from" in School Profile
+
+        return $prefix . str_pad((string) max(((int) ($row->n ?? 0)) + 1, $start), 4, '0', STR_PAD_LEFT);
     }
 
     /** Next yearly student ID for the school in a session: SPS2627-0143 (counter in id_sequences, safe under load) */

@@ -35,7 +35,17 @@ A multi-school ERP on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**. It h
 - **Admission Mgmt → Admission Form:** the first child of a family creates the **parent login**, with the mobile number as the user ID. Every student gets a login too, with the admission number as the user ID. An admission slip shows both temporary passwords once.
 - **Admission Mgmt → Add Sibling:** find the parent by **Aadhaar number** and admit another child. The parent keeps one login and sees all their children.
 - **Student Mgmt → All Students:** search, filter by session and class, export to CSV, see the student's page and parents, and set new passwords.
-- **School Report → Activity Log**, and **My Profile** (change password).
+- **Configuration → School Profile:**
+  - short and full name, contact number, email, registration year and number, affiliation number, board, code (e.g. UDISE), WhatsApp number, address and tagline
+  - "Admission no. starting from", which new admission numbers use
+  - the logo, uploaded with a built-in cropper (drag, zoom, rotate); the old logo file is deleted when it's replaced or removed
+- **My Profile:**
+  - personal info, qualification, designation and department
+  - photo (cropped to a circle) and signature (cropped to 3:1); old files are deleted when replaced
+  - Aadhaar is kept as the last 4 digits plus a lookup code only
+  - a "profile complete" meter
+  - password change with show/hide and a strength meter
+- **School Report → Activity Log**
 
 **Parent / student**
 - **Dashboard:** attendance, fees due, latest result, school contact.

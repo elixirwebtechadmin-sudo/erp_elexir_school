@@ -7,6 +7,7 @@ $slugify = static fn (string $t) => trim(preg_replace('/[^a-z0-9]+/', '-', strto
 $working = [   // menu items that work today → their pages; everything else opens "coming soon"
     'Dashboard'          => '',
     'My Profile'         => 'profile',
+    'School Profile'     => 'school-profile',
     'Academic Session'   => 'config#sessions',
     'Classes & Sections' => 'config#classes',
     'Admission Form'     => 'admission',
@@ -86,6 +87,8 @@ $icons = [
     'cal' => '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h3"/>',
     'print' => '<path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
     'copy' => '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    'phone' => '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
+    'mail' => '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/>',
     'eye' => '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
 ];
 $page ??= '';
@@ -114,7 +117,7 @@ $color = preg_match('/^#[0-9A-Fa-f]{6}$/', (string) ($school['brand_color'] ?? '
   <aside class="sidebar" id="sidebar" aria-label="Sidebar">
     <div class="brand">
       <div class="brand-mark school-mark"><?php if ($school['logo_url']): ?><img src="<?= base_url($school['logo_url']) ?>" alt=""><?php else: ?><?= esc($school['code']) ?><?php endif ?></div>
-      <div class="brand-name"><?= esc($school['name']) ?><small>SCHOOL ADMIN</small></div>
+      <div class="brand-name"><?= esc($school['short_name'] ?: $school['name']) ?><small>SCHOOL ADMIN</small></div>
     </div>
     <label class="menu-search"><?= ic('search', 'width:16px;height:16px') ?><input type="search" id="menuSearch" placeholder="Find a menu…" aria-label="Find a menu" autocomplete="off"></label>
     <nav class="nav admin-nav" id="adminNav" aria-label="Main navigation">

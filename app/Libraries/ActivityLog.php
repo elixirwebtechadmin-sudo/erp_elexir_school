@@ -44,7 +44,9 @@ class ActivityLog
         '#/admin/admission/sibling#'     => 'Sibling admitted',
         '#/admin/admission#'             => 'New admission',
         '#/admin/students/\d+/password#' => 'Password reset',
-        '#/admin/profile#'               => 'Own password changed',
+        '#/admin/school-profile#'        => 'School profile updated',
+        '#/admin/profile/password#'      => 'Own password changed',
+        '#/admin/profile$#'              => 'Own profile updated',
     ];
 
     public static function actionFor(string $path): string

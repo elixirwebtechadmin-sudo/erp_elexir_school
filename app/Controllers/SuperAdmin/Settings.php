@@ -59,7 +59,11 @@ class Settings extends BaseSA
             $values['logo_url'] = '';
         }
 
+        $oldLogo = Company::get()['logo_url'] ?? '';
         Company::save($values, (int) $this->me['id']);
+        if (isset($values['logo_url']) && $oldLogo !== '' && $oldLogo !== $values['logo_url']) {
+            \App\Libraries\Uploads::deleteOld($oldLogo);
+        }
 
         return redirect()->to(site_url('super-admin/settings'))->with('success', 'Company settings saved. Every school page and login page now shows them.');
     }

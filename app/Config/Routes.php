@@ -31,8 +31,11 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->post('students/(:num)/password', 'Students::password/$1/$2');
     $routes->get('activity', 'Activity::index/$1');
     $routes->get('activity/list', 'Activity::list/$1');
+    $routes->get('school-profile', 'SchoolProfile::index/$1');
+    $routes->post('school-profile', 'SchoolProfile::save/$1');
     $routes->get('profile', 'Profile::index/$1');
     $routes->post('profile', 'Profile::save/$1');
+    $routes->post('profile/password', 'Profile::password/$1');
     $routes->get('m/(:segment)', 'Placeholder::index/$1/$2');
 });
 

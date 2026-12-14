@@ -230,6 +230,9 @@ class Schools extends BaseSA
             $data['logo_url'] = null;
         }
         $this->db->table('schools')->where('id', $id)->update($data);
+        if (array_key_exists('logo_url', $data) && $old['logo_url'] && $old['logo_url'] !== $data['logo_url']) {
+            \App\Libraries\Uploads::deleteOld($old['logo_url']);   // old photo removed from the server
+        }
 
         // History for billing-related changes
         $changes = [];
