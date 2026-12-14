@@ -36,6 +36,6 @@ $role  = isset(SchoolLogin::ROLES[$role ?? '']) ? $role : 'admin';
   }
   tabs.querySelectorAll('[data-role]').forEach(function (b) { b.onclick = function () { set(b); form.querySelector('.uid').value = ''; form.querySelector('.uid').focus(); }; });
   set(tabs.querySelector('.on'));
-  form.querySelector('.forgot').onclick = function (e) { e.preventDefault(); EwtUI.alert({ title: 'Reset your password', text: <?= json_encode('Please contact ' . $school['name'] . '’s office' . ($school['phone'] ? ' (' . $school['phone'] . ')' : '') . '. The school admin can give you a new password.') ?> }); };
+  form.querySelector('.forgot').onclick = function (e) { e.preventDefault(); EwtUI.alert({ title: 'Reset your password', text: <?= json_encode('Please contact ' . $school['name'] . '’s office. The school admin can give you a new password.') ?> }); };
 })();
 </script>
