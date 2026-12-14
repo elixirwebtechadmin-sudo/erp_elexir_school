@@ -228,58 +228,158 @@ class Configuration extends BaseSchool
         return $this->back('classes', 'error', 'Unknown action.');
     }
 
-    /** Switch a class or section on/off in one session, or copy a session's setup */
+    /** Reply for the running-in-a-session switches: JSON for instant toggles, redirect otherwise. */
+    protected function runReply(bool $ok, string $msg, int $ses, array $extra = [])
+    {
+        if ($this->request->isAJAX()) {
+            return $this->response->setJSON(($ok ? ['message' => $msg] : ['error' => $msg]) + $extra + ['csrf' => csrf_hash()]);
+        }
+
+        return $this->back('classes', $ok ? 'success' : 'error', $msg, $ses);
+    }
+
+    /**
+     * Switch classes and sections on/off in one session (one at a time or all at once),
+     * set a section's seats for that session, or copy another session's setup.
+     */
     public function running(string $slug)
     {
         $sid  = (int) $this->school['id'];
         $ses  = (int) $this->request->getPost('session_id');
-        $type = $this->request->getPost('type');
+        $type = (string) $this->request->getPost('type');
         $on   = (int) (bool) $this->request->getPost('on');
         $id   = (int) $this->request->getPost('id');
         if (! $this->db->table('school_sessions')->where(['school_id' => $sid, 'session_id' => $ses])->countAllResults()) {
-            return $this->back('classes', 'error', 'Switch that session on first.', $ses);
+            return $this->runReply(false, 'Switch that session on first.', $ses);
         }
         $label = $this->db->table('academic_sessions')->select('label')->where('id', $ses)->get()->getRow()->label;
 
         if ($type === 'copy') {
             $from = (int) $this->request->getPost('from');
             if (! $from || $from === $ses) {
-                return $this->back('classes', 'error', 'Choose a session to copy from.', $ses);
+                return $this->runReply(false, 'Choose a session to copy from.', $ses);
             }
             $n = $this->svc->copySetup($sid, $from, $ses);
 
-            return $this->back('classes', 'success', 'Copied: ' . $n . ' classes now run in ' . $label . '.', $ses);
+            return $this->runReply(true, 'Copied: ' . $n . ' classes now run in ' . $label . '.', $ses);
         }
+
         if ($type === 'class') {
             $c = $this->db->table('classes')->where(['id' => $id, 'school_id' => $sid])->get()->getRowArray();
             if (! $c) {
-                return $this->back('classes', 'error', 'Class not found.', $ses);
+                return $this->runReply(false, 'Class not found.', $ses);
             }
-            if (! $on && $this->db->table('student_enrollments')->where(['class_id' => $id, 'session_id' => $ses])->countAllResults()) {
-                return $this->back('classes', 'error', 'Class ' . $c['name'] . ' has students in ' . $label . '. Move them before switching it off.', $ses);
+            if (! $on && ($n = $this->inSession($ses, 'class_id', $id))) {
+                return $this->runReply(false, 'Class ' . $c['name'] . ' has ' . $n . ' student' . ($n > 1 ? 's' : '') . ' in ' . $label . '. Move them before switching it off.', $ses);
             }
-            $this->db->query('INSERT INTO session_classes (school_id, session_id, class_id, is_active) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE is_active = VALUES(is_active)', [$sid, $ses, $id, $on]);
-            if ($on) {   // its sections come on with it the first time
-                foreach ($this->db->table('sections')->select('id')->where('class_id', $id)->get()->getResultArray() as $s) {
-                    $this->db->query('INSERT IGNORE INTO session_sections (school_id, session_id, section_id, is_active) VALUES (?, ?, ?, 1)', [$sid, $ses, $s['id']]);
-                }
-            }
+            $this->setClass($sid, $ses, $id, $on);
 
-            return $this->back('classes', 'success', 'Class ' . $c['name'] . ($on ? ' runs' : ' does not run') . ' in ' . $label . '.', $ses);
+            return $this->runReply(true, 'Class ' . $c['name'] . ($on ? ' runs' : ' does not run') . ' in ' . $label . '.', $ses, ['sections' => $this->sectionStates($sid, $ses, $id)]);
         }
-        if ($type === 'section') {
+
+        if ($type === 'section' || $type === 'seats') {
             $sec = $this->db->table('sections s')->select('s.*, c.name class_name')->join('classes c', 'c.id = s.class_id')->where(['s.id' => $id, 's.school_id' => $sid])->get()->getRowArray();
             if (! $sec) {
-                return $this->back('classes', 'error', 'Section not found.', $ses);
+                return $this->runReply(false, 'Section not found.', $ses);
             }
-            if (! $on && $this->db->table('student_enrollments')->where(['section_id' => $id, 'session_id' => $ses])->countAllResults()) {
-                return $this->back('classes', 'error', 'Section ' . $sec['class_name'] . '-' . $sec['name'] . ' has students in ' . $label . '. Move them before switching it off.', $ses);
+            $name = $sec['class_name'] . '-' . $sec['name'];
+            if (! $this->db->table('session_classes')->where(['school_id' => $sid, 'session_id' => $ses, 'class_id' => $sec['class_id'], 'is_active' => 1])->countAllResults()) {
+                return $this->runReply(false, 'Switch Class ' . $sec['class_name'] . ' on in ' . $label . ' first.', $ses);
+            }
+            if ($type === 'seats') {
+                $raw   = trim((string) $this->request->getPost('capacity'));
+                $seats = $raw === '' ? null : (int) $raw;
+                if ($seats !== null && ($seats < 1 || $seats > 200)) {
+                    return $this->runReply(false, 'Seats must be 1 to 200.', $ses);
+                }
+                $taken = $this->inSession($ses, 'section_id', $id);
+                if ($seats !== null && $seats < $taken) {
+                    return $this->runReply(false, $name . ' already has ' . $taken . ' students in ' . $label . '. Seats can’t be fewer.', $ses);
+                }
+                $this->db->query('INSERT INTO session_sections (school_id, session_id, section_id, is_active, capacity) VALUES (?, ?, ?, 1, ?) ON DUPLICATE KEY UPDATE capacity = VALUES(capacity)', [$sid, $ses, $id, $seats]);
+                $shown = $seats ?? (int) $sec['capacity'];
+
+                return $this->runReply(true, $name . ' has ' . $shown . ' seats in ' . $label . ($seats === null ? ' (the usual number).' : '.'), $ses, ['seats' => $shown]);
+            }
+            if (! $on && ($n = $this->inSession($ses, 'section_id', $id))) {
+                return $this->runReply(false, 'Section ' . $name . ' has ' . $n . ' student' . ($n > 1 ? 's' : '') . ' in ' . $label . '. Move them before switching it off.', $ses);
             }
             $this->db->query('INSERT INTO session_sections (school_id, session_id, section_id, is_active) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE is_active = VALUES(is_active)', [$sid, $ses, $id, $on]);
 
-            return $this->back('classes', 'success', 'Section ' . $sec['class_name'] . '-' . $sec['name'] . ($on ? ' is open' : ' is closed') . ' in ' . $label . '.', $ses);
+            return $this->runReply(true, 'Section ' . $name . ($on ? ' is open' : ' is closed') . ' in ' . $label . '.', $ses);
         }
 
-        return $this->back('classes', 'error', 'Unknown change.', $ses);
+        if ($type === 'all-classes' || $type === 'all-sections') {
+            // all-classes: every class (and on: their sections) · all-sections: every section of one class
+            $classIds = $type === 'all-classes'
+                ? array_column($this->db->table('classes')->select('id')->where('school_id', $sid)->get()->getResultArray(), 'id')
+                : array_column($this->db->table('classes')->select('id')->where(['school_id' => $sid, 'id' => $id])->get()->getResultArray(), 'id');
+            if (! $classIds) {
+                return $this->runReply(false, 'Class not found.', $ses);
+            }
+            if ($type === 'all-sections' && ! $this->db->table('session_classes')->where(['school_id' => $sid, 'session_id' => $ses, 'class_id' => $id, 'is_active' => 1])->countAllResults()) {
+                return $this->runReply(false, 'Switch the class on first.', $ses);
+            }
+            $changed = 0;
+            $kept    = 0;
+            foreach ($classIds as $cid) {
+                if ($type === 'all-classes') {
+                    if (! $on && $this->inSession($ses, 'class_id', (int) $cid)) {
+                        $kept++;
+                        continue;
+                    }
+                    $this->setClass($sid, $ses, (int) $cid, $on);
+                    $changed++;
+                    if (! $on) {
+                        continue;
+                    }
+                }
+                foreach ($this->db->table('sections')->select('id')->where('class_id', $cid)->get()->getResultArray() as $s) {
+                    if (! $on && $this->inSession($ses, 'section_id', (int) $s['id'])) {
+                        $kept++;
+                        continue;
+                    }
+                    $this->db->query('INSERT INTO session_sections (school_id, session_id, section_id, is_active) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE is_active = VALUES(is_active)', [$sid, $ses, $s['id'], $on]);
+                    $type === 'all-sections' && $changed++;
+                }
+            }
+            $what = $type === 'all-classes' ? 'class' : 'section';
+            $msg  = $changed . ' ' . $what . ($changed === 1 ? '' : ($what === 'class' ? 'es' : 's')) . ' switched ' . ($on ? 'on' : 'off') . ' in ' . $label . '.';
+            if ($kept) {
+                $msg .= ' ' . $kept . ' left on because ' . ($kept === 1 ? 'it has' : 'they have') . ' students.';
+            }
+
+            return $this->runReply(true, $msg, $ses);
+        }
+
+        return $this->runReply(false, 'Unknown change.', $ses);
+    }
+
+    /** Students enrolled in a session for a class or section. */
+    protected function inSession(int $ses, string $col, int $id): int
+    {
+        return $this->db->table('student_enrollments')->where([$col => $id, 'session_id' => $ses])->countAllResults();
+    }
+
+    protected function setClass(int $sid, int $ses, int $classId, int $on): void
+    {
+        $this->db->query('INSERT INTO session_classes (school_id, session_id, class_id, is_active) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE is_active = VALUES(is_active)', [$sid, $ses, $classId, $on]);
+        if ($on) {   // its sections come on with it the first time; later their own on/off is kept
+            foreach ($this->db->table('sections')->select('id')->where('class_id', $classId)->get()->getResultArray() as $s) {
+                $this->db->query('INSERT IGNORE INTO session_sections (school_id, session_id, section_id, is_active) VALUES (?, ?, ?, 1)', [$sid, $ses, $s['id']]);
+            }
+        }
+    }
+
+    /** section id => on (1/0) for one class in a session */
+    protected function sectionStates(int $sid, int $ses, int $classId): array
+    {
+        $out = [];
+        foreach ($this->db->query('SELECT sec.id, COALESCE(x.is_active, 0) on_ FROM sections sec LEFT JOIN session_sections x ON x.section_id = sec.id AND x.session_id = ? AND x.school_id = ?
+            WHERE sec.class_id = ?', [$ses, $sid, $classId])->getResultArray() as $r) {
+            $out[$r['id']] = (int) $r['on_'];
+        }
+
+        return $out;
     }
 }
