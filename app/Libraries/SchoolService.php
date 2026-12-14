@@ -33,9 +33,11 @@ class SchoolService
         return $this->db->query('SELECT a.*, COALESCE(ss.is_active, 0) school_active, COALESCE(ss.is_current, 0) school_current, ss.activated_on,
                 (SELECT COUNT(*) FROM student_enrollments e WHERE e.school_id = ? AND e.session_id = a.id) students,
                 (SELECT COUNT(*) FROM session_classes sc WHERE sc.school_id = ? AND sc.session_id = a.id AND sc.is_active = 1) classes_on,
-                (SELECT COUNT(*) FROM session_sections x WHERE x.school_id = ? AND x.session_id = a.id AND x.is_active = 1) sections_on
+                (SELECT COUNT(*) FROM session_sections x WHERE x.school_id = ? AND x.session_id = a.id AND x.is_active = 1) sections_on,
+                (SELECT COUNT(*) FROM session_months m WHERE m.school_id = ? AND m.session_id = a.id) months,
+                (SELECT MIN(DAY(m.due_date)) FROM session_months m WHERE m.school_id = ? AND m.session_id = a.id) due_day
             FROM academic_sessions a LEFT JOIN school_sessions ss ON ss.session_id = a.id AND ss.school_id = ?
-            ORDER BY a.start_year DESC', [$schoolId, $schoolId, $schoolId, $schoolId])->getResultArray();
+            ORDER BY a.start_year DESC', [$schoolId, $schoolId, $schoolId, $schoolId, $schoolId, $schoolId])->getResultArray();
     }
 
     /** Switch a session on for a school. Copies the classes and sections of its latest set-up session. Returns classes copied. */
@@ -43,6 +45,14 @@ class SchoolService
     {
         $this->db->query('INSERT INTO school_sessions (school_id, session_id, is_active, activated_on, deactivated_on) VALUES (?, ?, 1, CURDATE(), NULL)
             ON DUPLICATE KEY UPDATE is_active = 1, activated_on = COALESCE(activated_on, CURDATE()), deactivated_on = NULL', [$schoolId, $sessionId]);
+
+        // the session's 12 months, with the settings of the latest session that has months
+        if ($this->db->tableExists('session_months')) {
+            $prev = $this->db->query('SELECT sm.session_id FROM session_months sm JOIN academic_sessions a ON a.id = sm.session_id
+                WHERE sm.school_id = ? AND sm.session_id <> ? GROUP BY sm.session_id ORDER BY MAX(a.start_year) DESC LIMIT 1', [$schoolId, $sessionId])->getRow();
+            $tpl = $prev ? array_column($this->db->table('session_months')->where(['school_id' => $schoolId, 'session_id' => $prev->session_id])->get()->getResultArray(), null, 'month_no') : null;
+            $this->generateMonths($schoolId, $sessionId, $tpl);
+        }
 
         if ($this->db->table('session_classes')->where(['school_id' => $schoolId, 'session_id' => $sessionId])->countAllResults()) {
             return 0;   // already set up earlier
@@ -60,6 +70,52 @@ class SchoolService
         }
         foreach ($this->db->table('sections')->where('school_id', $schoolId)->get()->getResultArray() as $s) {
             $this->db->table('session_sections')->insert(['school_id' => $schoolId, 'session_id' => $sessionId, 'section_id' => $s['id'], 'is_active' => 1]);
+        }
+
+        return $n;
+    }
+
+    /* ----------------------------------------------------------- session months */
+
+    /** The 12 months of a school's session: [position => [month_no, year]] from the school's start month */
+    public function sessionCalendar(int $schoolId, int $sessionId): array
+    {
+        $sm = (int) $this->db->table('schools')->select('session_start_month')->where('id', $schoolId)->get()->getRow()->session_start_month;
+        $y  = (int) $this->db->table('academic_sessions')->select('start_year')->where('id', $sessionId)->get()->getRow()->start_year;
+        $out = [];
+        for ($i = 0; $i < 12; $i++) {
+            $m              = ($sm - 1 + $i) % 12 + 1;
+            $out[$i + 1] = ['month_no' => $m, 'year' => $y + intdiv($sm - 1 + $i, 12)];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Create the missing months of a session with default settings
+     * (fees and transport collected, due on the 15th, no fine). Returns how many were added.
+     */
+    public function generateMonths(int $schoolId, int $sessionId, ?array $copyFrom = null): int
+    {
+        if (! $this->db->table('school_sessions')->where(['school_id' => $schoolId, 'session_id' => $sessionId])->countAllResults()) {
+            return 0;
+        }
+        $have = array_column($this->db->table('session_months')->select('month_no')->where(['school_id' => $schoolId, 'session_id' => $sessionId])->get()->getResultArray(), 'month_no');
+        $n    = 0;
+        foreach ($this->sessionCalendar($schoolId, $sessionId) as $pos => $c) {
+            if (in_array((string) $c['month_no'], array_map('strval', $have), true)) {
+                continue;
+            }
+            $tpl = $copyFrom[$c['month_no']] ?? null;
+            $day = $tpl ? min((int) date('j', strtotime($tpl['due_date'])), (int) date('t', mktime(0, 0, 0, $c['month_no'], 1, $c['year']))) : 15;
+            $this->db->table('session_months')->insert([
+                'school_id' => $schoolId, 'session_id' => $sessionId, 'month_no' => $c['month_no'], 'year' => $c['year'], 'position' => $pos,
+                'full_collection' => (int) ($tpl['full_collection'] ?? 0), 'fees_collection' => (int) ($tpl['fees_collection'] ?? 1),
+                'transport_collection' => (int) ($tpl['transport_collection'] ?? 1),
+                'due_date' => sprintf('%04d-%02d-%02d', $c['year'], $c['month_no'], $day),
+                'fine_amount' => $tpl['fine_amount'] ?? 0, 'fine_type' => $tpl['fine_type'] ?? 'daily',
+            ]);
+            $n++;
         }
 
         return $n;

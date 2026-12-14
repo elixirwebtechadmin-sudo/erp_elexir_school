@@ -19,6 +19,10 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->post('config/classes/(:num)/(:alpha)', 'Configuration::classAction/$1/$2/$3');   // rename | up | down | delete | section
     $routes->post('config/sections/(:num)/(:alpha)', 'Configuration::sectionAction/$1/$2/$3'); // capacity | delete
     $routes->post('config/running', 'Configuration::running/$1');                              // switch classes / sections on or off in a session
+    $routes->get('config/months/(:num)', 'SessionMonths::index/$1/$2');                        // a session's months: collection, due date, fine
+    $routes->post('config/months/(:num)', 'SessionMonths::save/$1/$2');
+    $routes->post('config/months/(:num)/generate', 'SessionMonths::generate/$1/$2');
+    $routes->post('config/months/(:num)/delete/(:num)', 'SessionMonths::delete/$1/$2/$3');
     $routes->get('admission', 'Admission::new/$1');
     $routes->post('admission', 'Admission::create/$1');
     $routes->get('admission/sibling', 'Admission::sibling/$1');

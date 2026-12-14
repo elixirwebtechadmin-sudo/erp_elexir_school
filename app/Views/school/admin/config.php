@@ -29,6 +29,7 @@ foreach ($sessions as $s) { if ((int) $s['id'] === $matrixId) { $matrix = $s; } 
         <div class="card-head"><span class="hic"><?= ic('cal') ?></span><h2><?= esc($s['label']) ?><small><?= month_name($sm, true) ?> <?= $y ?> – <?= month_name($endM, true) ?> <?= $sm === 1 ? $y : $y + 1 ?></small></h2>
           <span class="pill <?= $working ? 'green' : ($on ? 'blue' : 'red') ?>" style="margin-left:auto"><?= $working ? 'Working in' : ($on ? 'On' : 'Off') ?></span></div>
         <dl class="kv"><dt>Students</dt><dd><?= (int) $s['students'] ?></dd><dt>Classes running</dt><dd><?= (int) $s['classes_on'] ?> · <?= (int) $s['sections_on'] ?> sections</dd>
+          <?php if ($on || $s['months']): ?><dt>Months set</dt><dd><?= (int) $s['months'] ?> of 12<?= $s['months'] && $s['due_day'] ? ' · fees due around the ' . (int) $s['due_day'] . date('S', mktime(0, 0, 0, 1, (int) $s['due_day'])) : '' ?></dd><?php endif ?>
           <?php if ($s['activated_on']): ?><dt>Switched on</dt><dd><?= d_fmt($s['activated_on']) ?></dd><?php endif ?></dl>
         <div class="row-actions" style="justify-content:flex-start">
           <?php if (! $on): ?>
@@ -38,6 +39,7 @@ foreach ($sessions as $s) { if ((int) $s['id'] === $matrixId) { $matrix = $s; } 
               <form class="inline-form" method="post" action="<?= esc($cfg . '/sessions/' . $s['id'] . '/current', 'attr') ?>" data-confirm="New admissions, the dashboard and parent logins will use <?= esc($s['label'], 'attr') ?>." data-confirm-title="Work in <?= esc($s['label'], 'attr') ?>?"><?= csrf_field() ?><button class="btn btn-brand btn-sm" type="submit">Work in this session</button></form>
               <form class="inline-form" method="post" action="<?= esc($cfg . '/sessions/' . $s['id'] . '/deactivate', 'attr') ?>" data-confirm="Its records stay, but no new admissions can go into it." data-confirm-title="Switch off <?= esc($s['label'], 'attr') ?>?" data-danger data-confirm-text="Switch off"><?= csrf_field() ?><button class="btn btn-ghost btn-sm" type="submit">Switch off</button></form>
             <?php endif ?>
+            <a class="btn btn-ghost btn-sm" href="<?= esc($cfg . '/months/' . $s['id'], 'attr') ?>"><?= ic('cal', 'width:14px;height:14px') ?>Months</a>
             <a class="btn btn-ghost btn-sm" href="<?= esc($cfg . '?ses=' . $s['id'] . '#classes', 'attr') ?>">Classes</a>
           <?php endif ?>
         </div>

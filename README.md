@@ -31,6 +31,12 @@ A multi-school ERP on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**. It h
 **School admin.** The full 27-item menu is there. Items not built yet show their icon and open a "coming soon" page. These work today:
 - **Dashboard:** students, classes, parents, logins, class-wise strength, recent admissions.
 - **Configuration → Academic Session:** each school switches sessions on or off and picks the session it works in. Schools can be on different sessions, and switching a session on copies last year's classes.
+- **Configuration → Academic Session → Months:**
+  - every session lists the school's 12 months, from its start month to its end month (e.g. April 2026 → March 2027)
+  - each month has: full collection, fees collection and transport collection (Yes/No), due date, and fine amount with fine type (per day late, or once a month)
+  - summary boxes for total months, fees, transport and months with a fine
+  - add, edit and remove months; "use the same settings for every month"; and **Generate**, which adds the missing months with default settings or copies them from another session
+  - months are created automatically when a session is switched on, copying the last session's settings
 - **Configuration → Classes & Sections:** classes and sections are created once (add, rename, reorder, seats, delete when unused). You then choose which classes and sections run in each session, or copy the setup from another session.
 - **Admission Mgmt → Admission Form:** the first child of a family creates the **parent login**, with the mobile number as the user ID. Every student gets a login too, with the admission number as the user ID. An admission slip shows both temporary passwords once.
 - **Admission Mgmt → Add Sibling:** find the parent by **Aadhaar number** and admit another child. The parent keeps one login and sees all their children.
