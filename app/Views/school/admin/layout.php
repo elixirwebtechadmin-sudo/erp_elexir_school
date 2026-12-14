@@ -156,6 +156,7 @@ $color = preg_match('/^#[0-9A-Fa-f]{6}$/', (string) ($school['brand_color'] ?? '
         <div class="note orange"><span><b>No session is switched on.</b> Switch one on in <a class="link" href="<?= esc($base . '/config#sessions', 'attr') ?>">Configuration → Academic Session</a> to start admissions.</span></div>
       <?php endif ?>
       <?= $this->renderSection('content') ?>
+      <?= view('school/_company_footer') ?>
     </main>
   </div>
 </div>

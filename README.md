@@ -23,6 +23,10 @@ A multi-school ERP on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**. It h
 - **Module types:** Default or Custom pages per school.
 - **Users & roles:** with permissions.
 - **Activity log.**
+- **Company settings:**
+  - your company's name, logo, tagline, address, phone, email, website, GSTIN and receipt payment details
+  - they appear in the super admin panel, on receipts, in the footer of every school admin and parent page, and on the login pages
+  - the **helpline number** (and its hours) appears **only on the login pages**
 
 **School admin.** The full 27-item menu is there. Items not built yet show their icon and open a "coming soon" page. These work today:
 - **Dashboard:** students, classes, parents, logins, class-wise strength, recent admissions.

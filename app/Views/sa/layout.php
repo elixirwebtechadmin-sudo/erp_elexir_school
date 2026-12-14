@@ -20,6 +20,7 @@ $nav = [
         ['modules', 'super-admin/modules', 'grid', 'Module types'],
         ['users', 'super-admin/users', 'key', 'Users & Roles'],
         ['activity', 'super-admin/activity', 'eye', 'Activity log'],
+        ['settings', 'super-admin/settings', 'gear', 'Company settings'],
     ],
 ];
 $icons = [
@@ -49,11 +50,13 @@ $icons = [
     'refresh'  => '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
     'rupee'    => '<path d="M6 3h12M6 8h12M6 13l8.5 8M6 13h3a5 5 0 0 0 0-10"/>',
     'phone'    => '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
+    'help'     => '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
     'print'    => '<path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
 ];
 $page ??= '';
 $counts = $navCounts ?? [];
 $roleKey = $me['role_key'] ?? '';
+$company = \App\Libraries\Company::get();
 ?><!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -61,7 +64,7 @@ $roleKey = $me['role_key'] ?? '';
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="csrf-name" content="<?= csrf_token() ?>">
 <meta name="csrf-hash" content="<?= csrf_hash() ?>">
-<title><?= esc($title ?? 'Super Admin') ?> · Super Admin · Elexirweb Tech</title>
+<title><?= esc($title ?? 'Super Admin') ?> · Super Admin · <?= esc($company['name']) ?></title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="<?= base_url('assets/ewt-theme.css') ?>">
@@ -83,13 +86,13 @@ $roleKey = $me['role_key'] ?? '';
 </defs></svg>
 <div class="app">
   <aside class="sidebar" id="sidebar" aria-label="Sidebar">
-    <div class="brand"><div class="brand-mark"><?= ic('shield', 'width:24px;height:24px') ?></div><div class="brand-name">Elexirweb Tech<small>ERP · SUPER ADMIN</small></div></div>
+    <div class="brand"><div class="brand-mark"<?= $company['logo_src'] ? ' style="background:#FFF;overflow:hidden"' : '' ?>><?php if ($company['logo_src']): ?><img src="<?= esc($company['logo_src'], 'attr') ?>" alt="" style="width:100%;height:100%;object-fit:contain;padding:4px;box-sizing:border-box"><?php else: ?><?= ic('shield', 'width:24px;height:24px') ?><?php endif ?></div><div class="brand-name"><?= esc($company['name']) ?><small>ERP · SUPER ADMIN</small></div></div>
     <div class="child-switch"><div class="child-btn <?= role_color($roleKey) ?>" style="cursor:default">
       <span class="child-av"><?= esc(initials($me['name'] ?? '')) ?></span><span class="t"><b><?= esc($me['name'] ?? '') ?></b><small><?= esc($me['role_name'] ?? '') ?></small></span>
     </div></div>
     <nav class="nav" aria-label="Main navigation">
       <?php foreach ($nav as $group => $items):
-          $items = array_filter($items, static fn ($n) => $n[0] === 'activity' ? is_super() : can($n[0], 'view'));
+          $items = array_filter($items, static fn ($n) => in_array($n[0], ['activity', 'settings'], true) ? is_super() : can($n[0], 'view'));
           if (! $items) continue; ?>
         <div class="nav-label"><?= $group ?></div>
         <?php foreach ($items as [$id, $url, $icon, $label]): ?>

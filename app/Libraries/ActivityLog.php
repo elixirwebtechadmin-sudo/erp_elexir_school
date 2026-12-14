@@ -37,6 +37,7 @@ class ActivityLog
         '#/users/roles/\d+$#'            => 'Role permissions changed',
         '#/users/\d+/status$#'           => 'User activated/deactivated',
         '#/users(/\d+)?$#'               => 'Team member saved',
+        '#/super-admin/settings$#'       => 'Company settings changed',
         '#/admin/config/sessions#'       => 'Session settings changed',
         '#/admin/config/#'               => 'Classes & sections changed',
         '#/admin/admission/sibling/find#' => 'Parent looked up by Aadhaar',

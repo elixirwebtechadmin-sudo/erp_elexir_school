@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>School not found · Elexirweb Tech</title>
+<title>School not found · <?= esc(\App\Libraries\Company::get()['name']) ?></title>
 <link rel="stylesheet" href="<?= base_url('assets/ewt-theme.css') ?>">
 <link rel="stylesheet" href="<?= base_url('assets/login.css') ?>">
 </head>

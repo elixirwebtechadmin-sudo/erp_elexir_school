@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<?php $company = \App\Libraries\Company::get(); ?>
 <title>Sign in · <?= esc($school['name']) ?></title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -25,7 +26,7 @@
       <span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg><?= esc($school['address'] ?: $school['city']) ?></span>
       <?php if ($school['phone']): ?><span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg><?= esc($school['phone']) ?></span><?php endif ?>
     </div>
-    <div class="powered"><span class="brand-mark" style="width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.18);color:#FFF;display:grid;place-items:center"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/></svg></span>Powered by <b>Elexirweb Tech</b> School ERP</div>
+    <div class="powered"><?= \App\Libraries\Company::mark(30) ?>Powered by <b><?= esc($company['name']) ?></b> School ERP</div>
   </section>
   <section class="auth-form">
     <div class="auth-box">
@@ -38,6 +39,7 @@
         <script src="<?= base_url('assets/ewt-ui.js') ?>"></script>
         <?= view('school/_login_form', ['school' => $school, 'role' => $role, 'username' => $username]) ?>
       <?php endif ?>
+      <?= view('school/_helpline', ['company' => $company]) ?>
       <p style="margin:0;font-size:12.5px;color:var(--muted);text-align:center">Not your school? <a class="link" href="<?= site_url('/') ?>">Find your school</a></p>
     </div>
   </section>

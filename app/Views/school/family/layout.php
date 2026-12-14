@@ -98,6 +98,7 @@ $cls   = $e ? 'Class ' . $e['class_name'] . '-' . $e['section'] . ' · Roll ' . 
     <main class="content">
       <?php if (! $child): ?><div class="card empty">No student is linked to this login yet. Please contact the school office.</div>
       <?php else: ?><?= $this->renderSection('content') ?><?php endif ?>
+      <?= view('school/_company_footer') ?>
     </main>
   </div>
 </div>

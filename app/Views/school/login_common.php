@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sign in · Elexirweb Tech School ERP</title>
+<?php $company = \App\Libraries\Company::get(); ?>
+<title>Sign in · <?= esc($company['name']) ?> School ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="<?= base_url('assets/ewt-theme.css') ?>">
@@ -15,7 +16,7 @@
 <div class="auth">
   <section class="auth-art">
     <div class="pattern"></div><div class="orb"></div>
-    <div class="brand" style="padding:0"><div class="brand-mark" style="background:linear-gradient(145deg,#F5A524,#D98700);color:#2A1B03"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M8 11l4-2 4 2-4 2z"/></svg></div><div class="brand-name" style="color:#FFF">Elexirweb Tech<small style="color:var(--blue-ink)">SCHOOL ERP</small></div></div>
+    <div class="brand" style="padding:0"><div class="brand-mark" style="<?= $company['logo_src'] ? 'background:#FFF;overflow:hidden' : 'background:linear-gradient(145deg,#F5A524,#D98700);color:#2A1B03' ?>"><?php if ($company['logo_src']): ?><img src="<?= esc($company['logo_src'], 'attr') ?>" alt="" style="width:100%;height:100%;object-fit:contain;padding:4px;box-sizing:border-box"><?php else: ?><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M8 11l4-2 4 2-4 2z"/></svg><?php endif ?></div><div class="brand-name" style="color:#FFF"><?= esc($company['name']) ?><small style="color:var(--blue-ink)">SCHOOL ERP</small></div></div>
     <div><h1>One login for every school.</h1><p>Find your school, then sign in as an admin, parent or student.</p></div>
     <div class="auth-feats">
       <div><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>Search your school</div>
@@ -62,7 +63,8 @@
         <div class="own-link" id="ownLink"></div>
       </div>
 
-      <p style="margin:0;font-size:12.5px;color:var(--muted);text-align:center">Can’t find your school? Ask your school office for its login link.<br>Powered by Elexirweb Tech · <a class="link" href="<?= site_url('login') ?>">Elexirweb team sign-in</a></p>
+      <?= view('school/_helpline', ['company' => $company]) ?>
+      <p style="margin:0;font-size:12.5px;color:var(--muted);text-align:center">Can’t find your school? Ask your school office for its login link.<br>Powered by <?= esc($company['name']) ?> · <a class="link" href="<?= site_url('login') ?>"><?= esc($company['name']) ?> team sign-in</a></p>
     </div>
   </section>
 </div>

@@ -119,3 +119,6 @@ vendor/
 
 /public/uploads/logos/*
 !/public/uploads/logos/.gitkeep
+/public/uploads/company/*
+/uploads/logos/*
+/uploads/company/*

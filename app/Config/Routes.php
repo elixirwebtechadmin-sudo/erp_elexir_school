@@ -122,6 +122,8 @@ $routes->group('super-admin', ['namespace' => 'App\Controllers\SuperAdmin', 'fil
         $routes->post('(:num)/delete', 'Modules::delete/$1');
     });
 
+    $routes->get('settings', 'Settings::index');
+    $routes->post('settings', 'Settings::save');
     $routes->get('activity', 'Activity::index');
     $routes->get('activity/list', 'Activity::list');
 

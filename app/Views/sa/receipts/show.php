@@ -1,6 +1,6 @@
 <?= $this->extend('sa/layout') ?>
 <?= $this->section('content') ?>
-<?php $perStd = $r['students_billed'] !== null; $co = config('Company'); ?>
+<?php $perStd = $r['students_billed'] !== null; $co = (object) \App\Libraries\Company::get(); $co->paymentNote = $co->payment_note; ?>
 <style>@media print{.sidebar,.topbar,.bottom-nav,.page-head,.no-print{display:none!important}.main{margin:0!important}.content{padding:0!important}.rdoc{border:0}}</style>
 <section class="page-head">
   <div><h1>Receipt <?= esc($r['receipt_no']) ?> <?= status_pill($r['status']) ?></h1><p><a class="linkbtn" href="<?= site_url('super-admin/schools/' . $r['school_id']) ?>"><?= esc($r['school']) ?></a> · <?= esc($r['session']) ?></p></div>
@@ -16,7 +16,7 @@
 
 <article class="rdoc" style="max-width:820px">
   <div class="rh">
-    <div><h3><?= esc($co->name) ?></h3><small><?= esc($co->tagline) ?><?= $co->gstin ? ' · GSTIN ' . esc($co->gstin) : '' ?></small><?php if ($co->address || $co->email): ?><br><small><?= esc(trim($co->address . ' · ' . $co->email, ' ·')) ?></small><?php endif ?></div>
+    <div><?php if ($co->logo_src): ?><img src="<?= esc($co->logo_src, 'attr') ?>" alt="" style="height:40px;max-width:140px;object-fit:contain;margin-bottom:6px;display:block"><?php endif ?><h3><?= esc($co->name) ?></h3><small><?= esc($co->tagline) ?><?= $co->gstin ? ' · GSTIN ' . esc($co->gstin) : '' ?></small><?php $line = implode(' · ', array_filter([$co->address, $co->phone, $co->email])); if ($line): ?><br><small><?= esc($line) ?></small><?php endif ?></div>
     <div style="text-align:right"><b style="font-size:16px"><?= esc($r['receipt_no']) ?></b><br><small>Issued <?= d_fmt($r['issued_on']) ?> · Due <?= d_fmt($r['due_on']) ?></small></div>
     <span class="stamp <?= $r['status'] ?>"><?= strtoupper($r['status']) ?></span>
   </div>

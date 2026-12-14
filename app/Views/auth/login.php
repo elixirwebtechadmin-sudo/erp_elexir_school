@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sign in · Super Admin · Elexirweb Tech</title>
+<?php $company = \App\Libraries\Company::get(); ?>
+<title>Sign in · Super Admin · <?= esc($company['name']) ?></title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="<?= base_url('assets/ewt-theme.css') ?>">
@@ -24,15 +25,16 @@ body{min-height:100vh;display:grid;place-items:center;padding:24px;background:ra
 <body>
 <form class="login" method="post" action="<?= site_url('login') ?>" autocomplete="on">
   <?= csrf_field() ?>
-  <div class="mark"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M8 11l4-2 4 2-4 2z"/></svg></div>
-  <div><h1>Elexirweb Tech</h1><p>Super admin panel · sign in with your platform account</p></div>
+  <div class="mark"<?= $company['logo_src'] ? ' style="background:#FFF;border:1px solid var(--line);overflow:hidden"' : '' ?>><?php if ($company['logo_src']): ?><img src="<?= esc($company['logo_src'], 'attr') ?>" alt="" style="width:100%;height:100%;object-fit:contain;padding:5px;box-sizing:border-box"><?php else: ?><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M8 11l4-2 4 2-4 2z"/></svg><?php endif ?></div>
+  <div><h1><?= esc($company['name']) ?></h1><p>Super admin panel · sign in with your platform account</p></div>
   <?php if (! empty($error)): ?>
     <div class="ewt-alert ewt-error" role="alert"><div class="ewt-alert-body"><?= esc($error) ?></div></div>
   <?php endif ?>
   <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" required autocomplete="username" value="<?= esc($email ?? '') ?>" placeholder="you@elexirweb.tech" autofocus></div>
   <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" required autocomplete="current-password" placeholder="••••••••"></div>
   <button class="btn btn-brand" type="submit">Sign in</button>
-  <div class="foot">For the Elexirweb team: super admin, accounts, BDE, telecaller and support.<br>School staff and parents sign in on their school's own page.</div>
+  <?= view('school/_helpline', ['company' => $company]) ?>
+  <div class="foot">For the <?= esc($company['name']) ?> team: super admin, accounts, BDE, telecaller and support.<br>School staff and parents sign in on their school's own page.</div>
 </form>
 </body>
 </html>
