@@ -1,0 +1,104 @@
+<?php
+
+namespace App\Controllers\SuperAdmin;
+
+use App\Libraries\Billing;
+
+class Receipts extends BaseSA
+{
+    public const MODES = ['UPI', 'NEFT', 'Net banking', 'Cheque', 'Cash', 'Card'];
+
+    public function index()
+    {
+        $rows = $this->db->table('subscription_receipts r')
+            ->select('r.id, r.receipt_no, r.kind, r.billing_cycle, r.period_start, r.period_end, r.months, r.issued_on, r.due_on, r.paid_on, r.payment_mode, r.amount, r.tax, r.total,
+                      s.id school_id, s.name school, s.city, s.code, a.label session, p.name package')
+            ->join('schools s', 's.id = r.school_id')->join('academic_sessions a', 'a.id = r.session_id')->join('packages p', 'p.id = r.package_id')
+            ->orderBy('r.issued_on', 'DESC')->orderBy('r.id', 'DESC')->get()->getResultArray();
+        foreach ($rows as &$r) {
+            $r['status'] = Billing::status($r);
+        }
+        unset($r);
+        $current = $this->db->table('academic_sessions')->where('is_current', 1)->get()->getRowArray();
+
+        return $this->render('receipts/index', [
+            'title' => 'Subscriptions & Receipts', 'page' => 'receipts', 'rows' => $rows, 'sessions' => $this->sessionsList(),
+            'current' => $current, 'modes' => self::MODES, 'statusFilter' => $this->request->getGet('status'),
+        ]);
+    }
+
+    public function show(int $id)
+    {
+        $r = $this->db->table('subscription_receipts r')
+            ->select('r.*, s.name school, s.code, s.city, s.address, s.phone, s.admin_email, s.logo_url, s.brand_color, a.label session, p.name package, p.pricing_type')
+            ->join('schools s', 's.id = r.school_id')->join('academic_sessions a', 'a.id = r.session_id')->join('packages p', 'p.id = r.package_id')
+            ->where('r.id', $id)->get()->getRowArray();
+        if (! $r) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound('Receipt not found');
+        }
+        $r['status'] = Billing::status($r);
+
+        return $this->render('receipts/show', ['title' => 'Receipt ' . $r['receipt_no'], 'page' => 'receipts', 'r' => $r, 'modes' => self::MODES]);
+    }
+
+    public function pay(int $id)
+    {
+        if ($r = $this->guard('receipts', 'edit')) {
+            return $r;
+        }
+        if (! $this->validate(['paid_on' => 'required|valid_date[Y-m-d]', 'payment_mode' => 'required|in_list[' . implode(',', self::MODES) . ']', 'reference' => 'permit_empty|max_length[60]'])) {
+            return $this->back('error', 'Enter the payment date and mode.');
+        }
+        $rec = $this->db->table('subscription_receipts')->where('id', $id)->get()->getRowArray();
+        if (! $rec || $rec['paid_on']) {
+            return $this->back('error', 'This receipt is already paid.');
+        }
+        $this->db->table('subscription_receipts')->where('id', $id)->update([
+            'paid_on' => $this->request->getPost('paid_on'), 'payment_mode' => $this->request->getPost('payment_mode'), 'reference' => trim((string) $this->request->getPost('reference')) ?: null,
+        ]);
+        $this->log((int) $rec['school_id'], 'Receipt ' . $rec['receipt_no'] . ' paid (' . inr($rec['total']) . ', ' . $this->request->getPost('payment_mode') . ')');
+
+        return $this->back('success', $rec['receipt_no'] . ' marked as paid.');
+    }
+
+    public function unpay(int $id)
+    {
+        if ($r = $this->guard('receipts', 'delete')) {
+            return $r;
+        }
+        $rec = $this->db->table('subscription_receipts')->where('id', $id)->get()->getRowArray();
+        if (! $rec || ! $rec['paid_on']) {
+            return $this->back('error', 'This receipt is not paid.');
+        }
+        $this->db->table('subscription_receipts')->where('id', $id)->update(['paid_on' => null, 'payment_mode' => null, 'reference' => null]);
+        $this->log((int) $rec['school_id'], 'Payment removed from receipt ' . $rec['receipt_no']);
+
+        return $this->back('success', 'Payment removed from ' . $rec['receipt_no'] . '.');
+    }
+
+    public function payBulk()
+    {
+        if ($r = $this->guard('receipts', 'edit')) {
+            return $r;
+        }
+        $ids  = array_map('intval', (array) $this->request->getPost('ids'));
+        $mode = in_array($this->request->getPost('payment_mode'), self::MODES, true) ? $this->request->getPost('payment_mode') : 'NEFT';
+        if (! $ids) {
+            return $this->back('error', 'Select at least one receipt.');
+        }
+        $this->db->table('subscription_receipts')->whereIn('id', $ids)->where('paid_on', null)->update(['paid_on' => date('Y-m-d'), 'payment_mode' => $mode]);
+        $n = $this->db->affectedRows();
+
+        return $this->back('success', $n . ' receipt(s) marked as paid today (' . $mode . ').');
+    }
+
+    public function generate()
+    {
+        if ($r = $this->guard('receipts', 'create')) {
+            return $r;
+        }
+        $created = $this->billing->generate();
+
+        return $this->back($created ? 'success' : 'info', $created ? count($created) . ' receipt(s) created: ' . implode(', ', array_column($created, 'receipt_no')) : 'All receipts are up to date. The next ones are created on each school\'s billing date.');
+    }
+}
