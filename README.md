@@ -43,6 +43,11 @@ A multi-school ERP on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**. It h
   - seats can be changed for one session only (leave empty to go back to the usual number)
   - a class or section with students in that session can't be switched off
   - you can copy the setup from another session; admissions only offer classes and sections that are on
+- **Configuration → Subjects:**
+  - add subjects with a short name, full name and type: **scholastic**, **co-scholastic**, **practical** or **other**; edit, delete (not if the subject has exam marks), search and filter by type
+  - "Quick start" adds about 25 common Indian school subjects in one click
+  - **Assign to classes:** pick a session and a class, tick **Apply to all sections** or choose single sections, then tick subjects (grouped by type, with "Select all")
+  - a table shows what every section studies in that session; copy all assignments from another session, and a newly switched-on session copies the last one automatically
 - **Admission Mgmt → Admission Form:** the first child of a family creates the **parent login**, with the mobile number as the user ID. Every student gets a login too, with the admission number as the user ID. An admission slip shows both temporary passwords once.
 - **Admission Mgmt → Add Sibling:** find the parent by **Aadhaar number** and admit another child. The parent keeps one login and sees all their children.
 - **Student Mgmt → All Students:** search, filter by session and class, export to CSV, see the student's page and parents, and set new passwords.

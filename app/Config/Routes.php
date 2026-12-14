@@ -23,6 +23,12 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->post('config/months/(:num)', 'SessionMonths::save/$1/$2');
     $routes->post('config/months/(:num)/generate', 'SessionMonths::generate/$1/$2');
     $routes->post('config/months/(:num)/delete/(:num)', 'SessionMonths::delete/$1/$2/$3');
+    $routes->get('subjects', 'Subjects::index/$1');                                              // subjects, and which classes / sections study them
+    $routes->post('subjects', 'Subjects::save/$1');
+    $routes->post('subjects/ready', 'Subjects::ready/$1');
+    $routes->post('subjects/assign', 'Subjects::assign/$1');
+    $routes->post('subjects/copy', 'Subjects::copy/$1');
+    $routes->post('subjects/(:num)/delete', 'Subjects::delete/$1/$2');
     $routes->get('admission', 'Admission::new/$1');
     $routes->post('admission', 'Admission::create/$1');
     $routes->get('admission/sibling', 'Admission::sibling/$1');

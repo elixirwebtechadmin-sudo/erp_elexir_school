@@ -10,6 +10,7 @@ $working = [   // menu items that work today → their pages; everything else op
     'School Profile'     => 'school-profile',
     'Academic Session'   => 'config#sessions',
     'Classes & Sections' => 'config#classes',
+    'Subjects'           => 'subjects',
     'Admission Form'     => 'admission',
     'Add Sibling'        => 'admission/sibling',
     'All Students'       => 'students',
@@ -128,7 +129,7 @@ $color = preg_match('/^#[0-9A-Fa-f]{6}$/', (string) ($school['brand_color'] ?? '
           <a href="<?= esc($h, 'attr') ?>" class="nav-item<?= $on ? ' active' : '' ?>" data-title="<?= esc($label, 'attr') ?>"<?= $on ? ' aria-current="page"' : '' ?>><?= ic($icon) ?><span class="nl"><?= esc($label) ?></span><?= isset($working[$label]) ? '' : '<span class="soon-dot" title="Coming soon"></span>' ?></a>
         <?php else:
             $activeSub = null;
-            foreach ($subs as $sub) { if (($sub === 'Academic Session' || $sub === 'Classes & Sections') && $page === 'config') { $activeSub = 'config'; } elseif (in_array($sub, ['Admission Form', 'Add Student'], true) && $page === 'admission') { $activeSub = $sub; } elseif ($sub === 'Add Sibling' && $page === 'sibling') { $activeSub = $sub; } elseif ($sub === 'All Students' && $page === 'students') { $activeSub = $sub; } elseif ($sub === 'Activity Log' && $page === 'activity') { $activeSub = $sub; } elseif ($page === 'm-' . $slugify($sub)) { $activeSub = $sub; } }
+            foreach ($subs as $sub) { if (($sub === 'Academic Session' || $sub === 'Classes & Sections') && $page === 'config') { $activeSub = 'config'; } elseif (in_array($sub, ['Admission Form', 'Add Student'], true) && $page === 'admission') { $activeSub = $sub; } elseif ($sub === 'Add Sibling' && $page === 'sibling') { $activeSub = $sub; } elseif ($sub === 'All Students' && $page === 'students') { $activeSub = $sub; } elseif ($sub === 'Activity Log' && $page === 'activity') { $activeSub = $sub; } elseif ($sub === 'Subjects' && $page === 'subjects') { $activeSub = $sub; } elseif ($page === 'm-' . $slugify($sub)) { $activeSub = $sub; } }
             $id = 'sub-' . $slugify($label); ?>
           <div class="nav-group<?= $activeSub ? ' open has-active' : '' ?>" data-title="<?= esc($label, 'attr') ?>">
             <button type="button" class="nav-item nav-toggle" data-title="<?= esc($label, 'attr') ?>" aria-expanded="<?= $activeSub ? 'true' : 'false' ?>" aria-controls="<?= $id ?>"><?= ic($icon) ?><span class="nl"><?= esc($label) ?></span><svg class="ico caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>

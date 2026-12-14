@@ -54,6 +54,16 @@ class SchoolService
             $this->generateMonths($schoolId, $sessionId, $tpl);
         }
 
+        // subjects of every section, copied from the latest session that has them
+        if ($this->db->tableExists('section_subjects')
+            && ! $this->db->table('section_subjects')->where(['school_id' => $schoolId, 'session_id' => $sessionId])->countAllResults()) {
+            $prevSub = $this->db->query('SELECT x.session_id FROM section_subjects x JOIN academic_sessions a ON a.id = x.session_id
+                WHERE x.school_id = ? AND x.session_id <> ? GROUP BY x.session_id ORDER BY MAX(a.start_year) DESC LIMIT 1', [$schoolId, $sessionId])->getRow();
+            if ($prevSub) {
+                $this->copySubjects($schoolId, (int) $prevSub->session_id, $sessionId);
+            }
+        }
+
         if ($this->db->table('session_classes')->where(['school_id' => $schoolId, 'session_id' => $sessionId])->countAllResults()) {
             return 0;   // already set up earlier
         }
@@ -130,6 +140,18 @@ class SchoolService
             WHERE school_id = ? AND session_id = ? ON DUPLICATE KEY UPDATE is_active = VALUES(is_active), capacity = VALUES(capacity)', [$to, $schoolId, $from]);
 
         return $this->db->table('session_classes')->where(['school_id' => $schoolId, 'session_id' => $to, 'is_active' => 1])->countAllResults();
+    }
+
+    /** Copy each section's subjects from one session to another (replaces the target's). Returns sections set. */
+    public function copySubjects(int $schoolId, int $from, int $to): int
+    {
+        $this->db->transStart();
+        $this->db->table('section_subjects')->where(['school_id' => $schoolId, 'session_id' => $to])->delete();
+        $this->db->query('INSERT INTO section_subjects (school_id, session_id, section_id, subject_id)
+            SELECT school_id, ?, section_id, subject_id FROM section_subjects WHERE school_id = ? AND session_id = ?', [$to, $schoolId, $from]);
+        $this->db->transComplete();
+
+        return (int) $this->db->query('SELECT COUNT(DISTINCT section_id) n FROM section_subjects WHERE school_id = ? AND session_id = ?', [$schoolId, $to])->getRow()->n;
     }
 
     /** Classes and sections running in a session, with student counts. */
