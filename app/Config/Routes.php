@@ -19,7 +19,14 @@ $routes->get('track/(:alphanum)/update', 'Track::get/$1');            // for GPS
 // School admin panel: /s/{slug}/admin
 $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', 'filter' => 'schoolauth:admin'], static function ($routes) {
     $routes->get('/', 'Dashboard::index/$1');
-    $routes->get('dashboard/data', 'Dashboard::data/$1');                                     // dashboard panels (JSON, cached 2 min)
+    $routes->get('dashboard/data', 'Dashboard::data/$1');
+    $routes->get('calendar', 'SchoolCalendar::index/$1');                                      // school calendar: events, celebrations, holidays
+    $routes->get('calendar/month', 'SchoolCalendar::month/$1');
+    $routes->get('calendar/list', 'SchoolCalendar::listData/$1');
+    $routes->post('calendar/save', 'SchoolCalendar::save/$1');
+    $routes->post('calendar/delete', 'SchoolCalendar::delete/$1');
+    $routes->post('calendar/import', 'SchoolCalendar::import/$1');
+    $routes->post('calendar/import/check', 'SchoolCalendar::import/$1');                                     // dashboard panels (JSON, cached 2 min)
     $routes->get('config', 'Configuration::index/$1');
     $routes->post('config/sessions/(:num)/(:alpha)', 'Configuration::session/$1/$2/$3');      // activate | deactivate | current
     $routes->post('config/classes', 'Configuration::addClass/$1');

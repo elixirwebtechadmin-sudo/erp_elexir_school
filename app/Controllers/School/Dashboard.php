@@ -203,7 +203,7 @@ class Dashboard extends BaseSchool
 
     /* ------------------------------------------------------------------ calendar */
 
-    protected const COLORS = ['holiday' => '#ffd6d6', 'exam' => '#e4dcff', 'fee' => '#ffeab8', 'notice' => '#dbe7f7', 'due' => '#d6f0df', 'leave' => '#f2e2cf', 'birthday' => '#fbdcec'];
+    protected const COLORS = ['holiday' => '#ffd6d6', 'event' => '#cde9fb', 'celebration' => '#fbdcec', 'exam' => '#e4dcff', 'fee' => '#ffeab8', 'notice' => '#e6ebf2', 'due' => '#d6f0df', 'leave' => '#f2e2cf', 'birthday' => '#e8f4c8'];
 
     protected function calendar(string $month): array
     {
@@ -221,10 +221,23 @@ class Dashboard extends BaseSchool
         $add = static function (string $type, string $title, string $f, ?string $t, string $aud) use (&$ev) {
             $ev[] = ['type' => $type, 'title' => $title, 'from' => $f, 'to' => $t ?: $f, 'audience' => $aud, 'holiday' => $type === 'holiday', 'color' => self::COLORS[$type]];
         };
-        // holidays: days marked H (whole school when every section with a mark is H)
+        // the school calendar: events, celebrations and holidays (from–to)
+        $calHol = [];
+        foreach ($this->db->query('SELECT title, type, from_date, to_date, audience FROM school_events WHERE school_id = ? AND from_date <= ? AND to_date >= ? ORDER BY from_date, id', [$sid, $to, $from])->getResultArray() as $r) {
+            $add(strtolower($r['type']), $r['title'], $r['from_date'], $r['to_date'], $r['audience']);
+            if ($r['type'] === 'Holiday') {
+                for ($d = max($r['from_date'], $from); $d <= min($r['to_date'], $to); $d = date('Y-m-d', strtotime($d . ' +1 day'))) {
+                    $calHol[$d] = true;
+                }
+            }
+        }
+        // holidays marked in attendance (H) that are not already on the calendar
         $total = (int) $this->db->query('SELECT COUNT(*) n FROM session_sections WHERE session_id = ? AND is_active = 1 AND section_id IN (SELECT sec.id FROM sections sec JOIN classes c ON c.id = sec.class_id WHERE c.school_id = ?)', [$ses, $sid])->getRow()->n;
         foreach ($this->db->query('SELECT a.att_date d, COUNT(DISTINCT CASE WHEN a.status = "H" THEN e.section_id END) h FROM attendance a JOIN student_enrollments e ON e.id = a.enrollment_id
                 WHERE e.school_id = ? AND e.session_id = ? AND a.att_date BETWEEN ? AND ? GROUP BY a.att_date HAVING h > 0', [$sid, $ses, $from, $to])->getResultArray() as $r) {
+            if (isset($calHol[$r['d']])) {
+                continue;
+            }
             $add('holiday', 'Holiday', $r['d'], null, (int) $r['h'] >= $total ? 'Whole school' : $r['h'] . ' section' . ((int) $r['h'] === 1 ? '' : 's'));
         }
         foreach ($this->db->query('SELECT name, starts_on FROM exams WHERE school_id = ? AND session_id = ? AND starts_on BETWEEN ? AND ?', [$sid, $ses, $from, $to])->getResultArray() as $r) {

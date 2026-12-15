@@ -7,6 +7,7 @@ $slugify = static fn (string $t) => trim(preg_replace('/[^a-z0-9]+/', '-', strto
 $working = [   // menu items that work today → their pages; everything else opens "coming soon"
     'Dashboard'          => '',
     'My Profile'         => 'profile',
+    'School Calendar'    => 'calendar',
     'School Profile'     => 'school-profile',
     'Academic Session'   => 'config#sessions',
     'Classes & Sections' => 'config#classes',
@@ -97,7 +98,7 @@ $working = [   // menu items that work today → their pages; everything else op
     'Activity Log'       => 'activity',
 ];
 $menu = [
-    ['Dashboard', 'home'], ['My Profile', 'user'],
+    ['Dashboard', 'home'], ['My Profile', 'user'], ['School Calendar', 'cal'],
     ['Configuration', 'gear', ['School Profile', 'Academic Session', 'Classes & Sections', 'Subjects', 'Class Teacher', 'Subject Teachers', 'Student Masters', 'Roles & Permissions', 'SMS & Email Settings']],
     ['AutoGenerate Timetable', 'magic'],
     ['HR and Payroll', 'wallet', ['Employees', 'Salary Structure', 'Process Payroll', 'Leave Management', 'Payslips']],
@@ -222,7 +223,7 @@ $color = preg_match('/^#[0-9A-Fa-f]{6}$/', (string) ($school['brand_color'] ?? '
     <nav class="nav admin-nav" id="adminNav" aria-label="Main navigation">
       <?php foreach ($menu as $m):
           [$label, $icon] = $m; $subs = $m[2] ?? null; ?>
-        <?php if (! $subs): $h = $href($label); $on = ($label === 'Dashboard' && $page === 'dashboard') || ($label === 'My Profile' && $page === 'profile'); ?>
+        <?php if (! $subs): $h = $href($label); $on = ($label === 'Dashboard' && $page === 'dashboard') || ($label === 'My Profile' && $page === 'profile') || ($label === 'School Calendar' && $page === 'calendar'); ?>
           <a href="<?= esc($h, 'attr') ?>" class="nav-item<?= $on ? ' active' : '' ?>" data-title="<?= esc($label, 'attr') ?>"<?= $on ? ' aria-current="page"' : '' ?>><?= ic($icon) ?><span class="nl"><?= esc($label) ?></span><?= isset($working[$label]) ? '' : '<span class="soon-dot" title="Coming soon"></span>' ?></a>
         <?php else:
             $activeSub = null;

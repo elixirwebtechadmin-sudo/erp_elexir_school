@@ -29,6 +29,10 @@ A multi-school ERP on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**. It h
   - the **helpline number** (and its hours) appears **only on the login pages**
 
 **School admin.** The full 27-item menu is there. Items not built yet show their icon and open a "coming soon" page. These work today:
+- **School Calendar:** add events, celebrations and holidays, each with a from and to date, who it's for (everyone, students, staff or parents) and details.
+  - Month view (click a day to add, click an event to change or delete it; holidays shade the days) and a list with filters, search, bulk delete and Excel export
+  - **Excel import:** download the template, or use any sheet with Title, Type, From, To, For and Details columns. Dates as 26-01-2027, 26/01/2027, 2027-01-26 or real Excel dates; To can be empty for one day. Every row is checked first and shown with its sheet row number and the problem; events already in the calendar are skipped
+  - Shown on the dashboard calendar
 - **Dashboard:** students, classes, parents, logins, class-wise strength, recent admissions.
 - **Configuration → Academic Session:** each school switches sessions on or off and picks the session it works in. Schools can be on different sessions, and switching a session on copies last year's classes.
 - **Configuration → Academic Session → Months:**

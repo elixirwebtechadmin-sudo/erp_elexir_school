@@ -184,11 +184,12 @@ $birthdays = (int) ($k['birthdays'] ?? 0);
 
   <section class="dh-sec" id="dhCalendar">
     <div class="dh-sh"><h2>School calendar</h2>
+      <a class="dh-more" href="<?= esc($u('calendar'), 'attr') ?>" style="margin-left:auto">Add events →</a>
       <div class="dh-step"><button type="button" id="dhCalPrev" aria-label="Previous month">‹</button><button type="button" id="dhCalToday" class="dh-calm" title="Go to this month">&nbsp;</button><button type="button" id="dhCalNext" aria-label="Next month">›</button></div></div>
     <div class="dh-row r84">
       <div class="dh-panel"><div class="dh-cal" id="dhCal" role="grid" aria-label="Month calendar"><div class="dh-load" style="grid-column:1/-1;padding:14px">Loading…</div></div>
-        <div class="dh-cleg"><span><i style="background:var(--dh-board)"></i>Today</span><span><i style="background:#ffd6d6"></i>Holiday</span><span><i style="background:#e4dcff"></i>Exam</span><span><i style="background:#ffeab8"></i>Fee due</span>
-          <span><i style="background:#dbe7f7"></i>Circular / notice</span><span><i style="background:#d6f0df"></i>Homework due</span><span><i style="background:#f2e2cf"></i>Staff leave</span><span><i style="background:#fbdcec"></i>Birthdays</span></div></div>
+        <div class="dh-cleg"><span><i style="background:var(--dh-board)"></i>Today</span><span><i style="background:#ffd6d6"></i>Holiday</span><span><i style="background:#cde9fb"></i>Event</span><span><i style="background:#fbdcec"></i>Celebration</span><span><i style="background:#e4dcff"></i>Exam</span><span><i style="background:#ffeab8"></i>Fee due</span>
+          <span><i style="background:#e6ebf2"></i>Circular / notice</span><span><i style="background:#d6f0df"></i>Homework due</span><span><i style="background:#f2e2cf"></i>Staff leave</span><span><i style="background:#e8f4c8"></i>Birthdays</span></div></div>
       <div class="dh-panel"><div class="dh-ph"><h4 id="dhCalSideT">Coming up</h4><button type="button" class="dh-refresh" id="dhCalBack" hidden>Show coming up</button></div><div id="dhCalList"><div class="dh-load">Loading…</div></div></div>
     </div>
   </section>
