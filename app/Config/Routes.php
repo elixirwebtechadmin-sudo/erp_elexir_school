@@ -58,6 +58,12 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->get('config/subject-teachers', 'Teachers::subjectTeachers/$1');
     $routes->post('config/subject-teachers', 'Teachers::saveSubjectTeachers/$1');
     $routes->post('config/teachers/copy', 'Teachers::copy/$1');
+    $routes->get('attendance/mark', 'Attendance::mark/$1');                                      // attendance: class / bus / hostel
+    $routes->post('attendance/mark', 'Attendance::save/$1');
+    $routes->get('attendance/report/(:segment)', 'Attendance::report/$1/$2');
+    $routes->get('attendance/daily/list', 'Attendance::dailyList/$1');
+    $routes->get('attendance/range/list', 'Attendance::rangeList/$1');
+    $routes->get('attendance/range/totals', 'Attendance::rangeTotals/$1');
     $routes->get('hostel/buildings', 'Hostel::buildings/$1');                                     // hostel mgmt
     $routes->post('hostel/buildings', 'Hostel::saveBuilding/$1');
     $routes->post('hostel/buildings/(:num)/delete', 'Hostel::deleteBuilding/$1/$2');
