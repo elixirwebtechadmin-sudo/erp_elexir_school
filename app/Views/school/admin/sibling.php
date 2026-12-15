@@ -29,12 +29,10 @@
   <?php if (! $session || ! $running): ?>
     <div class="card empty">No classes are running in the current session. Check <a class="link" href="<?= esc($base . '/config', 'attr') ?>">Configuration</a>.</div>
   <?php else: ?>
-  <form method="post" action="<?= esc($base . '/admission/sibling', 'attr') ?>" style="display:flex;flex-direction:column;gap:20px" autocomplete="off">
+  <form method="post" action="<?= esc($base . '/admission/sibling', 'attr') ?>" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:20px" autocomplete="off">
     <?= csrf_field() ?>
-    <section class="card blue">
-      <div class="card-head"><span class="hic"><?= ic('cap') ?></span><h2>2. New child<small>Joins <?= esc($session['label']) ?> · linked to <?= esc($guardian['name']) ?></small></h2></div>
-      <?= view('school/admin/_student_fields', ['running' => $running, 'relations' => $relations]) ?>
-    </section>
+    <div class="note blue"><span><b>2. New child</b> · joins <?= esc($session['label']) ?> and is linked to <?= esc($guardian['name']) ?>. Family details below are copied from the older child; change anything that differs.</span></div>
+    <?= view('school/admin/_student_fields', ['running' => $running, 'relations' => $relations, 'mode' => 'sibling', 'st' => $family, 'nextAdm' => $nextAdm, 'session' => $session, 'school' => $school]) ?>
     <div class="row-actions"><button class="btn btn-brand" type="submit"><?= ic('plus') ?>Admit sibling</button></div>
   </form>
   <?php endif ?>

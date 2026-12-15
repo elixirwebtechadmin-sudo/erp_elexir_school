@@ -35,9 +35,28 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->post('admission/sibling/find', 'Admission::findParent/$1');
     $routes->post('admission/sibling', 'Admission::createSibling/$1');
     $routes->get('admission/done', 'Admission::done/$1');
+    $routes->get('masters', 'Masters::index/$1');                                                // student masters: caste & sub-caste, religion, category, gender
+    $routes->post('masters/caste', 'Masters::saveCaste/$1');
+    $routes->post('masters/caste/(:num)/delete', 'Masters::deleteCaste/$1/$2');
+    $routes->post('masters/sub', 'Masters::saveSub/$1');
+    $routes->post('masters/sub/(:num)/delete', 'Masters::deleteSub/$1/$2');
+    $routes->post('masters/ready', 'Masters::ready/$1');
+    $routes->post('masters/quick', 'Masters::quick/$1');
+    $routes->post('masters/list', 'Masters::saveMaster/$1');
+    $routes->post('masters/list/(:num)/delete', 'Masters::deleteMaster/$1/$2');
     $routes->get('students', 'Students::index/$1');
     $routes->get('students/list', 'Students::list/$1');
+    $routes->get('students/bulk', 'BulkStudents::index/$1');                                      // class-wise spreadsheet editing
+    $routes->get('students/bulk/data', 'BulkStudents::data/$1');
+    $routes->post('students/bulk', 'BulkStudents::save/$1');
+    $routes->get('students/documents/(:num)', 'Documents::print/$1/$2');                           // TC, bonafide, travel NOC, defaulter notice
+    $routes->post('students/documents/(:num)/cancel', 'Documents::cancel/$1/$2');
     $routes->get('students/(:num)', 'Students::show/$1/$2');
+    $routes->get('students/(:num)/edit', 'Students::edit/$1/$2');
+    $routes->post('students/(:num)/edit', 'Students::update/$1/$2');
+    $routes->post('students/(:num)/status', 'Students::status/$1/$2');
+    $routes->get('students/(:num)/print', 'Students::printProfile/$1/$2');
+    $routes->post('students/(:num)/documents', 'Documents::issue/$1/$2');
     $routes->post('students/(:num)/password', 'Students::password/$1/$2');
     $routes->get('activity', 'Activity::index/$1');
     $routes->get('activity/list', 'Activity::list/$1');

@@ -48,6 +48,19 @@ A multi-school ERP on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**. It h
   - "Quick start" adds about 25 common Indian school subjects in one click
   - **Assign to classes:** pick a session and a class, tick **Apply to all sections** or choose single sections, then tick subjects (grouped by type, with "Select all")
   - a table shows what every section studies in that session; copy all assignments from another session, and a newly switched-on session copies the last one automatically
+- **Configuration → Student Masters:** the school's own lists for the student form
+  - **Caste & Sub-caste:** add castes; add sub-castes (one or many at once) under a caste or **without a caste**; rename (updates students too), move, remove; "Add common castes"
+  - **Religion, Category, Gender:** add, rename (updates students), delete when no student uses it
+- **Student Mgmt → Add Student:** full registration form, in sections:
+  - student type: **New student** (admission no. generated automatically) or **Old student** (already studying: type their existing admission no. and original admission date)
+  - personal info with **photo and crop**, Aadhaar (stored only as a secure code + last 4 digits), religion, category, caste and sub-caste (**search, or add a new one on the spot**), blood group, mother tongue, address
+  - academic info: class & section, roll no., admission no., admission / registration date, register no., STS no.
+  - father and mother details; choose whose mobile becomes the parent login
+- **Student Mgmt → View Students:** server-side list with status tabs (All, Active, Disabled, TC issued), **Fee defaulters** filter, fee due column, CSV export; row actions: edit, print profile, enable / disable, TC & certificates
+  - student page: all details, **Edit**, **Disable / Enable** (switches the student login off/on, records kept), **Print profile**
+  - **Certificates** with serial numbers, reprint and cancel, printed on the school letterhead (A4): **Transfer Certificate** (marks the student as left and switches the login off; cancelling brings them back), **Bonafide**, **Travel NOC**, **Fee Defaulter Notice** (overdue fee heads worked out automatically)
+- **Student Mgmt → Bulk Update:** a whole class or section in a spreadsheet-like grid: type, **paste a block from Excel / Google Sheets**, "Fill" a whole column, Enter / arrows to move, download for Excel; changed cells are highlighted, problems are shown in red and nothing is saved until all are fixed
+- **Sidebar:** only modules that work are shown; the rest appear as they are built
 - **Admission Mgmt → Admission Form:** the first child of a family creates the **parent login**, with the mobile number as the user ID. Every student gets a login too, with the admission number as the user ID. An admission slip shows both temporary passwords once.
 - **Admission Mgmt → Add Sibling:** find the parent by **Aadhaar number** and admit another child. The parent keeps one login and sees all their children.
 - **Student Mgmt → All Students:** search, filter by session and class, export to CSV, see the student's page and parents, and set new passwords.

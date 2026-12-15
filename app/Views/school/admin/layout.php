@@ -11,19 +11,21 @@ $working = [   // menu items that work today → their pages; everything else op
     'Academic Session'   => 'config#sessions',
     'Classes & Sections' => 'config#classes',
     'Subjects'           => 'subjects',
+    'Student Masters'    => 'masters',
+    'View Students'      => 'students',
+    'Bulk Update'        => 'students/bulk',
     'Admission Form'     => 'admission',
     'Add Sibling'        => 'admission/sibling',
-    'All Students'       => 'students',
     'Add Student'        => 'admission',
     'Activity Log'       => 'activity',
 ];
 $menu = [
     ['Dashboard', 'home'], ['My Profile', 'user'],
-    ['Configuration', 'gear', ['School Profile', 'Academic Session', 'Classes & Sections', 'Subjects', 'Roles & Permissions', 'SMS & Email Settings']],
+    ['Configuration', 'gear', ['School Profile', 'Academic Session', 'Classes & Sections', 'Subjects', 'Student Masters', 'Roles & Permissions', 'SMS & Email Settings']],
     ['AutoGenerate Timetable', 'magic'],
     ['HR and Payroll', 'wallet', ['Employees', 'Salary Structure', 'Process Payroll', 'Leave Management', 'Payslips']],
     ['Admission Mgmt', 'form', ['New Enquiry', 'Admission Form', 'Add Sibling', 'Applications', 'Admission Test', 'Admission Fee']],
-    ['Student Mgmt', 'cap', ['All Students', 'Add Student', 'Promote Students', 'ID Cards', 'Transfer Certificate', 'Documents']],
+    ['Student Mgmt', 'cap', ['Add Student', 'View Students', 'Bulk Update', 'Promote Students', 'ID Cards', 'Transfer Certificate', 'Documents']],
     ['Staff Mgmt', 'team', ['All Staff', 'Add Staff', 'Departments', 'Staff ID Cards']],
     ['Fee Management', 'rupee', ['Collect Fee', 'Fee Structure', 'Fee Due List', 'Concessions', 'Fee Receipts', 'Online Payments']],
     ['Transport Mgmt', 'bus', ['Routes', 'Vehicles', 'Drivers', 'Stops', 'Assign Students', 'Transport Fees']],
@@ -44,6 +46,15 @@ $menu = [
     ['School Report', 'report', ['School Summary', 'Class-wise Strength', 'Results Analysis', 'Annual Report', 'Activity Log']],
     ['Salary Slip', 'slip'],
 ];
+// only show what works: drop unfinished items and groups left empty
+$menu = array_values(array_filter(array_map(static function ($m) use ($working) {
+    if (! isset($m[2])) {
+        return isset($working[$m[0]]) ? $m : null;
+    }
+    $m[2] = array_values(array_filter($m[2], static fn ($s) => isset($working[$s])));
+
+    return $m[2] ? $m : null;
+}, $menu)));
 $href = static function (string $label) use ($working, $base, $slugify) {
     return isset($working[$label]) ? rtrim($base . '/' . $working[$label], '/') : $base . '/m/' . $slugify($label);
 };
@@ -129,7 +140,7 @@ $color = preg_match('/^#[0-9A-Fa-f]{6}$/', (string) ($school['brand_color'] ?? '
           <a href="<?= esc($h, 'attr') ?>" class="nav-item<?= $on ? ' active' : '' ?>" data-title="<?= esc($label, 'attr') ?>"<?= $on ? ' aria-current="page"' : '' ?>><?= ic($icon) ?><span class="nl"><?= esc($label) ?></span><?= isset($working[$label]) ? '' : '<span class="soon-dot" title="Coming soon"></span>' ?></a>
         <?php else:
             $activeSub = null;
-            foreach ($subs as $sub) { if (($sub === 'Academic Session' || $sub === 'Classes & Sections') && $page === 'config') { $activeSub = 'config'; } elseif (in_array($sub, ['Admission Form', 'Add Student'], true) && $page === 'admission') { $activeSub = $sub; } elseif ($sub === 'Add Sibling' && $page === 'sibling') { $activeSub = $sub; } elseif ($sub === 'All Students' && $page === 'students') { $activeSub = $sub; } elseif ($sub === 'Activity Log' && $page === 'activity') { $activeSub = $sub; } elseif ($sub === 'Subjects' && $page === 'subjects') { $activeSub = $sub; } elseif ($page === 'm-' . $slugify($sub)) { $activeSub = $sub; } }
+            foreach ($subs as $sub) { if (($sub === 'Academic Session' || $sub === 'Classes & Sections') && $page === 'config') { $activeSub = 'config'; } elseif (in_array($sub, ['Admission Form', 'Add Student'], true) && $page === 'admission') { $activeSub = $sub; } elseif ($sub === 'Add Sibling' && $page === 'sibling') { $activeSub = $sub; } elseif ($sub === 'View Students' && $page === 'students') { $activeSub = $sub; } elseif ($sub === 'Bulk Update' && $page === 'bulk') { $activeSub = $sub; } elseif ($sub === 'Student Masters' && $page === 'masters') { $activeSub = $sub; } elseif ($sub === 'Activity Log' && $page === 'activity') { $activeSub = $sub; } elseif ($sub === 'Subjects' && $page === 'subjects') { $activeSub = $sub; } elseif ($page === 'm-' . $slugify($sub)) { $activeSub = $sub; } }
             $id = 'sub-' . $slugify($label); ?>
           <div class="nav-group<?= $activeSub ? ' open has-active' : '' ?>" data-title="<?= esc($label, 'attr') ?>">
             <button type="button" class="nav-item nav-toggle" data-title="<?= esc($label, 'attr') ?>" aria-expanded="<?= $activeSub ? 'true' : 'false' ?>" aria-controls="<?= $id ?>"><?= ic($icon) ?><span class="nl"><?= esc($label) ?></span><svg class="ico caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
@@ -210,10 +221,10 @@ $color = preg_match('/^#[0-9A-Fa-f]{6}$/', (string) ($school['brand_color'] ?? '
   // forms with data-confirm ask first
   document.addEventListener('submit', function (e) {
     var f = e.target; if (!f.dataset.confirm || f.dataset.confirmed) return; e.preventDefault();
-    U.confirm({ title: f.dataset.confirmTitle || 'Are you sure?', message: f.dataset.confirm, danger: f.hasAttribute('data-danger'), confirmText: f.dataset.confirmText || 'Yes, continue' })
+    U.confirm({ title: f.dataset.confirmTitle || 'Are you sure?', text: f.dataset.confirm, danger: f.hasAttribute('data-danger'), confirmText: f.dataset.confirmText || 'Yes, continue' })
       .then(function (ok) { if (ok) { f.dataset.confirmed = '1'; if (f.requestSubmit) f.requestSubmit(); else f.submit(); } });
   }, true);
-  document.getElementById('logoutLink').addEventListener('click', function (e) { e.preventDefault(); var h = this.href; U.confirm({ title: 'Log out?', message: 'You will need to sign in again.', confirmText: 'Log out' }).then(function (ok) { if (ok) location.href = h; }); });
+  document.getElementById('logoutLink').addEventListener('click', function (e) { e.preventDefault(); var h = this.href; U.confirm({ title: 'Log out?', text: 'You will need to sign in again.', confirmText: 'Log out' }).then(function (ok) { if (ok) location.href = h; }); });
   <?php foreach (['success', 'error', 'warning', 'info'] as $t): if (session()->getFlashdata($t)): ?>
   U.notify.<?= $t ?>(<?= json_encode(session()->getFlashdata($t)) ?>, { duration: 6000 });
   <?php endif; endforeach ?>

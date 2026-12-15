@@ -91,7 +91,7 @@ $ta     = 'border-radius:14px;padding:10px 12px;border:1.5px solid var(--line);b
   $('logoPick').onclick = open; $('chooseBtn').onclick = open;
   $('logoPick').onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } };
   if ($('removeBtn')) $('removeBtn').onclick = function () {
-    U.confirm({ title: 'Remove the logo?', message: 'Your school code will show instead. The logo file is deleted when you save.', danger: true, confirmText: 'Remove' }).then(function (ok) {
+    U.confirm({ title: 'Remove the logo?', text: 'Your school code will show instead. The logo file is deleted when you save.', danger: true, confirmText: 'Remove' }).then(function (ok) {
       if (!ok) return; $('removeLogo').value = '1'; input.value = ''; $('logoPreview').hidden = true; if ($('logoPh')) $('logoPh').hidden = false;
       $('logoStatus').textContent = 'Logo will be removed when you save.'; changed = true;
     });

@@ -156,12 +156,12 @@ $company = \App\Libraries\Company::get();
     var f = e.target;
     if (!f.dataset.confirm || f.dataset.confirmed) return;
     e.preventDefault();
-    U.confirm({ title: f.dataset.confirmTitle || 'Are you sure?', message: f.dataset.confirm, danger: f.hasAttribute('data-danger'), confirmText: f.dataset.confirmText || 'Yes, continue' })
+    U.confirm({ title: f.dataset.confirmTitle || 'Are you sure?', text: f.dataset.confirm, danger: f.hasAttribute('data-danger'), confirmText: f.dataset.confirmText || 'Yes, continue' })
       .then(function (ok) { if (ok) { f.dataset.confirmed = '1'; if (f.requestSubmit) f.requestSubmit(); else f.submit(); } });
   }, true);
   document.getElementById('logoutLink').addEventListener('click', function (e) {
     e.preventDefault(); var href = this.href;
-    U.confirm({ title: 'Sign out?', message: 'You will need to sign in again to use the panel.', confirmText: 'Sign out' }).then(function (ok) { if (ok) location.href = href; });
+    U.confirm({ title: 'Sign out?', text: 'You will need to sign in again to use the panel.', confirmText: 'Sign out' }).then(function (ok) { if (ok) location.href = href; });
   });
 
   /* flash messages */

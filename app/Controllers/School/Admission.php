@@ -3,6 +3,7 @@
 namespace App\Controllers\School;
 
 use App\Libraries\SchoolService;
+use App\Libraries\StudentFields;
 use RuntimeException;
 
 /**
@@ -16,29 +17,45 @@ class Admission extends BaseSchool
 
     protected function studentRules(): array
     {
-        return [
-            'name'        => ['label' => 'Student name', 'rules' => 'required|max_length[120]'],
-            'gender'      => ['label' => 'Gender', 'rules' => 'required|in_list[Male,Female,Other]'],
-            'dob'         => ['label' => 'Date of birth', 'rules' => 'required|valid_date[Y-m-d]'],
-            'section_id'  => ['label' => 'Class and section', 'rules' => 'required|is_natural_no_zero'],
-            'admitted_on' => ['label' => 'Admission date', 'rules' => 'permit_empty|valid_date[Y-m-d]'],
-            'relation'    => ['label' => 'Relation', 'rules' => 'required|in_list[' . implode(',', self::RELATIONS) . ']'],
+        return StudentFields::rules((int) $this->school['id']) + [
+            'section_id' => ['label' => 'Class and section', 'rules' => 'required|is_natural_no_zero'],
+            'roll_no'    => ['label' => 'Roll number', 'rules' => 'permit_empty|is_natural_no_zero|less_than[1000]'],
+            'relation'   => ['label' => 'Relation', 'rules' => 'permit_empty|in_list[' . implode(',', self::RELATIONS) . ']'],
         ];
     }
 
+    /** Clean student data for admit(); throws RuntimeException(JSON field errors) */
     protected function studentData(): array
     {
         $p = $this->request->getPost();
-        if (($p['dob'] ?? '') >= date('Y-m-d')) {
-            throw new RuntimeException('Date of birth must be in the past.');
+        $d = StudentFields::data($p);
+        $d['admission_type'] = ($p['admission_type'] ?? '') === 'Old' ? 'Old' : 'New';
+        if ($d['admission_type'] === 'Old' && trim((string) ($p['admission_no'] ?? '')) === '') {
+            throw new RuntimeException(json_encode(['admission_no' => 'Enter the old student’s existing admission number.']));
         }
 
-        return ['name' => $p['name'], 'gender' => $p['gender'], 'dob' => $p['dob'], 'section_id' => (int) $p['section_id'], 'admitted_on' => $p['admitted_on'] ?? null];
+        return ['name' => $d['name'], 'gender' => $d['gender'], 'dob' => $d['dob'], 'section_id' => (int) $p['section_id'], 'admitted_on' => $p['admitted_on'] ?? null,
+            'admission_no' => ! empty($p['adm_auto']) && $d['admission_type'] === 'New' ? '' : trim((string) ($p['admission_no'] ?? '')), 'roll_no' => (int) ($p['roll_no'] ?? 0),
+            'details' => array_diff_key($d, array_flip(['name', 'gender', 'dob']))];
+    }
+
+    protected function formData(): array
+    {
+        return ['running' => $this->runningNow(), 'relations' => self::RELATIONS,
+            'nextAdm' => $this->session ? $this->svc->nextAdmissionNo($this->school, (int) $this->session['start_year']) : null];
+    }
+
+    /** Back to the form with field errors (from validation or StudentFields::data) */
+    protected function fail(\Throwable $e)
+    {
+        $errs = json_decode($e->getMessage(), true);
+
+        return is_array($errs) ? redirect()->back()->withInput()->with('errors', $errs) : redirect()->back()->withInput()->with('error', $e->getMessage());
     }
 
     public function new(string $slug)
     {
-        return $this->render('admission', ['title' => 'New admission', 'page' => 'admission', 'running' => $this->runningNow(), 'relations' => self::RELATIONS]);
+        return $this->render('admission', ['title' => 'Add student', 'page' => 'admission'] + $this->formData());
     }
 
     protected function runningNow(): array
@@ -48,29 +65,40 @@ class Admission extends BaseSchool
 
     public function create(string $slug)
     {
-        $rules = $this->studentRules() + [
-            'parent_name' => ['label' => 'Parent name', 'rules' => 'required|max_length[120]'],
-            'phone'       => ['label' => 'Mobile number', 'rules' => 'required'],
-            'aadhaar'     => ['label' => 'Aadhaar number', 'rules' => 'required'],
-            'email'       => ['label' => 'Email', 'rules' => 'permit_empty|valid_email'],
-        ];
-        if (! $this->validate($rules)) {
+        if (! $this->validate($this->studentRules() + ['login_parent' => ['label' => 'Parent login', 'rules' => 'required|in_list[father,mother]']])) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
-        $p = $this->request->getPost();
-        if (! SchoolService::mobile($p['phone'])) {
-            return redirect()->back()->withInput()->with('errors', ['phone' => 'Enter a valid 10-digit mobile number.']);
+        $p   = $this->request->getPost();
+        $who = $p['login_parent'];
+        $errs = [];
+        if (trim((string) ($p[$who . '_name'] ?? '')) === '') {
+            $errs[$who . '_name'] = 'Enter the ' . $who . '’s name (they get the parent login).';
         }
-        if (! SchoolService::aadhaar($p['aadhaar'])) {
-            return redirect()->back()->withInput()->with('errors', ['aadhaar' => 'This Aadhaar number is not valid. Check the 12 digits.']);
+        if (! SchoolService::mobile($p[$who . '_phone'] ?? '')) {
+            $errs[$who . '_phone'] = 'Enter the ' . $who . '’s 10-digit mobile number (it becomes the parent login).';
+        }
+        if (! SchoolService::aadhaar($p[$who . '_aadhaar'] ?? '')) {
+            $errs[$who . '_aadhaar'] = 'Enter the ' . $who . '’s 12-digit Aadhaar number (used to add siblings later).';
+        }
+        if ($errs) {
+            return redirect()->back()->withInput()->with('errors', $errs);
         }
         try {
-            $out = $this->svc->admit($this->school, $this->studentData(), [
-                'name' => $p['parent_name'], 'phone' => $p['phone'], 'aadhaar' => $p['aadhaar'], 'email' => $p['email'] ?? '',
-                'occupation' => $p['occupation'] ?? '', 'address' => $p['address'] ?? '', 'relation' => $p['relation'],
+            $student = $this->studentData();
+            if ($photo = StudentFields::savePhoto($this->request->getFile('photo'))) {
+                $student['details']['photo_url'] = $photo;
+            }
+            $out = $this->svc->admit($this->school, $student, [
+                'name' => trim($p[$who . '_name']), 'phone' => $p[$who . '_phone'], 'aadhaar' => $p[$who . '_aadhaar'],
+                'email' => $who === 'father' ? ($p['father_email'] ?? '') : '', 'occupation' => $who === 'father' ? ($p['father_occupation'] ?? '') : '',
+                'address' => $p['address'] ?? '', 'relation' => ucfirst($who),
             ], (int) $this->me['id']);
         } catch (RuntimeException $e) {
-            return redirect()->back()->withInput()->with('error', $e->getMessage());
+            if (! empty($photo)) {
+                @unlink(FCPATH . $photo);
+            }
+
+            return $this->fail($e);
         }
 
         cache()->delete('school_dash_' . $this->school['id'] . '_' . ($this->session['id'] ?? 0));
@@ -90,7 +118,15 @@ class Admission extends BaseSchool
             }
         }
 
-        return $this->render('sibling', ['title' => 'Add sibling', 'page' => 'sibling', 'guardian' => $guardian, 'running' => $this->runningNow(), 'relations' => self::RELATIONS]);
+        $family = [];
+        if ($guardian && $guardian['children']) {   // same family: start from the older child's details
+            $kid = $this->db->table('students')->where('id', $guardian['children'][0]['id'])->get()->getRowArray();
+            $family = array_intersect_key($kid, array_flip(['nationality', 'religion', 'category', 'caste', 'sub_caste', 'mother_tongue', 'address',
+                'father_name', 'father_phone', 'father_email', 'father_occupation', 'father_aadhaar_last4', 'mother_name', 'mother_phone', 'mother_aadhaar_last4']));
+            $family['relation'] = $guardian['children'][0]['relation'] ?? 'Father';
+        }
+
+        return $this->render('sibling', ['title' => 'Add sibling', 'page' => 'sibling', 'guardian' => $guardian, 'family' => $family] + $this->formData());
     }
 
     public function findParent(string $slug)
@@ -127,9 +163,22 @@ class Admission extends BaseSchool
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
         try {
-            $out = $this->svc->admit($this->school, $this->studentData(), ['guardian_id' => $gid, 'relation' => $this->request->getPost('relation')], (int) $this->me['id']);
+            $student = $this->studentData();
+            // Aadhaar of a parent left empty: keep the last 4 digits already known for this family
+            $known = $this->db->query('SELECT st.father_aadhaar_last4, st.mother_aadhaar_last4 FROM student_guardians sg JOIN students st ON st.id = sg.student_id WHERE sg.guardian_id = ? LIMIT 1', [$gid])->getRowArray() ?? [];
+            foreach ($known as $k => $val) {
+                $student['details'][$k] ??= $val;
+            }
+            if ($photo = StudentFields::savePhoto($this->request->getFile('photo'))) {
+                $student['details']['photo_url'] = $photo;
+            }
+            $out = $this->svc->admit($this->school, $student, ['guardian_id' => $gid, 'relation' => $this->request->getPost('relation') ?: 'Father'], (int) $this->me['id']);
         } catch (RuntimeException $e) {
-            return redirect()->back()->withInput()->with('error', $e->getMessage());
+            if (! empty($photo)) {
+                @unlink(FCPATH . $photo);
+            }
+
+            return $this->fail($e);
         }
         session()->remove($key);
         cache()->delete('school_dash_' . $this->school['id'] . '_' . ($this->session['id'] ?? 0));

@@ -62,7 +62,7 @@
       var f = $('#bulkForm'); f.querySelectorAll('input[name="ids[]"]').forEach(function (i) { i.remove(); });
       sel.filter(function (r) { return !r.paid_on; }).forEach(function (r) { var i = document.createElement('input'); i.type = 'hidden'; i.name = 'ids[]'; i.value = r.id; f.appendChild(i); });
       if (!f.querySelector('input[name="ids[]"]')) { U.notify.info('The selected receipts are already paid.'); return; }
-      U.confirm({ title: 'Mark ' + f.querySelectorAll('input[name="ids[]"]').length + ' receipt(s) as paid?', message: 'They will be recorded as paid today by NEFT. Only rows selected on this page are included.' }).then(function (ok) { if (ok) f.submit(); });
+      U.confirm({ title: 'Mark ' + f.querySelectorAll('input[name="ids[]"]').length + ' receipt(s) as paid?', text: 'They will be recorded as paid today by NEFT. Only rows selected on this page are included.' }).then(function (ok) { if (ok) f.submit(); });
     } }] : null,
     columns: [
       { key: 'receipt_no', label: 'Receipt', primary: true, render: function (r) { return '<a class="linkbtn" href="' + base + '/' + r.id + '"><b class="nowrap">' + esc(r.receipt_no) + '</b></a><div class="small muted">' + esc(r.session) + '</div>'; } },

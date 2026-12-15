@@ -222,7 +222,7 @@ foreach ($sessions as $s) { if ((int) $s['id'] === $matrixId) { $matrix = $s; } 
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-post]');
-    if (b) { if (b.dataset.ask) U.confirm({ title: b.dataset.ask, message: 'This can’t be undone.', danger: true, confirmText: 'Delete' }).then(function (ok) { if (ok) post(b.dataset.post); }); else post(b.dataset.post); return; }
+    if (b) { if (b.dataset.ask) U.confirm({ title: b.dataset.ask, text: 'This can’t be undone.', danger: true, confirmText: 'Delete' }).then(function (ok) { if (ok) post(b.dataset.post); }); else post(b.dataset.post); return; }
     var r = e.target.closest('[data-rename]');
     if (r) { U.prompt({ title: 'Rename Class ' + r.dataset.name, value: r.dataset.name, confirmText: 'Rename', validate: function (v) { return v.trim() ? '' : 'Enter a name'; } }).then(function (v) { if (v) post(r.dataset.rename, { name: v }); }); return; }
     var c = e.target.closest('[data-capacity]');

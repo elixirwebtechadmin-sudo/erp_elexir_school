@@ -122,7 +122,7 @@ $cls   = $e ? 'Class ' . $e['class_name'] . '-' . $e['section'] . ' · Roll ' . 
   document.getElementById('themeBtn').onclick = function () { setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark'); };
   var cb = document.getElementById('childBtn'), cs = document.getElementById('childSwitch');
   if (cb && !cb.disabled) { cb.onclick = function (e) { e.stopPropagation(); cb.setAttribute('aria-expanded', cs.classList.toggle('open')); }; document.addEventListener('click', function (e) { if (!cs.contains(e.target)) cs.classList.remove('open'); }); }
-  document.getElementById('logoutLink').addEventListener('click', function (e) { e.preventDefault(); var h = this.href; U.confirm({ title: 'Sign out?', message: 'You will need to sign in again.', confirmText: 'Sign out' }).then(function (ok) { if (ok) location.href = h; }); });
+  document.getElementById('logoutLink').addEventListener('click', function (e) { e.preventDefault(); var h = this.href; U.confirm({ title: 'Sign out?', text: 'You will need to sign in again.', confirmText: 'Sign out' }).then(function (ok) { if (ok) location.href = h; }); });
   <?php foreach (['success', 'error', 'info'] as $t): if (session()->getFlashdata($t)): ?>U.notify.<?= $t ?>(<?= json_encode(session()->getFlashdata($t)) ?>);<?php endif; endforeach ?>
   <?php if (session('errors')): ?>U.notify.error(<?= json_encode(implode(' ', (array) session('errors'))) ?>);<?php endif ?>
 })();

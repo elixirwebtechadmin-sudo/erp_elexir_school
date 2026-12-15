@@ -106,7 +106,7 @@
     }
     if (e.action === 'status') {
       var off = r.status === 'Active';
-      U.confirm({ title: (off ? 'Deactivate ' : 'Activate ') + r.name + '?', message: off ? 'They are signed out and can’t sign in until activated again.' : 'They can sign in again.', danger: off, confirmText: off ? 'Deactivate' : 'Activate' })
+      U.confirm({ title: (off ? 'Deactivate ' : 'Activate ') + r.name + '?', text: off ? 'They are signed out and can’t sign in until activated again.' : 'They can sign in again.', danger: off, confirmText: off ? 'Deactivate' : 'Activate' })
         .then(function (ok) { if (ok) { var f = document.getElementById('statusForm'); f.action = base + r.id + '/status'; f.submit(); } });
     }
   });

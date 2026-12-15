@@ -357,9 +357,27 @@ class SchoolService
         $out['parent_name']  = $guardian['name'];
         $out['parent_login'] = $guardian['phone'];
 
-        // Student with its own login (admission no. = user ID)
+        // Student with its own login (admission no. = user ID); the school may type its own admission no. and roll no.
         $year    = (int) $session['start_year'];
-        $admNo   = $this->nextAdmissionNo($school, $year);
+        $admNo   = trim((string) ($student['admission_no'] ?? ''));
+        if ($admNo !== '') {
+            if (! preg_match('#^[A-Za-z0-9/\-]{1,20}$#', $admNo)) {
+                throw new RuntimeException('Admission number can have letters, numbers, / and - (up to 20).');
+            }
+            if ($this->admissionNoTaken((int) $school['id'], $admNo)) {
+                throw new RuntimeException('Admission number ' . $admNo . ' is already used in this school.');
+            }
+        } else {
+            $admNo = $this->nextAdmissionNo($school, $year);
+        }
+        $roll = (int) ($student['roll_no'] ?? 0);
+        if ($roll && $db->table('student_enrollments')->where(['section_id' => $section['id'], 'session_id' => $session['id'], 'roll_no' => $roll])->countAllResults()) {
+            throw new RuntimeException('Roll number ' . $roll . ' is already taken in Class ' . $out['class'] . '.');
+        }
+        $details = $student['details'] ?? [];
+        if (! empty($details['aadhaar_hash']) && $db->table('students')->where(['school_id' => $school['id'], 'aadhaar_hash' => $details['aadhaar_hash']])->countAllResults()) {
+            throw new RuntimeException('A student with this Aadhaar number is already registered in this school.');
+        }
         $stuPw   = self::password();
         $db->table('users')->insert([
             'school_id' => $school['id'], 'role_id' => $this->roleId('student'), 'username' => strtoupper($admNo), 'name' => trim($student['name']),
@@ -370,7 +388,7 @@ class SchoolService
         $db->table('students')->insert([
             'uid' => $uid, 'school_id' => $school['id'], 'user_id' => $stuUser, 'admission_no' => $admNo, 'name' => trim($student['name']),
             'gender' => $student['gender'], 'dob' => $student['dob'], 'admitted_on' => $student['admitted_on'] ?: date('Y-m-d'), 'status' => 'Active',
-        ]);
+        ] + array_diff_key($details, array_flip(['name', 'gender', 'dob', 'admitted_on', 'status', 'uid', 'school_id', 'user_id', 'admission_no'])));
         $studentId = $db->insertID();
         $db->table('student_guardians')->insert([
             'student_id' => $studentId, 'guardian_id' => $guardian['id'], 'relation' => $parent['relation'] ?? 'Father', 'is_primary' => 1, 'can_pickup' => 1, 'gets_alerts' => 1,
@@ -378,12 +396,23 @@ class SchoolService
         $yid = $this->nextYearlyId($school, $session);
         $db->table('student_enrollments')->insert([
             'student_yearly_id' => $yid, 'student_id' => $studentId, 'school_id' => $school['id'], 'session_id' => $session['id'],
-            'class_id' => $section['class_id'], 'section_id' => $section['id'], 'roll_no' => $this->nextRoll((int) $section['id'], (int) $session['id']), 'status' => 'Studying',
+            'class_id' => $section['class_id'], 'section_id' => $section['id'], 'roll_no' => $roll ?: $this->nextRoll((int) $section['id'], (int) $session['id']), 'status' => 'Studying',
         ]);
         $db->transComplete();
 
         return $out + ['student_id' => $studentId, 'student_name' => trim($student['name']), 'uid' => $uid, 'admission_no' => $admNo, 'yearly_id' => $yid,
             'student_login' => strtoupper($admNo), 'student_password' => $stuPw];
+    }
+
+    /** Is this admission no. (or its login) already used in the school? */
+    public function admissionNoTaken(int $schoolId, string $admNo, int $exceptStudent = 0): bool
+    {
+        if ($this->db->table('students')->where(['school_id' => $schoolId, 'admission_no' => $admNo])->where('id <>', $exceptStudent)->countAllResults()) {
+            return true;
+        }
+        $mine = $exceptStudent ? $this->db->table('students')->select('user_id')->where('id', $exceptStudent)->get()->getRow() : null;
+
+        return $this->db->table('users')->where(['school_id' => $schoolId, 'username' => strtoupper($admNo)])->where('id <>', (int) ($mine->user_id ?? 0))->countAllResults() > 0;
     }
 
     /** Find a parent of this school by Aadhaar, with their children */
