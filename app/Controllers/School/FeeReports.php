@@ -145,7 +145,10 @@ class FeeReports extends BaseSchool
         $rows = $this->receiptFilter($this->db->table('fee_payments p')->select('p.mode, COUNT(*) n, SUM(p.amount) amount, SUM(p.discount) discount, SUM(p.fine) fine')
             ->where('p.status', 'Paid')->groupBy('p.mode'))->get()->getResultArray();
 
-        return $this->response->setJSON(['rows' => $rows, 'total' => array_sum(array_column($rows, 'amount')), 'count' => array_sum(array_column($rows, 'n'))]);
+        // carried-forward dues are not money received: listed, but left out of the total
+        $cash = array_filter($rows, static fn ($r) => $r['mode'] !== \App\Libraries\Fees::CARRY_MODE);
+
+        return $this->response->setJSON(['rows' => $rows, 'total' => array_sum(array_column($cash, 'amount')), 'count' => array_sum(array_column($cash, 'n'))]);
     }
 
     /* ---------------------------------------------------------- fee due list (defaulters) */

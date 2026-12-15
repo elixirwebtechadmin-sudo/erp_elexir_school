@@ -215,6 +215,16 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->get('tt/editor/(:num)', 'TimetableVersions::editor/$1/$2');
     $routes->post('tt/editor/(:num)', 'TimetableVersions::saveEditor/$1/$2');
     $routes->get('tt/view/(:segment)', 'TimetableVersions::view/$1/$2');
+    $routes->get('promotion', 'StudentPromotion::index/$1');                                     // student promotion into the next session
+    $routes->post('promotion', 'StudentPromotion::promote/$1');
+    $routes->get('promotion/history', 'StudentPromotion::history/$1');
+    $routes->get('promotion/history/data', 'StudentPromotion::historyData/$1');
+    $routes->post('promotion/undo', 'StudentPromotion::undo/$1');
+    $routes->get('staff-promotion', 'StaffPromotion::index/$1');                                 // staff promotion / increment / transfer
+    $routes->get('staff-promotion/staff', 'StaffPromotion::staffData/$1');
+    $routes->get('staff-promotion/history', 'StaffPromotion::historyData/$1');
+    $routes->post('staff-promotion/save', 'StaffPromotion::save/$1');
+    $routes->post('staff-promotion/undo/(:num)', 'StaffPromotion::undo/$1/$2');
     $routes->get('tt/substitutes', 'TimetableSubs::index/$1');
     $routes->post('tt/leave', 'TimetableSubs::saveLeave/$1');
     $routes->post('tt/leave/(:num)/delete', 'TimetableSubs::deleteLeave/$1/$2');

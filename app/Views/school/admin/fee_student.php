@@ -201,7 +201,7 @@ $init  = implode('', array_map(static fn ($w) => mb_substr($w, 0, 1), array_slic
     <tr class="<?= $cx ? 'cx' : '' ?>"><td><b><?= esc($r['receipt_no']) ?></b><?= $cx ? ' <span class="cxb" title="' . esc($r['cancel_reason'] ?? '', 'attr') . '">Cancelled</span>' : '' ?></td><td class="nowrap"><?= date('d-m-Y', strtotime($r['paid_on'])) ?></td>
       <td><?= esc($r['mode']) ?><?= $r['reference'] ? '<div class="small muted">' . esc($r['reference']) . '</div>' : '' ?></td><td class="amt"><b><?= inr($r['amount']) ?></b></td><td class="small muted"><?= esc($r['by_name'] ?: '—') ?></td>
       <td><div class="ra"><a class="act" href="<?= esc($base . '/fees/receipt/' . $r['id'], 'attr') ?>" title="View / print" aria-label="Print receipt <?= esc($r['receipt_no'], 'attr') ?>"><?= ic('form', 'width:15px;height:15px') ?></a>
-        <?php if (! $cx): ?><button type="button" class="act" data-cancel="<?= $r['id'] ?>" data-no="<?= esc($r['receipt_no'], 'attr') ?>" title="Cancel receipt" aria-label="Cancel receipt <?= esc($r['receipt_no'], 'attr') ?>" style="color:var(--c-red)">✕</button><?php endif ?></div></td></tr>
+        <?php if (! $cx && $r['mode'] !== \App\Libraries\Fees::CARRY_MODE): ?><button type="button" class="act" data-cancel="<?= $r['id'] ?>" data-no="<?= esc($r['receipt_no'], 'attr') ?>" title="Cancel receipt" aria-label="Cancel receipt <?= esc($r['receipt_no'], 'attr') ?>" style="color:var(--c-red)">✕</button><?php endif ?></div></td></tr>
   <?php endforeach ?>
   </tbody></table></div>
   <?php endif ?>

@@ -15,6 +15,9 @@ class Fees
 {
     protected $db;
 
+    public const CARRY_MODE = 'Carried forward';
+    public const CARRY_UNDO = 'Promotion undone';
+
     public function __construct()
     {
         $this->db = db_connect();
@@ -53,7 +56,7 @@ class Fees
 
         $heads = $this->db->query('SELECT h.*, COALESCE(fs.amount, 0) class_amount FROM fee_heads h
             LEFT JOIN fee_structure fs ON fs.fee_head_id = h.id AND fs.session_id = ? AND fs.class_id = ? AND fs.school_id = h.school_id
-            WHERE h.school_id = ? AND h.is_transport = 0', [$ses, $enr['class_id'], $sid])->getResultArray();
+            WHERE h.school_id = ? AND h.is_transport = 0 AND h.is_prev_due = 0', [$ses, $enr['class_id'], $sid])->getResultArray();
         $pct = [];
         if ($enr['concession_on'] && $enr['concession_type_id']) {
             $pct = array_column($this->db->table('concession_type_heads')->where('concession_type_id', $enr['concession_type_id'])->get()->getResultArray(), 'percent', 'fee_head_id');
@@ -120,7 +123,7 @@ class Fees
         }
         // lines no longer in the setup go, unless something was paid on them
         $b = $this->db->table('student_fees')->where('enrollment_id', $enrollmentId)->where('paid', 0)->where('discount', 0)
-            ->where('fee_head_id NOT IN (SELECT id FROM fee_heads WHERE is_transport = 1)', null, false);   // transport lines are built by the Transport library
+            ->where('fee_head_id NOT IN (SELECT id FROM fee_heads WHERE is_transport = 1 OR is_prev_due = 1)', null, false);   // transport lines: Transport library; previous due: Promotion
         if ($keep) {
             $b->whereNotIn('id', $keep);
         }
@@ -186,7 +189,7 @@ class Fees
 
     public function nextReceiptNo(array $school, array $session, string $kind = 'fees'): string
     {
-        $prefix = $school['code'] . ($kind === 'transport' ? '/T/' : '/R/') . $session['short_code'] . '/';
+        $prefix = $school['code'] . match ($kind) { 'transport' => '/T/', 'carry' => '/CF/', default => '/R/' } . $session['short_code'] . '/';
         $row    = $this->db->query('SELECT MAX(CAST(SUBSTRING(receipt_no, ?) AS UNSIGNED)) n FROM fee_payments WHERE school_id = ? AND receipt_no LIKE ?',
             [strlen($prefix) + 1, $school['id'], $prefix . '%'])->getRow();
 
@@ -275,6 +278,10 @@ class Fees
         if (mb_strlen(trim($reason)) < 3) {
             $this->db->transRollback();
             throw new RuntimeException('Write the reason for cancelling the receipt.');
+        }
+        if ($p['mode'] === self::CARRY_MODE && $reason !== self::CARRY_UNDO) {
+            $this->db->transRollback();
+            throw new RuntimeException('This is a carry-forward of unpaid fees to the next session. Undo it from Promotion History instead.');
         }
         foreach ($this->db->table('fee_receipt_lines')->where('payment_id', $paymentId)->get()->getResultArray() as $l) {
             $this->db->query('UPDATE student_fees SET paid = GREATEST(0, paid - ?), discount = GREATEST(0, discount - ?) WHERE id = ?', [$l['paid'], $l['discount'], $l['student_fee_id']]);

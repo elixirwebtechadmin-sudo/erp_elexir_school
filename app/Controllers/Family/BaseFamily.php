@@ -115,12 +115,14 @@ abstract class BaseFamily extends BaseController
     protected function feeSummary(): array
     {
         if (! $this->enrollment) {
-            return ['total' => 0, 'paid' => 0, 'due' => 0, 'next_due' => null];
+            return ['total' => 0, 'paid' => 0, 'due' => 0, 'next_due' => null, 'carried' => 0];
         }
         $f = $this->db->query('SELECT COALESCE(SUM(amount - concession), 0) total, COALESCE(SUM(paid + discount), 0) paid FROM student_fees WHERE enrollment_id = ?', [$this->enrollment['id']])->getRowArray();
-        $p = (float) $f['paid'];
+        // unpaid fees moved to the next session at promotion are not money paid: shown apart
+        $carried = (float) $this->db->query("SELECT COALESCE(SUM(amount), 0) n FROM fee_payments WHERE enrollment_id = ? AND status = 'Paid' AND mode = ?", [$this->enrollment['id'], \App\Libraries\Fees::CARRY_MODE])->getRow()->n;
+        $p = (float) $f['paid'] - $carried;
         // the first month not fully paid
         $next = $this->db->query('SELECT MIN(due_on) d FROM student_fees WHERE enrollment_id = ? AND amount - concession - paid - discount > 0', [$this->enrollment['id']])->getRow()->d ?? null;
-        return ['total' => (float) $f['total'], 'paid' => $p, 'due' => max(0, (float) $f['total'] - $p), 'next_due' => $next];
+        return ['total' => (float) $f['total'], 'paid' => $p, 'due' => max(0, (float) $f['total'] - $p - $carried), 'next_due' => $next, 'carried' => $carried];
     }
 }

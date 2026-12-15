@@ -38,7 +38,7 @@ class Pages extends BaseFamily
         $lines = $payments = [];
         if ($this->enrollment) {
             $lines    = $this->db->query('SELECT f.*, h.name head FROM student_fees f JOIN fee_heads h ON h.id = f.fee_head_id WHERE f.enrollment_id = ? ORDER BY f.due_on, h.name', [$this->enrollment['id']])->getResultArray();
-            $payments = $this->db->table('fee_payments')->where(['enrollment_id' => $this->enrollment['id'], 'status' => 'Paid'])->orderBy('paid_on', 'DESC')->get()->getResultArray();
+            $payments = $this->db->table('fee_payments')->where(['enrollment_id' => $this->enrollment['id'], 'status' => 'Paid'])->where('mode !=', \App\Libraries\Fees::CARRY_MODE)->orderBy('paid_on', 'DESC')->get()->getResultArray();
         }
 
         return $this->render('fees', ['title' => 'Fees & Payments', 'page' => 'fees', 'fee' => $this->feeSummary(), 'lines' => $lines, 'payments' => $payments]);

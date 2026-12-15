@@ -6,6 +6,7 @@
   <div class="kpi green"><div class="stat-icon"><?= ic('check') ?></div><div class="t"><b><?= inr($fee['paid']) ?></b><small>Paid</small></div></div>
   <div class="kpi orange"><div class="stat-icon"><?= ic('rupee') ?></div><div class="t"><b><?= inr($fee['due']) ?></b><small>Outstanding<?= $fee['next_due'] && $fee['due'] > 0 ? ' · due ' . d_fmt($fee['next_due'], 'd M') : '' ?></small></div></div>
 </section>
+<?php if (($fee['carried'] ?? 0) > 0): ?><div class="note blue" style="margin-bottom:12px"><span><?= inr($fee['carried']) ?> not paid this session has moved to next session’s fees as “Previous Due”.</span></div><?php endif ?>
 <?php if ($fee['due'] > 0): ?><div class="note blue"><span>Online payment is coming soon. Until then, please pay at the school office<?= $school['phone'] ? ' (' . esc($school['phone']) . ')' : '' ?>.</span></div><?php endif ?>
 <div class="grid-2">
   <section class="card orange">

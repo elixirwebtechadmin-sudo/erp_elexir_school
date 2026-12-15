@@ -17,7 +17,7 @@ class FeeSetup extends BaseSchool
 
     protected function heads(): array
     {
-        return $this->db->query('SELECT h.*, (SELECT COUNT(*) FROM student_fees f WHERE f.fee_head_id = h.id) bill_lines FROM fee_heads h WHERE h.school_id = ? AND h.is_transport = 0 ORDER BY h.sort_order, h.id', [$this->sid()])->getResultArray();
+        return $this->db->query('SELECT h.*, (SELECT COUNT(*) FROM student_fees f WHERE f.fee_head_id = h.id) bill_lines FROM fee_heads h WHERE h.school_id = ? AND h.is_transport = 0 AND h.is_prev_due = 0 ORDER BY h.sort_order, h.id', [$this->sid()])->getResultArray();
     }
 
     protected function sessionsList(): array
@@ -63,7 +63,7 @@ class FeeSetup extends BaseSchool
             return $back->with('error', '“' . $name . '” is already a fee head.');
         }
         if ($id) {
-            $this->db->table('fee_heads')->where(['id' => $id, 'school_id' => $this->sid(), 'is_transport' => 0])->update($row);
+            $this->db->table('fee_heads')->where(['id' => $id, 'school_id' => $this->sid(), 'is_transport' => 0, 'is_prev_due' => 0])->update($row);
 
             return $back->with('success', $name . ' saved. Use “Update student bills” in Fee Structure to apply changes to students.');
         }
@@ -75,7 +75,7 @@ class FeeSetup extends BaseSchool
 
     public function deleteHead(string $slug, int $id)
     {
-        $h    = $this->db->table('fee_heads')->where(['id' => $id, 'school_id' => $this->sid(), 'is_transport' => 0])->get()->getRowArray();
+        $h    = $this->db->table('fee_heads')->where(['id' => $id, 'school_id' => $this->sid(), 'is_transport' => 0, 'is_prev_due' => 0])->get()->getRowArray();
         $back = redirect()->to($this->url('fees/heads'));
         if (! $h) {
             return $back->with('error', 'Fee head not found.');

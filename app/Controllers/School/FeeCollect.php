@@ -77,7 +77,7 @@ class FeeCollect extends BaseSchool
         }
         $months  = $this->db->table('session_months')->where(['school_id' => $this->sid(), 'session_id' => $e['session_id']])->orderBy('position')->get()->getResultArray();
         $heads   = $this->db->query('SELECT sfh.*, h.name, h.for_old, h.for_new, h.hostel_only FROM student_fee_heads sfh JOIN fee_heads h ON h.id = sfh.fee_head_id
-            WHERE sfh.enrollment_id = ? AND h.is_transport = 0 ORDER BY h.sort_order, h.id', [$id])->getResultArray();
+            WHERE sfh.enrollment_id = ? AND h.is_transport = 0 AND h.is_prev_due = 0 ORDER BY h.sort_order, h.id', [$id])->getResultArray();
         $receipts = $this->db->query('SELECT p.*, u.name by_name FROM fee_payments p LEFT JOIN users u ON u.id = p.created_by WHERE p.enrollment_id = ?' . ($tr ? " AND p.kind = 'transport'" : '') . ' ORDER BY p.paid_on DESC, p.id DESC', [$id])->getResultArray();
         $summary = $tr ? $this->db->query('SELECT f.month_no, MIN(f.due_on) due_on, SUM(f.amount) total, SUM(f.concession) concession, SUM(f.paid) paid, SUM(f.discount) discount,
                 SUM(f.amount - f.concession - f.paid - f.discount) due FROM student_fees f WHERE f.enrollment_id = ? AND f.fee_head_id = ? GROUP BY f.month_no ORDER BY MIN(f.due_on)', [$id, $th])->getResultArray()
@@ -181,7 +181,7 @@ class FeeCollect extends BaseSchool
         $rem = (array) $this->request->getPost('remarks');
         $reset = (array) $this->request->getPost('reset');
         $this->db->transStart();
-        foreach ($this->db->table('student_fee_heads')->where('enrollment_id', $id)->get()->getResultArray() as $h) {
+        foreach ($this->db->query('SELECT sfh.* FROM student_fee_heads sfh JOIN fee_heads h ON h.id = sfh.fee_head_id WHERE sfh.enrollment_id = ? AND h.is_prev_due = 0', [$id])->getResultArray() as $h) {   // Previous Due stays as carried
             $hid = $h['fee_head_id'];
             if (! empty($reset[$hid])) {   // back to the class structure
                 $this->db->table('student_fee_heads')->where(['enrollment_id' => $id, 'fee_head_id' => $hid])->update(['is_custom' => 0, 'remarks' => null]);
