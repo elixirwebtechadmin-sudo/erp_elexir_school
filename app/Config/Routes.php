@@ -197,6 +197,11 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->get('profile', 'Profile::index/$1');
     $routes->post('profile', 'Profile::save/$1');
     $routes->post('profile/password', 'Profile::password/$1');
+    $routes->get('logins/(:segment)', 'Logins::index/$1/$2');                                       // login management
+    $routes->get('logins/(:segment)/data', 'Logins::data/$1/$2');
+    $routes->post('logins/(:segment)/reset', 'Logins::reset/$1/$2');
+    $routes->post('logins/(:segment)/status', 'Logins::status/$1/$2');
+    $routes->post('logins-staff/username', 'Logins::staffUsername/$1');
     $routes->get('library/books', 'Library::books/$1');                                          // library
     $routes->get('library/books/data', 'Library::booksData/$1');
     $routes->post('library/books', 'Library::saveBook/$1');
