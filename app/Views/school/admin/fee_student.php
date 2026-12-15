@@ -48,7 +48,16 @@ $init  = implode('', array_map(static fn ($w) => mb_substr($w, 0, 1), array_slic
 .recv-in span{font-weight:800;color:var(--muted);font-size:18px}
 .recv-in input{border:0!important;outline:0;background:transparent;font:inherit;font-size:22px;font-weight:800;min-height:48px;width:100%;min-width:0;padding:0!important;box-shadow:none!important;color:var(--ink)}
 .recv-msg{grid-column:1/-1;font-size:12.5px;color:var(--muted)}.recv-msg:empty{display:none}.recv-msg b{color:var(--ink)}.recv-msg.warn{color:#B85C00}
-@media(max-width:560px){.recv{grid-template-columns:1fr}}
+.till{grid-column:1/-1;display:grid;gap:6px;border-top:1px dashed color-mix(in srgb,var(--c-green) 35%,transparent);padding-top:10px;margin-top:2px}
+.till>span{font-size:12.5px;font-weight:700;color:var(--muted)}
+.till-m{display:flex;gap:6px;flex-wrap:wrap}
+.till-m button{display:grid;gap:1px;text-align:center;border:1.5px solid var(--line);background:var(--surface);border-radius:11px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:800;color:var(--ink);cursor:pointer;min-width:66px}
+.till-m button small{font-size:10.5px;font-weight:600;color:var(--muted)}
+.till-m button:hover{border-color:var(--c-green)}
+.till-m button.in{background:color-mix(in srgb,var(--c-green) 14%,var(--surface));border-color:color-mix(in srgb,var(--c-green) 45%,transparent)}
+.till-m button.on{background:var(--c-green);border-color:var(--c-green);color:#fff}.till-m button.on small{color:rgba(255,255,255,.85)}
+.till-m button:focus-visible{outline:2px solid var(--c-green);outline-offset:2px}
+@media(max-width:560px){.recv{grid-template-columns:1fr}.till-m button{min-width:0;flex:1 1 calc(25% - 6px)}}
 .paygrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
 @media(max-width:1100px){.paygrid{grid-template-columns:minmax(0,1fr)}}
 .lines{width:100%;border-collapse:collapse;font-size:13px}
@@ -156,9 +165,10 @@ $init  = implode('', array_map(static fn ($w) => mb_substr($w, 0, 1), array_slic
           <label for="recv"><b>Amount received</b><small>Type what the parent is paying; it fills the oldest dues first</small></label>
           <div class="recv-in"><span>₹</span><input type="number" id="recv" min="0" step="1" inputmode="decimal" placeholder="e.g. 3000" autocomplete="off"></div>
           <div class="recv-msg" id="recvMsg" aria-live="polite"></div>
+          <div class="till"><span>Or pay till month:</span><div class="till-m" id="tillM" role="group" aria-label="Pay till month"><?php foreach ($months as $m): if (! isset($byM[$m['month_no']]) || (float) $byM[$m['month_no']]['due'] <= 0) { continue; } ?><button type="button" data-till="<?= $m['month_no'] ?>"><?= $mn[$m['month_no']] ?> <?= substr((string) $m['year'], 2) ?><small><?= inr($byM[$m['month_no']]['due']) ?></small></button><?php endforeach ?></div></div>
         </div>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
-          <label class="small muted" for="upto">Pay up to</label>
+          <label class="small muted" for="upto">Pay till</label>
           <select id="upto" class="sel"><?php foreach ($months as $m): if (! isset($byM[$m['month_no']]) || (float) $byM[$m['month_no']]['due'] <= 0) { continue; } ?><option value="<?= $m['month_no'] ?>" <?= (int) $m['month_no'] === $upto ? 'selected' : '' ?>><?= $mn[$m['month_no']] ?> <?= $m['year'] ?></option><?php endforeach ?></select>
           <button type="button" class="btn btn-ghost" id="fullBtn" style="min-height:34px;font-size:12.5px">Fill full amounts</button>
         </div>
@@ -263,7 +273,10 @@ $init  = implode('', array_map(static fn ($w) => mb_substr($w, 0, 1), array_slic
     document.querySelectorAll('.mc[data-upto]').forEach(function (c) { var p = pos[+c.dataset.upto]; c.classList.toggle('sel-on', !!p && p.pos <= upto && !c.dataset.paid); });
     fineTouched = false; calc();
   };
-  var draw = function () { drawOnly(); if (recv && recv.value) allocate(); else if (recv) syncRecv(); };
+  // choosing a month pays everything due up to it in full; the amount box follows
+  var draw = function () { drawOnly(); if (recv) { syncRecv(); var o = $('#upto').selectedOptions[0]; if (o && lines.length) { recvMsg.className = 'recv-msg'; var fn = parseFloat($('#fine').value) || 0; recvMsg.innerHTML = 'Paying everything due <b>till ' + esc(o.textContent) + '</b>' + (fn ? ' · includes <b>' + money(fn) + '</b> late fine' : '') + '.'; } } tillMark(); };
+  var tillMark = function () { var cur = pos[+$('#upto').value]; document.querySelectorAll('#tillM [data-till]').forEach(function (b) { var p = pos[+b.dataset.till]; b.classList.toggle('on', !!cur && p.pos === cur.pos); b.classList.toggle('in', !!cur && p.pos < cur.pos); b.setAttribute('aria-pressed', !!cur && p.pos === cur.pos); }); };
+  document.querySelectorAll('#tillM [data-till]').forEach(function (b) { b.onclick = function () { $('#upto').value = b.dataset.till; draw(); }; });
   var suggestFine = function () {
     var d = $('#paidOn').value, ms = {}, fine = 0;
     body.querySelectorAll('input[data-m]').forEach(function (i) { if ((parseFloat(i.value) || 0) > 0) ms[i.dataset.m] = 1; });
@@ -298,7 +311,7 @@ $init  = implode('', array_map(static fn ($w) => mb_substr($w, 0, 1), array_slic
     var all = lines.slice().sort(function (a, b) { return pos[a.m].pos - pos[b.m].pos; }), cum = 0, need = null;
     for (var k = 0; k < all.length; k++) { cum += all[k].due; if (cum >= amt - 0.001) { need = all[k].m; break; } }
     var target = need !== null ? need : (all.length ? all[all.length - 1].m : null), cur = pos[+$('#upto').value];
-    if (target !== null && (!cur || pos[target].pos > cur.pos || need !== null) && $('#upto').querySelector('option[value="' + target + '"]')) { if (+$('#upto').value !== target) { $('#upto').value = target; drawOnly(); } }
+    if (target !== null && (!cur || pos[target].pos > cur.pos || need !== null) && $('#upto').querySelector('option[value="' + target + '"]')) { if (+$('#upto').value !== target) { $('#upto').value = target; drawOnly(); } tillMark(); }
     // fees get the amount less the late fine (plus any adjustment); the fine follows the months paid, so settle it in a few rounds
     var adj = parseFloat($('#adj').value) || 0, fine = fineTouched ? (parseFloat($('#fine').value) || 0) : 0, left = 0;
     for (var r = 0; r < 4; r++) { left = fill(Math.max(0, amt - fine + adj)); if (fineTouched) break; var nf = suggestFine(); if (Math.abs(nf - fine) < 0.01) break; fine = nf; }
