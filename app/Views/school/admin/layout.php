@@ -35,6 +35,16 @@ $working = [   // menu items that work today → their pages; everything else op
     'Concession Report'  => 'fees/concession-report',
     'Fee Receipts'       => 'fees/receipts',
     'Fee Due List'       => 'students?defaulters=1',
+    'Transport Fee Head' => 'transport/fee-head',
+    'Areas'              => 'transport/areas',
+    'Area Fees'          => 'transport/area-fees',
+    'Buses'              => 'transport/buses',
+    'Bus Trips'          => 'transport/trips',
+    'Bus Live Location'  => 'transport/live',
+    'Assign Students'    => 'transport/assign',
+    'Transport Concession' => 'transport/concession',
+    'Transport Students' => 'transport/report',
+    'Collect Transport Fee' => 'transport/collect',
     'Activity Log'       => 'activity',
 ];
 $menu = [
@@ -46,7 +56,7 @@ $menu = [
     ['Student Mgmt', 'cap', ['Add Student', 'Add Sibling', 'View Students', 'Bulk Update', 'Caste / Category', 'House Assign', 'Promote Students', 'ID Cards', 'Transfer Certificate', 'Documents']],
     ['Staff Mgmt', 'team', ['Add Staff', 'All Staff', 'Disabled Staff', 'Designations', 'Staff ID Cards']],
     ['Fee Management', 'rupee', ['Collect Fee', 'Fee Heads', 'Fee Structure', 'Fee Months', 'Concession Types', 'Student Concession', 'Concession Report', 'Fee Receipts', 'Fee Due List', 'Online Payments']],
-    ['Transport Mgmt', 'bus', ['Routes', 'Vehicles', 'Drivers', 'Stops', 'Assign Students', 'Transport Fees']],
+    ['Transport Mgmt', 'bus', ['Transport Fee Head', 'Areas', 'Area Fees', 'Buses', 'Bus Trips', 'Bus Live Location', 'Assign Students', 'Transport Concession', 'Transport Students', 'Collect Transport Fee']],
     ['Hostel Mgmt', 'bed', ['Hostels', 'Rooms', 'Allocate Room', 'Hostel Fees', 'Visitors']],
     ['Attendance Mgmt', 'check', ['Student Attendance', 'Staff Attendance', 'Leave Requests', 'Attendance Report']],
     ['Bus Attendance', 'busCheck', ['Mark Bus Attendance', 'Live Tracking', 'Bus Attendance Report']],
@@ -77,6 +87,7 @@ $href = static function (string $label) use ($working, $base, $slugify) {
     return isset($working[$label]) ? rtrim($base . '/' . $working[$label], '/') : $base . '/m/' . $slugify($label);
 };
 $icons = [
+    'pin' => '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
     'home' => '<path d="M3 10l9-7 9 7v10a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/>',
     'user' => '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
     'gear' => '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
@@ -158,7 +169,7 @@ $color = preg_match('/^#[0-9A-Fa-f]{6}$/', (string) ($school['brand_color'] ?? '
           <a href="<?= esc($h, 'attr') ?>" class="nav-item<?= $on ? ' active' : '' ?>" data-title="<?= esc($label, 'attr') ?>"<?= $on ? ' aria-current="page"' : '' ?>><?= ic($icon) ?><span class="nl"><?= esc($label) ?></span><?= isset($working[$label]) ? '' : '<span class="soon-dot" title="Coming soon"></span>' ?></a>
         <?php else:
             $activeSub = null;
-            $feePages = ['Class Teacher' => 'class-teachers', 'Subject Teachers' => 'subject-teachers', 'Collect Fee' => 'fee-collect', 'Fee Heads' => 'fee-heads', 'Fee Structure' => 'fee-structure', 'Fee Months' => 'fee-months', 'Concession Types' => 'fee-ctypes', 'Student Concession' => 'fee-cstudents', 'Concession Report' => 'fee-creport', 'Fee Receipts' => 'fee-receipts']; foreach ($subs as $sub) { if (($feePages[$sub] ?? null) === $page) { $activeSub = $sub; } elseif (($sub === 'Academic Session' || $sub === 'Classes & Sections') && $page === 'config') { $activeSub = 'config'; } elseif ($sub === 'Add Student' && $page === 'admission') { $activeSub = $sub; } elseif ($sub === 'Admission Form' && $page === 'appform') { $activeSub = $sub; } elseif ($sub === 'Add Sibling' && $page === 'sibling') { $activeSub = $sub; } elseif ($sub === 'View Students' && $page === 'students') { $activeSub = $sub; } elseif ($sub === 'Bulk Update' && $page === 'bulk') { $activeSub = $sub; } elseif ($sub === 'Caste / Category' && $page === 'castecat') { $activeSub = $sub; } elseif ($sub === 'House Assign' && $page === 'houses') { $activeSub = $sub; } elseif (($sub === 'All Staff' && $page === 'staff') || ($sub === 'Add Staff' && $page === 'staff-add') || ($sub === 'Disabled Staff' && $page === 'staff-off') || ($sub === 'Designations' && $page === 'designations')) { $activeSub = $sub; } elseif ($sub === 'Student Masters' && $page === 'masters') { $activeSub = $sub; } elseif ($sub === 'Applications' && $page === 'applications') { $activeSub = $sub; } elseif ($sub === 'Activity Log' && $page === 'activity') { $activeSub = $sub; } elseif ($sub === 'Subjects' && $page === 'subjects') { $activeSub = $sub; } elseif ($page === 'm-' . $slugify($sub)) { $activeSub = $sub; } }
+            $feePages = ['Transport Fee Head' => 'tr-head', 'Areas' => 'tr-areas', 'Area Fees' => 'tr-fees', 'Buses' => 'tr-buses', 'Bus Trips' => 'tr-trips', 'Bus Live Location' => 'tr-live', 'Assign Students' => 'tr-assign', 'Transport Concession' => 'tr-conc', 'Transport Students' => 'tr-report', 'Collect Transport Fee' => 'tr-collect', 'Class Teacher' => 'class-teachers', 'Subject Teachers' => 'subject-teachers', 'Collect Fee' => 'fee-collect', 'Fee Heads' => 'fee-heads', 'Fee Structure' => 'fee-structure', 'Fee Months' => 'fee-months', 'Concession Types' => 'fee-ctypes', 'Student Concession' => 'fee-cstudents', 'Concession Report' => 'fee-creport', 'Fee Receipts' => 'fee-receipts']; foreach ($subs as $sub) { if (($feePages[$sub] ?? null) === $page) { $activeSub = $sub; } elseif (($sub === 'Academic Session' || $sub === 'Classes & Sections') && $page === 'config') { $activeSub = 'config'; } elseif ($sub === 'Add Student' && $page === 'admission') { $activeSub = $sub; } elseif ($sub === 'Admission Form' && $page === 'appform') { $activeSub = $sub; } elseif ($sub === 'Add Sibling' && $page === 'sibling') { $activeSub = $sub; } elseif ($sub === 'View Students' && $page === 'students') { $activeSub = $sub; } elseif ($sub === 'Bulk Update' && $page === 'bulk') { $activeSub = $sub; } elseif ($sub === 'Caste / Category' && $page === 'castecat') { $activeSub = $sub; } elseif ($sub === 'House Assign' && $page === 'houses') { $activeSub = $sub; } elseif (($sub === 'All Staff' && $page === 'staff') || ($sub === 'Add Staff' && $page === 'staff-add') || ($sub === 'Disabled Staff' && $page === 'staff-off') || ($sub === 'Designations' && $page === 'designations')) { $activeSub = $sub; } elseif ($sub === 'Student Masters' && $page === 'masters') { $activeSub = $sub; } elseif ($sub === 'Applications' && $page === 'applications') { $activeSub = $sub; } elseif ($sub === 'Activity Log' && $page === 'activity') { $activeSub = $sub; } elseif ($sub === 'Subjects' && $page === 'subjects') { $activeSub = $sub; } elseif ($page === 'm-' . $slugify($sub)) { $activeSub = $sub; } }
             $id = 'sub-' . $slugify($label); ?>
           <div class="nav-group<?= $activeSub ? ' open has-active' : '' ?>" data-title="<?= esc($label, 'attr') ?>">
             <button type="button" class="nav-item nav-toggle" data-title="<?= esc($label, 'attr') ?>" aria-expanded="<?= $activeSub ? 'true' : 'false' ?>" aria-controls="<?= $id ?>"><?= ic($icon) ?><span class="nl"><?= esc($label) ?></span><svg class="ico caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>

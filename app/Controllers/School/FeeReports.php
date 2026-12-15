@@ -110,6 +110,9 @@ class FeeReports extends BaseSchool
         if ($m = (string) $this->request->getGet('mode')) {
             $b->where('p.mode', $m);
         }
+        if (in_array($k = (string) $this->request->getGet('kind'), ['fees', 'transport'], true)) {
+            $b->where('p.kind', $k);
+        }
         if (($s = (string) $this->request->getGet('status')) !== '') {
             $b->where('p.status', $s);
         }
@@ -120,7 +123,7 @@ class FeeReports extends BaseSchool
     public function receiptsList(string $slug)
     {
         $b = $this->receiptFilter($this->db->table('fee_payments p')
-            ->select('p.id, p.receipt_no, p.paid_on, p.mode, p.reference, p.amount, p.heads_amount, p.discount, p.fine, p.adjustment, p.status, p.cancel_reason, st.name, st.admission_no,
+            ->select('p.id, p.receipt_no, p.paid_on, p.mode, p.reference, p.amount, p.heads_amount, p.discount, p.fine, p.adjustment, p.status, p.kind, p.cancel_reason, st.name, st.admission_no,
                 c.name class_name, sec.name section, u.name by_name, e.id enrollment_id')
             ->join('student_enrollments e', 'e.id = p.enrollment_id')->join('students st', 'st.id = e.student_id')->join('classes c', 'c.id = e.class_id')->join('sections sec', 'sec.id = e.section_id')
             ->join('users u', 'u.id = p.created_by', 'left'));
@@ -132,7 +135,7 @@ class FeeReports extends BaseSchool
             'file'    => 'fee-receipts',
             'csv'     => ['Receipt no.' => 'receipt_no', 'Date' => 'paid_on', 'Student' => 'name', 'Adm. no.' => 'admission_no', 'Class' => fn ($r) => $r['class_name'] . '-' . $r['section'],
                 'Mode' => 'mode', 'Reference' => 'reference', 'Fee heads' => 'heads_amount', 'Discount' => 'discount', 'Fine' => 'fine', 'Adjustment' => 'adjustment',
-                'Amount received' => 'amount', 'Status' => 'status', 'By' => 'by_name'],
+                'Amount received' => 'amount', 'Type' => fn ($r) => $r['kind'] === 'transport' ? 'Transport' : 'Fees', 'Status' => 'status', 'By' => 'by_name'],
         ]);
     }
 

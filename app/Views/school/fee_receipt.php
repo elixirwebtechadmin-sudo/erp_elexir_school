@@ -89,7 +89,7 @@ table.l tr.net td{font-size:13px;font-weight:800;background:#faf7f2}
         <p><?= esc(implode(' · ', array_filter([$school['phone'] ? 'Phone: ' . $school['phone'] : null, $school['admin_email'] ? $school['admin_email'] : null]))) ?></p></div>
       <span class="copy"><?= $copy ?></span>
     </header>
-    <div class="ttl">FEE RECEIPT</div>
+    <div class="ttl"><?= ($p['kind'] ?? 'fees') === 'transport' ? 'TRANSPORT FEE RECEIPT' : 'FEE RECEIPT' ?></div>
     <div class="info">
       <div><span>Receipt no.</span><b><?= esc($p['receipt_no']) ?></b></div>
       <div><span>Date</span><b><?= date('d-m-Y', strtotime($p['paid_on'])) ?></b></div>

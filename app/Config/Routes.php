@@ -11,7 +11,10 @@ $routes->post('s/(:segment)/login', 'SchoolLogin::attempt/$1');
 $routes->get('s/(:segment)/logout', 'SchoolLogin::logout/$1');
 $routes->get('s/(:segment)/apply', 'Apply::form/$1');                       // public admission form for parents
 $routes->post('s/(:segment)/apply', 'Apply::submit/$1');
-$routes->get('s/(:segment)/apply/(:alphanum)', 'Apply::view/$1/$2');        // the parent's private view / print link
+$routes->get('s/(:segment)/apply/(:alphanum)', 'Apply::view/$1/$2');
+$routes->get('track/(:alphanum)', 'Track::page/$1');                    // bus live location: driver's page (secret link per bus)
+$routes->post('track/(:alphanum)', 'Track::post/$1');
+$routes->get('track/(:alphanum)/update', 'Track::get/$1');            // for GPS devices: ?lat=&lng=&speed=        // the parent's private view / print link
 
 // School admin panel: /s/{slug}/admin
 $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', 'filter' => 'schoolauth:admin'], static function ($routes) {
@@ -55,6 +58,42 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->get('config/subject-teachers', 'Teachers::subjectTeachers/$1');
     $routes->post('config/subject-teachers', 'Teachers::saveSubjectTeachers/$1');
     $routes->post('config/teachers/copy', 'Teachers::copy/$1');
+    $routes->get('transport/fee-head', 'TransportSetup::feeHead/$1');                              // transport mgmt: setup
+    $routes->post('transport/fee-head', 'TransportSetup::saveFeeHead/$1');
+    $routes->get('transport/areas', 'TransportSetup::areas/$1');
+    $routes->post('transport/areas', 'TransportSetup::saveArea/$1');
+    $routes->post('transport/areas/(:num)/delete', 'TransportSetup::deleteArea/$1/$2');
+    $routes->get('transport/area-fees', 'TransportSetup::areaFees/$1');
+    $routes->post('transport/area-fees', 'TransportSetup::saveAreaFees/$1');
+    $routes->post('transport/area-fees/generate', 'TransportSetup::generateFees/$1');
+    $routes->post('transport/apply', 'TransportSetup::apply/$1');
+    $routes->get('transport/buses', 'TransportSetup::buses/$1');
+    $routes->post('transport/buses', 'TransportSetup::saveBus/$1');
+    $routes->post('transport/buses/(:num)/token', 'TransportSetup::newToken/$1/$2');
+    $routes->post('transport/buses/(:num)/delete', 'TransportSetup::deleteBus/$1/$2');
+    $routes->get('transport/live', 'TransportSetup::live/$1');
+    $routes->get('transport/live.json', 'TransportSetup::liveJson/$1');
+    $routes->get('transport/trips', 'TransportSetup::trips/$1');
+    $routes->post('transport/trips', 'TransportSetup::saveTrip/$1');
+    $routes->post('transport/trips/copy', 'TransportSetup::copyTrips/$1');
+    $routes->post('transport/trips/(:num)/delete', 'TransportSetup::deleteTrip/$1/$2');
+    $routes->get('transport/assign', 'TransportStudents::assign/$1');                             // transport mgmt: students
+    $routes->get('transport/assign/list', 'TransportStudents::assignList/$1');
+    $routes->get('transport/assign/summary', 'TransportStudents::summary/$1');
+    $routes->post('transport/assign/bulk', 'TransportStudents::bulk/$1');
+    $routes->post('transport/assign/(:num)', 'TransportStudents::saveRow/$1/$2');
+    $routes->get('transport/student/(:num)', 'TransportStudents::student/$1/$2');
+    $routes->post('transport/student/(:num)', 'TransportStudents::saveStudent/$1/$2');
+    $routes->post('transport/student/(:num)/area', 'TransportStudents::changeArea/$1/$2');
+    $routes->get('transport/concession', 'TransportStudents::concession/$1');
+    $routes->get('transport/concession/list', 'TransportStudents::concessionList/$1');
+    $routes->post('transport/concession/(:num)', 'TransportStudents::saveConcession/$1/$2');
+    $routes->get('transport/report', 'TransportStudents::report/$1');
+    $routes->get('transport/report/list', 'TransportStudents::reportList/$1');
+    $routes->get('transport/report/totals', 'TransportStudents::reportTotals/$1');
+    $routes->get('transport/collect', 'TransportStudents::collect/$1');                           // transport fee collection (separate from Collect Fee)
+    $routes->get('transport/collect/(:num)', 'FeeCollect::transportStudent/$1/$2');
+    $routes->post('transport/collect/(:num)/pay', 'FeeCollect::transportPay/$1/$2');
     $routes->get('fees/heads', 'FeeSetup::headsPage/$1');                                          // fee management: setup
     $routes->post('fees/heads', 'FeeSetup::saveHead/$1');
     $routes->post('fees/heads/(:num)/delete', 'FeeSetup::deleteHead/$1/$2');

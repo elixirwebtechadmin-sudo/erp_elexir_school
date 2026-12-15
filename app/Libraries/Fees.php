@@ -53,7 +53,7 @@ class Fees
 
         $heads = $this->db->query('SELECT h.*, COALESCE(fs.amount, 0) class_amount FROM fee_heads h
             LEFT JOIN fee_structure fs ON fs.fee_head_id = h.id AND fs.session_id = ? AND fs.class_id = ? AND fs.school_id = h.school_id
-            WHERE h.school_id = ?', [$ses, $enr['class_id'], $sid])->getResultArray();
+            WHERE h.school_id = ? AND h.is_transport = 0', [$ses, $enr['class_id'], $sid])->getResultArray();
         $pct = [];
         if ($enr['concession_on'] && $enr['concession_type_id']) {
             $pct = array_column($this->db->table('concession_type_heads')->where('concession_type_id', $enr['concession_type_id'])->get()->getResultArray(), 'percent', 'fee_head_id');
@@ -111,7 +111,8 @@ class Fees
             }
         }
         // lines no longer in the setup go, unless something was paid on them
-        $b = $this->db->table('student_fees')->where('enrollment_id', $enrollmentId)->where('paid', 0)->where('discount', 0);
+        $b = $this->db->table('student_fees')->where('enrollment_id', $enrollmentId)->where('paid', 0)->where('discount', 0)
+            ->where('fee_head_id NOT IN (SELECT id FROM fee_heads WHERE is_transport = 1)', null, false);   // transport lines are built by the Transport library
         if ($keep) {
             $b->whereNotIn('id', $keep);
         }
@@ -175,9 +176,9 @@ class Fees
         return round($fine, 2);
     }
 
-    public function nextReceiptNo(array $school, array $session): string
+    public function nextReceiptNo(array $school, array $session, string $kind = 'fees'): string
     {
-        $prefix = $school['code'] . '/R/' . $session['short_code'] . '/';
+        $prefix = $school['code'] . ($kind === 'transport' ? '/T/' : '/R/') . $session['short_code'] . '/';
         $row    = $this->db->query('SELECT MAX(CAST(SUBSTRING(receipt_no, ?) AS UNSIGNED)) n FROM fee_payments WHERE school_id = ? AND receipt_no LIKE ?',
             [strlen($prefix) + 1, $school['id'], $prefix . '%'])->getRow();
 
@@ -203,6 +204,7 @@ class Fees
 
     protected function payLocked(array $school, array $session, int $enrollmentId, array $lines, array $o, int $by): int
     {
+        $kind = ($o['kind'] ?? 'fees') === 'transport' ? 'transport' : 'fees';
         $ids = array_values(array_filter(array_map('intval', array_keys($lines))));
         $this->db->transException(true)->transStart();
         // lock the lines so two counters can't collect the same month at once
@@ -237,7 +239,7 @@ class Fees
 
         $this->db->query('SELECT id FROM schools WHERE id = ? FOR UPDATE', [$school['id']]);   // one receipt number at a time per school
         $this->db->table('fee_payments')->insert([
-            'receipt_no' => $this->nextReceiptNo($school, $session), 'school_id' => $school['id'], 'enrollment_id' => $enrollmentId, 'session_id' => $session['id'],
+            'receipt_no' => $this->nextReceiptNo($school, $session, $kind), 'kind' => $kind, 'school_id' => $school['id'], 'enrollment_id' => $enrollmentId, 'session_id' => $session['id'],
             'txn_no' => 'TRN' . date('YmdHis') . random_int(100, 999), 'amount' => $net, 'heads_amount' => $heads, 'discount' => $disc, 'fine' => $fine, 'adjustment' => $adj,
             'paid_on' => $o['paid_on'], 'mode' => $o['mode'], 'reference' => ($o['reference'] ?? '') ?: null, 'note' => ($o['note'] ?? '') ?: null, 'created_by' => $by,
         ]);

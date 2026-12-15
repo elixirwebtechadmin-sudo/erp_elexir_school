@@ -67,24 +67,45 @@ class FeeCollect extends BaseSchool
     }
 
     /** One student's bill: months, receipts, pay form */
-    public function student(string $slug, int $id)
+    public function student(string $slug, int $id, string $mode = 'fees')
     {
         $e = $this->enrollment($id) ?? throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound('Student not found');
-        if (! $this->db->table('student_fees')->where('enrollment_id', $id)->countAllResults()) {
+        $tr = $mode === 'transport';
+        $th = (new \App\Libraries\Transport())->headId($this->sid());
+        if (! $tr && ! $this->db->table('student_fees')->where('enrollment_id', $id)->where('fee_head_id <>', $th)->countAllResults()) {
             $this->fees()->generate($id);   // first visit: build the bill from the setup
         }
         $months  = $this->db->table('session_months')->where(['school_id' => $this->sid(), 'session_id' => $e['session_id']])->orderBy('position')->get()->getResultArray();
         $heads   = $this->db->query('SELECT sfh.*, h.name, h.for_old, h.for_new, h.hostel_only FROM student_fee_heads sfh JOIN fee_heads h ON h.id = sfh.fee_head_id
-            WHERE sfh.enrollment_id = ? ORDER BY h.sort_order, h.id', [$id])->getResultArray();
-        $receipts = $this->db->query('SELECT p.*, u.name by_name FROM fee_payments p LEFT JOIN users u ON u.id = p.created_by WHERE p.enrollment_id = ? ORDER BY p.paid_on DESC, p.id DESC', [$id])->getResultArray();
+            WHERE sfh.enrollment_id = ? AND h.is_transport = 0 ORDER BY h.sort_order, h.id', [$id])->getResultArray();
+        $receipts = $this->db->query('SELECT p.*, u.name by_name FROM fee_payments p LEFT JOIN users u ON u.id = p.created_by WHERE p.enrollment_id = ?' . ($tr ? " AND p.kind = 'transport'" : '') . ' ORDER BY p.paid_on DESC, p.id DESC', [$id])->getResultArray();
+        $summary = $tr ? $this->db->query('SELECT f.month_no, MIN(f.due_on) due_on, SUM(f.amount) total, SUM(f.concession) concession, SUM(f.paid) paid, SUM(f.discount) discount,
+                SUM(f.amount - f.concession - f.paid - f.discount) due FROM student_fees f WHERE f.enrollment_id = ? AND f.fee_head_id = ? GROUP BY f.month_no ORDER BY MIN(f.due_on)', [$id, $th])->getResultArray()
+            : $this->fees()->summary($id);
+        $open = $this->fees()->openLines($id);
+        if ($tr) {
+            $open = array_values(array_filter($open, static fn ($l) => (int) $l['fee_head_id'] === $th));
+        }
 
-        return $this->render('fee_student', ['title' => 'Fees · ' . $e['name'], 'page' => 'fee-collect', 'e' => $e, 'summary' => $this->fees()->summary($id),
-            'open' => $this->fees()->openLines($id), 'months' => $months, 'heads' => $heads, 'receipts' => $receipts, 'modes' => self::MODES, 'isNew' => $this->fees()->isNew($e + ['student_id' => $e['student_id']]),
+        return $this->render('fee_student', ['title' => ($tr ? 'Transport fee · ' : 'Fees · ') . $e['name'], 'page' => $tr ? 'tr-collect' : 'fee-collect', 'mode' => $mode, 'e' => $e, 'summary' => $summary,
+            'open' => $open, 'months' => $months, 'heads' => $heads, 'receipts' => $receipts, 'modes' => self::MODES, 'isNew' => $this->fees()->isNew($e + ['student_id' => $e['student_id']]),
+            'transport' => $this->db->query('SELECT t.*, a.name area_name FROM student_transport t LEFT JOIN transport_areas a ON a.id = t.area_id WHERE t.enrollment_id = ?', [$id])->getRowArray(),
             'types' => $this->db->table('concession_types')->select('id, name')->where('school_id', $this->sid())->orderBy('name')->get()->getResultArray()]);
     }
 
+    /** Transport Mgmt → Collect transport fee: the same bill page, showing transport months only */
+    public function transportStudent(string $slug, int $id)
+    {
+        return $this->student($slug, $id, 'transport');
+    }
+
+    public function transportPay(string $slug, int $id)
+    {
+        return $this->pay($slug, $id, 'transport');
+    }
+
     /** Take a payment, then open the receipt */
-    public function pay(string $slug, int $id)
+    public function pay(string $slug, int $id, string $kind = 'fees')
     {
         $e = $this->enrollment($id);
         if (! $e) {
@@ -106,9 +127,15 @@ class FeeCollect extends BaseSchool
             $lines[(int) $lid] = ['pay' => $v, 'discount' => $p['disc'][$lid] ?? 0];
         }
         $session = ['id' => $e['session_id'], 'short_code' => $e['short_code']];
+        if ($kind === 'transport') {   // a transport receipt carries transport months only
+            $th = (new \App\Libraries\Transport())->headId($this->sid());
+            if ($lines && $this->db->table('student_fees')->where('enrollment_id', $id)->whereIn('id', array_keys($lines))->where('fee_head_id <>', $th)->countAllResults()) {
+                return redirect()->back()->with('error', 'Only transport months can be collected here. Use Fee Management → Collect Fee for other fees.');
+            }
+        }
         try {
             $pid = $this->fees()->pay($this->school, $session, $id, $lines, ['paid_on' => $date, 'mode' => $p['mode'], 'reference' => mb_substr(trim((string) ($p['reference'] ?? '')), 0, 60),
-                'fine' => $p['fine'] ?? 0, 'adjustment' => $p['adjustment'] ?? 0, 'note' => mb_substr(trim(strip_tags((string) ($p['note'] ?? ''))), 0, 255)], (int) $this->me['id']);
+                'fine' => $p['fine'] ?? 0, 'adjustment' => $p['adjustment'] ?? 0, 'note' => mb_substr(trim(strip_tags((string) ($p['note'] ?? ''))), 0, 255), 'kind' => $kind], (int) $this->me['id']);
         } catch (RuntimeException $ex) {
             return redirect()->back()->with('error', $ex->getMessage());
         }
@@ -128,7 +155,7 @@ class FeeCollect extends BaseSchool
         $balance = (float) $this->db->query('SELECT COALESCE(SUM(amount - concession - paid - discount), 0) d FROM student_fees WHERE enrollment_id = ?', [$e['id']])->getRow()->d;
 
         return view('school/fee_receipt', ['school' => $this->school, 'p' => $p, 'e' => $e, 'lines' => $lines, 'order' => $order, 'balance' => $balance,
-            'back' => $this->url('fees/student/' . $e['id'])]);
+            'back' => $this->url(($p['kind'] === 'transport' ? 'transport/collect/' : 'fees/student/') . $e['id'])]);
     }
 
     public function cancel(string $slug, int $pid)
@@ -139,7 +166,7 @@ class FeeCollect extends BaseSchool
             return redirect()->back()->with('error', $ex->getMessage());
         }
 
-        return redirect()->to($this->url('fees/student/' . $p['enrollment_id']))->with('success', 'Receipt ' . $p['receipt_no'] . ' cancelled. Its amount is due again.');
+        return redirect()->to($this->url((($p['kind'] ?? 'fees') === 'transport' ? 'transport/collect/' : 'fees/student/') . $p['enrollment_id']))->with('success', 'Receipt ' . $p['receipt_no'] . ' cancelled. Its amount is due again.');
     }
 
     /** Change this student's yearly amount / concession per head (kept when the structure is applied again) */

@@ -56,6 +56,7 @@
       </tbody>
     </table>
     </div>
+    <p class="small muted" style="margin:12px 0 0">The transport fee head is set in <a class="linkbtn" href="<?= esc($base . '/transport/fee-head', 'attr') ?>">Transport Mgmt → Transport Fee Head</a>; its amount comes from the student’s area.</p>
     <p class="small muted" style="margin:12px 0 0">Next: set each head’s amount per class in <a class="linkbtn" href="<?= esc($base . '/fees/structure', 'attr') ?>">Fee structure</a>, and the months it is charged in <a class="linkbtn" href="<?= esc($base . '/fees/months', 'attr') ?>">Fee months</a>.</p>
     <?php endif ?>
   </section>

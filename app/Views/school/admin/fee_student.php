@@ -11,7 +11,10 @@ foreach ($summary as $s) { if ($s['due_on'] <= $today) { $dueNow += max(0, (floa
 $upto = null;
 foreach ($months as $m) { if (isset($byM[$m['month_no']]) && $m['due_date'] <= $today && (float) $byM[$m['month_no']]['due'] > 0) { $upto = (int) $m['month_no']; } }
 if ($upto === null) { foreach ($months as $m) { if (isset($byM[$m['month_no']]) && (float) $byM[$m['month_no']]['due'] > 0) { $upto = (int) $m['month_no']; break; } } }
+$mode  = $mode ?? 'fees';
+$tr    = $mode === 'transport';
 $sUrl  = $base . '/fees/student/' . $e['id'];
+$payUrl = $base . ($tr ? '/transport/collect/' : '/fees/student/') . $e['id'] . '/pay';
 $init  = implode('', array_map(static fn ($w) => mb_substr($w, 0, 1), array_slice(preg_split('/\s+/', trim($e['name'])), 0, 2)));
 ?>
 <style>
@@ -71,9 +74,10 @@ $init  = implode('', array_map(static fn ($w) => mb_substr($w, 0, 1), array_slic
 </style>
 
 <section class="page-head">
-  <div><h1>Student fees</h1><p><?= esc($e['session_label']) ?> · bill built from the fee setup. Pay up to any month, part payments allowed.</p></div>
+  <div><h1><?= $tr ? 'Transport fee' : 'Student fees' ?></h1><p><?= esc($e['session_label']) ?> · <?= $tr ? 'transport months only. Other fees and transport together: Fee Management → Collect Fee.' : 'bill built from the fee setup, transport months included. Pay up to any month, part payments allowed.' ?></p></div>
   <div class="page-actions">
-    <a class="btn btn-ghost" href="<?= esc($base . '/fees/collect', 'attr') ?>">← All students</a>
+    <a class="btn btn-ghost" href="<?= esc($base . ($tr ? '/transport/collect' : '/fees/collect'), 'attr') ?>">← All students</a>
+    <?php if ($tr): ?><a class="btn btn-ghost" href="<?= esc($base . '/fees/student/' . $e['id'], 'attr') ?>">All fees</a><a class="btn btn-ghost" href="<?= esc($base . '/transport/student/' . $e['id'], 'attr') ?>">Transport settings</a><?php elseif (! empty($transport)): ?><a class="btn btn-ghost" href="<?= esc($base . '/transport/collect/' . $e['id'], 'attr') ?>">Transport only</a><?php endif ?>
     <a class="btn btn-ghost" href="<?= esc($base . '/students/' . $e['student_id'], 'attr') ?>">Student profile</a>
   </div>
 </section>
@@ -86,11 +90,15 @@ $init  = implode('', array_map(static fn ($w) => mb_substr($w, 0, 1), array_slic
       <div class="meta"><span>Class <b><?= esc($e['class_name'] . ' - ' . $e['section']) ?></b></span><span>Roll <?= esc($e['roll_no'] ?: '—') ?></span><span>Adm. no. <?= esc($e['admission_no']) ?></span>
         <span>Father <?= esc($e['father_name'] ?: '—') ?><?= $e['father_phone'] ? ' · <a class="linkbtn" href="tel:' . esc($e['father_phone'], 'attr') . '">' . esc($e['father_phone']) . '</a>' : '' ?></span></div>
     </div>
+    <?php if ($tr): ?>
+    <div class="opts" style="grid-template-columns:auto"><label>Transport<span class="badge2" style="font-size:12.5px;padding:6px 10px"><?= ! $transport ? 'Not set' : (($transport['status'] ? 'On' : 'Stopped') . ($transport['area_name'] ? ' · ' . esc($transport['area_name']) : '') . ($transport['conc_type'] !== 'none' ? ' · concession ' . ($transport['conc_type'] === 'percent' ? (float) $transport['conc_value'] . '%' : inr($transport['conc_value'])) : '')) ?></span></label></div>
+    <?php else: ?>
     <div class="opts">
       <label>Concession<select class="sel" id="oOn"><option value="0">No</option><option value="1" <?= $e['concession_on'] ? 'selected' : '' ?>>Yes</option></select></label>
       <label>Concession type<select class="sel" id="oType" <?= $e['concession_on'] ? '' : 'disabled' ?>><option value="">— Choose —</option><?php foreach ($types as $t): ?><option value="<?= $t['id'] ?>" <?= (int) $t['id'] === (int) $e['concession_type_id'] ? 'selected' : '' ?>><?= esc($t['name']) ?></option><?php endforeach ?></select></label>
       <label>Hostel<select class="sel" id="oHostel"><option value="0">No</option><option value="1" <?= $e['hostel'] ? 'selected' : '' ?>>Yes</option></select></label>
     </div>
+    <?php endif ?>
   </div>
   <div class="tiles">
     <div class="tile"><small>Year’s fee</small><b><?= inr($sum('total')) ?></b></div>
@@ -103,13 +111,14 @@ $init  = implode('', array_map(static fn ($w) => mb_substr($w, 0, 1), array_slic
 
 <section class="card purple">
   <div class="card-head"><span class="hic"><?= ic('rupee') ?></span><h2>Month by month<small>Tap a month to pay up to it</small></h2>
-    <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
+    <?php if (! $tr): ?><div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
       <button type="button" class="btn btn-ghost" data-open="headsModal" style="min-height:34px"><?= ic('edit', 'width:15px;height:15px') ?>Change this student’s fees</button>
       <form method="post" action="<?= esc($sUrl . '/regenerate', 'attr') ?>" style="display:contents" data-confirm="Unpaid months are rebuilt from the fee structure, fee months and concession. Paid months, and fees you changed for this student, are kept." data-confirm-title="Rebuild bill?" data-confirm-text="Rebuild"><?= csrf_field() ?><button class="btn btn-ghost" type="submit" style="min-height:34px">Rebuild bill</button></form>
-    </div>
+    </div><?php endif ?>
   </div>
   <?php if (! $summary): ?>
-    <p class="muted">No fee is billed to this student yet. Set the <a class="linkbtn" href="<?= esc($base . '/fees/structure', 'attr') ?>">fee structure</a> and <a class="linkbtn" href="<?= esc($base . '/fees/months', 'attr') ?>">fee months</a> for <?= esc($e['class_name']) ?>, then click Rebuild bill.</p>
+    <?php if ($tr): ?><p class="muted">No transport fee is billed. Set the area and months in <a class="linkbtn" href="<?= esc($base . '/transport/student/' . $e['id'], 'attr') ?>">transport settings</a>.</p><?php else: ?>
+    <p class="muted">No fee is billed to this student yet. Set the <a class="linkbtn" href="<?= esc($base . '/fees/structure', 'attr') ?>">fee structure</a> and <a class="linkbtn" href="<?= esc($base . '/fees/months', 'attr') ?>">fee months</a> for <?= esc($e['class_name']) ?>, then click Rebuild bill.</p><?php endif ?>
   <?php else: ?>
   <div class="mstrip" id="mstrip">
     <?php foreach ($months as $m): $s = $byM[$m['month_no']] ?? null;
@@ -131,7 +140,7 @@ $init  = implode('', array_map(static fn ($w) => mb_substr($w, 0, 1), array_slic
 <?php if ($open): ?>
 <section class="card green" id="paySec">
   <div class="card-head"><span class="hic"><?= ic('check') ?></span><h2>Take payment<small>Change any paying amount for a part payment. Discount is written off and not collected later.</small></h2></div>
-  <form method="post" id="payForm" action="<?= esc($sUrl . '/pay', 'attr') ?>">
+  <form method="post" id="payForm" action="<?= esc($payUrl, 'attr') ?>">
     <?= csrf_field() ?>
     <div class="paygrid">
       <div>
@@ -175,7 +184,7 @@ $init  = implode('', array_map(static fn ($w) => mb_substr($w, 0, 1), array_slic
   <?php endif ?>
 </section>
 
-<div class="modal" id="headsModal" role="dialog" aria-modal="true" aria-labelledby="hdT">
+<?php if (! $tr): ?><div class="modal" id="headsModal" role="dialog" aria-modal="true" aria-labelledby="hdT">
   <form class="sheet" method="post" action="<?= esc($sUrl . '/heads', 'attr') ?>" style="max-width:760px">
     <?= csrf_field() ?>
     <div class="sheet-head"><h2 id="hdT">Change <?= esc($e['name']) ?>’s fees</h2><button type="button" class="act" data-close aria-label="Close">✕</button></div>
@@ -192,6 +201,7 @@ $init  = implode('', array_map(static fn ($w) => mb_substr($w, 0, 1), array_slic
     <div class="sheet-foot"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-brand" type="submit">Save fees</button></div>
   </form>
 </div>
+<?php endif ?>
 <form method="post" id="cancelForm" hidden><?= csrf_field() ?><input type="hidden" name="reason"></form>
 <?= $this->endSection() ?>
 <?= $this->section('scripts') ?>
@@ -200,7 +210,7 @@ $init  = implode('', array_map(static fn ($w) => mb_substr($w, 0, 1), array_slic
   var U = EwtUI, esc = U.escape, $ = function (s) { return document.querySelector(s); };
   var MN = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var lines = <?= json_encode(array_map(static fn ($l) => ['id' => (int) $l['id'], 'm' => (int) $l['month_no'], 'head' => $l['head'], 'amount' => (float) $l['amount'], 'conc' => (float) $l['concession'], 'paid' => (float) $l['paid'] + (float) $l['discount'], 'due' => round((float) $l['due'], 2)], $open)) ?>;
-  var months = <?= json_encode(array_map(static fn ($m) => ['m' => (int) $m['month_no'], 'y' => (int) $m['year'], 'pos' => (int) $m['position'], 'due' => $m['due_date'], 'fine' => (float) $m['fine_amount'], 'type' => $m['fine_type']], $months)) ?>;
+  var months = <?= json_encode(array_map(static fn ($m) => ['m' => (int) $m['month_no'], 'y' => (int) $m['year'], 'pos' => (int) $m['position'], 'due' => $m['due_date'], 'fine' => $tr ? 0.0 : (float) $m['fine_amount'], 'type' => $m['fine_type']], $months)) ?>;
   var pos = {}; months.forEach(function (m) { pos[m.m] = m; });
   var money = function (v) { return '₹' + (Math.round(v * 100) / 100).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 }); };
   var csrfName = <?= json_encode(csrf_token()) ?>, csrf = <?= json_encode(csrf_hash()) ?>, sUrl = <?= json_encode($sUrl) ?>;
@@ -212,9 +222,11 @@ $init  = implode('', array_map(static fn ($w) => mb_substr($w, 0, 1), array_slic
       .then(function (j) { if (j.error) { U.notify.error(j.error); return; } U.notify.success(j.message); setTimeout(function () { location.reload(); }, 700); })
       .catch(function () { U.notify.error('Not saved. Try again.'); });
   };
+  if ($('#oOn')) {
   $('#oOn').onchange = function () { var on = this.value === '1'; $('#oType').disabled = !on; if (on && !$('#oType').value) { $('#oType').focus(); U.notify.info('Choose the concession type.'); return; } opt({ concession_on: on ? 1 : 0 }); };
   $('#oType').onchange = function () { opt({ concession_on: 1, concession_type_id: this.value }); };
   $('#oHostel').onchange = function () { opt({ hostel: this.value }); };
+  }
 
   // ---- cancel receipt
   document.addEventListener('click', function (e) {

@@ -76,7 +76,7 @@ class Filters extends BaseFilters
     public array $globals = [
         'before' => [
             // 'honeypot',
-            'csrf',
+            'csrf' => ['except' => ['track/*']],   // bus live location link: drivers' phones and GPS devices have no form token
             // 'invalidchars',
         ],
         'after' => [
