@@ -60,6 +60,7 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->post('config/teachers/copy', 'Teachers::copy/$1');
     $routes->get('attendance/mark', 'Attendance::mark/$1');                                      // attendance: class / bus / hostel
     $routes->post('attendance/mark', 'Attendance::save/$1');
+    $routes->post('attendance/holiday', 'Attendance::holiday/$1');
     $routes->get('attendance/report/(:segment)', 'Attendance::report/$1/$2');
     $routes->get('attendance/daily/list', 'Attendance::dailyList/$1');
     $routes->get('attendance/range/list', 'Attendance::rangeList/$1');

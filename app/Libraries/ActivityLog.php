@@ -38,6 +38,7 @@ class ActivityLog
         '#/users/\d+/status$#'           => 'User activated/deactivated',
         '#/users(/\d+)?$#'               => 'Team member saved',
         '#/super-admin/settings$#'       => 'Company settings changed',
+        '#/admin/attendance/holiday#'    => 'Whole-school holiday marked / removed',
         '#/admin/attendance/mark#'       => 'Attendance marked',
         '#/admin/hostel/buildings/\d+/delete#' => 'Hostel building deleted',
         '#/admin/hostel/buildings#'      => 'Hostel building saved',

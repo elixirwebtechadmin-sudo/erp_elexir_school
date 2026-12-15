@@ -140,7 +140,49 @@ class Attendance extends BaseSchool
         }
 
         return $this->render('attendance_mark', ['title' => self::TYPES[$type]['label'] . ' attendance', 'page' => 'att-mark-' . $type, 'type' => $type, 'cfg' => self::TYPES[$type],
-            'dim' => $dim, 'date' => $date, 'group' => $group, 'rows' => $group ? $this->roster($type, $group, $dim, $date) : [], 'board' => $this->board($type, $dim, $date)] + $look);
+            'dim' => $dim, 'date' => $date, 'group' => $group, 'rows' => $group ? $this->roster($type, $group, $dim, $date) : [], 'board' => $this->board($type, $dim, $date),
+            'teacher' => $type === 'class' && $group ? $this->classTeacher($group) : null, 'schoolHoliday' => $type === 'class' && $this->schoolHoliday($date)] + $look);
+    }
+
+    /** Class teacher of a section this session (name, or null) */
+    protected function classTeacher(int $sectionId): ?string
+    {
+        return $this->db->query('SELECT u.name FROM class_teachers t JOIN users u ON u.id = t.user_id WHERE t.section_id = ? AND t.session_id = ?', [$sectionId, $this->ses()])->getRow()->name ?? null;
+    }
+
+    /** Is the whole school marked holiday on this date? (every marked student is H, and every student is marked) */
+    protected function schoolHoliday(string $date): bool
+    {
+        $r = $this->db->query('SELECT COUNT(e.id) total, SUM(a.status = "H") h FROM student_enrollments e JOIN students st ON st.id = e.student_id AND st.status = "Active"
+            LEFT JOIN attendance a ON a.enrollment_id = e.id AND a.att_date = ? WHERE e.school_id = ? AND e.session_id = ?', [$date, $this->sid(), $this->ses()])->getRowArray();
+
+        return (int) $r['total'] > 0 && (int) $r['h'] === (int) $r['total'];
+    }
+
+    /** Mark (or remove) a holiday for every section on a date */
+    public function holiday(string $slug)
+    {
+        $date = (string) $this->request->getPost('date');
+        $back = redirect()->to($this->url('attendance/mark?type=class&date=' . $date));
+        if ($date !== $this->date($date)) {
+            return $back->with('error', 'Choose a date in this session, not in the future.');
+        }
+        $this->db->transStart();
+        if ($this->request->getPost('remove') === '1') {
+            $this->db->query('DELETE a FROM attendance a JOIN student_enrollments e ON e.id = a.enrollment_id WHERE a.att_date = ? AND a.status = "H" AND e.school_id = ? AND e.session_id = ?', [$date, $this->sid(), $this->ses()]);
+            $msg = 'Holiday removed for ' . date('d M Y', strtotime($date)) . '. Mark each section’s attendance for that day.';
+        } else {
+            $this->db->query('INSERT INTO attendance (enrollment_id, att_date, status, remark, marked_by, marked_at)
+                SELECT e.id, ?, "H", ?, ?, NOW() FROM student_enrollments e JOIN students st ON st.id = e.student_id AND st.status = "Active" WHERE e.school_id = ? AND e.session_id = ?
+                ON DUPLICATE KEY UPDATE status = "H", remark = VALUES(remark), marked_by = VALUES(marked_by), marked_at = NOW()',
+                [$date, mb_substr(trim(strip_tags((string) $this->request->getPost('reason'))), 0, 100) ?: null, (int) $this->me['id'], $this->sid(), $this->ses()]);
+            $msg = date('l, d M Y', strtotime($date)) . ' marked as a holiday for the whole school.';
+        }
+        $this->db->query('UPDATE student_enrollments e SET attendance_pct = (SELECT ROUND(SUM(a.status = "P") * 100 / NULLIF(SUM(a.status IN ("P","A","L")), 0), 2) FROM attendance a WHERE a.enrollment_id = e.id)
+            WHERE e.school_id = ? AND e.session_id = ?', [$this->sid(), $this->ses()]);
+        $this->db->transComplete();
+
+        return $back->with('success', $msg);
     }
 
     /** Which groups are marked on a date (for the overview on the marking page) */
@@ -184,6 +226,14 @@ class Attendance extends BaseSchool
             return $back->with('error', 'No students to mark here.');
         }
         $st  = (array) $this->request->getPost('st');
+        if ($type === 'class') {
+            // a holiday is for the whole section: either everyone is H, or nobody is
+            if ($this->request->getPost('holiday') === '1') {
+                $st = array_fill_keys($allowed, 'H');
+            } elseif (in_array('H', $st, true)) {
+                return $back->with('error', 'A holiday is for the whole section. Use “Holiday for the whole section” instead of marking one student.');
+            }
+        }
         $rem = (array) $this->request->getPost('remark');
         $n   = ['P' => 0, 'A' => 0, 'L' => 0, 'H' => 0];
         $me  = (int) $this->me['id'];

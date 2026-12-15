@@ -42,6 +42,26 @@ $next   = date('Y-m-d', strtotime($date . ' +1 day'));
 <?php foreach ($colors as $k => $c): ?>.seg input[value="<?= $k ?>"]:checked+span{background:<?= $c ?>;color:<?= $k === 'L' ? '#2b1d00' : '#fff' ?>}
 <?php endforeach ?>
 .rem{width:100%;min-width:120px;min-height:34px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--surface);color:var(--ink);font:inherit;font-size:12.5px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:12px}
+.stats>div{padding:12px 14px;text-align:center;border-right:1px solid var(--line)}.stats>div:last-child{border-right:0}
+.stats b{display:block;font-size:24px;line-height:1.1;color:var(--ink)}.stats small{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-top:3px}
+.stats i{display:block;height:4px;border-radius:4px;background:var(--surface-2);overflow:hidden;margin-top:7px}.stats em{display:block;height:100%;width:0}
+.stats span{display:block;font-size:11px;font-weight:700;margin-top:3px}
+.stats .g b,.stats .g span{color:var(--c-green)}.stats .g em{background:var(--c-green)}
+.stats .r b,.stats .r span{color:var(--c-red)}.stats .r em{background:var(--c-red)}
+.stats .o b,.stats .o span{color:var(--c-amber)}.stats .o em{background:var(--c-amber)}
+.who2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:12px}
+.who2>div{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface)}
+.who2 .ic{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--school) 12%,var(--surface));color:var(--school);flex:0 0 auto}.who2 .ic.g{background:color-mix(in srgb,var(--c-green) 12%,var(--surface));color:var(--c-green)}
+.who2 small{display:block;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}.who2 b{font-size:14px}.who2 em{font-style:normal;font-weight:500;font-size:12px;color:var(--muted)}
+.holsw{display:flex;gap:10px;align-items:flex-start;border:1.5px dashed var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px;cursor:pointer}
+.holsw input{width:20px;height:20px;margin-top:2px;accent-color:var(--muted)}.holsw small{display:block;font-size:12px;color:var(--muted);font-weight:400}
+.holsw:has(input:checked){border-style:solid;border-color:var(--ink);background:var(--surface-2)}
+.holtag{display:none;font-weight:800;font-size:12px;padding:6px 12px;border-radius:10px;background:var(--muted);color:#fff}
+#markF.hol .seg{display:none}#markF.hol .holtag{display:inline-block}#markF.hol #quick button{display:none}#markF.hol .ml .rem{opacity:.5}
+.shol{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px;padding:10px;border:1px dashed var(--line);border-radius:12px}
+.shol .dd{flex:1;min-width:120px;min-height:36px}.shol .btn{min-height:36px;font-size:12.5px;padding:0 12px}
+.shol.on{border-style:solid;background:var(--surface-2)}.shol.on span{flex:1}.shol small{display:block;color:var(--muted);font-size:12px}
 tr.unsaved td:first-child{box-shadow:inset 3px 0 0 var(--c-amber)}
 .savebar{position:sticky;bottom:12px;z-index:5;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);box-shadow:0 8px 30px rgba(0,0,0,.08)}
 .mboard{display:grid;gap:6px;max-height:70vh;overflow:auto}
@@ -73,25 +93,52 @@ tr.unsaved td:first-child{box-shadow:inset 3px 0 0 var(--c-amber)}
   <?php elseif (! $rows): ?>
     <p class="muted"><?= ['class' => 'No active students in this section.', 'bus' => 'No students are on this trip. Assign them in Transport Mgmt → Assign Students.', 'hostel' => 'No students have a bed in this building.'][$type] ?></p>
   <?php else: ?>
+  <?php
+  $rowSt  = $type === 'class' ? array_diff_key($st, ['H' => 1]) : $st;   // holiday is never per student
+  $isHol  = $type === 'class' && $saved && count(array_filter($rows, static fn ($r) => $r['status'] === 'H')) === count($rows);
+  $last   = null;
+  foreach ($rows as $r) { if ($r['marked_at'] && (! $last || $r['marked_at'] > $last['marked_at'])) { $last = $r; } }
+  ?>
   <form method="post" id="markF" action="<?= esc($base . '/attendance/mark', 'attr') ?>">
     <?= csrf_field() ?><input type="hidden" name="type" value="<?= $type ?>"><input type="hidden" name="g" value="<?= $group ?>"><input type="hidden" name="date" value="<?= $date ?>"><?php if ($dim): ?><input type="hidden" name="dim" value="<?= $dim ?>"><?php endif ?>
-    <div class="counts" id="counts" aria-live="polite"></div>
-    <div class="quick"><?php foreach ($st as $k => $l): ?><button type="button" class="btn btn-ghost" data-all="<?= $k ?>">All <?= strtolower($l) ?></button><?php endforeach ?>
-      <?= $saved ? '<span class="small muted" style="align-self:center">Saved ' . $saved . ' of ' . count($rows) . ($rows[0]['marked_by_name'] ? ' · last by ' . esc($rows[0]['marked_by_name']) : '') . '</span>' : '<span class="small" style="align-self:center;color:var(--c-amber);font-weight:600">Not saved yet for this day</span>' ?></div>
-    <div style="overflow-x:auto"><table class="ml"><thead><tr><th><?= $type === 'class' ? 'Roll' : '#' ?></th><th>Student</th><th>Status</th><th class="hm">Remark</th></tr></thead><tbody>
-    <?php foreach ($rows as $i => $r): $cur = $r['status'] ?: 'P'; ?>
+    <div class="stats" id="stats" aria-live="polite">
+      <div><b id="sTot"><?= count($rows) ?></b><small>Strength</small></div>
+      <div class="g"><b id="sP">0</b><small>Present</small><i><em id="bP"></em></i><span id="pP"></span></div>
+      <div class="r"><b id="sA">0</b><small>Absent</small><i><em id="bA"></em></i><span id="pA"></span></div>
+      <?php if (isset($rowSt['L'])): ?><div class="o"><b id="sL">0</b><small><?= $rowSt['L'] ?></small><i><em id="bL"></em></i><span id="pL"></span></div><?php endif ?>
+    </div>
+    <div class="who2">
+      <?php if ($type === 'class'): ?><div><span class="ic"><?= ic('user') ?></span><span><small>Class teacher</small><b><?= $teacher ? esc($teacher) : '<a class="linkbtn" href="' . esc($base . '/config/class-teachers', 'attr') . '">Not assigned</a>' ?></b></span></div><?php endif ?>
+      <div><span class="ic g"><?= ic('check') ?></span><span><small>Attendance taken by</small><b><?= $last ? esc($last['marked_by_name'] ?: '—') . ' <em>' . (substr($last['marked_at'], 0, 10) === date('Y-m-d') ? 'today ' : date('d M ', strtotime($last['marked_at']))) . date('h:i A', strtotime($last['marked_at'])) . '</em>' : '<span class="muted">Not taken yet</span>' ?></b></span></div>
+    </div>
+    <?php if ($type === 'class'): ?>
+    <label class="holsw"><input type="checkbox" name="holiday" value="1" id="hol" <?= $isHol ? 'checked' : '' ?>><span><b>Holiday for the whole section</b><small>Every student in <?= esc($groups[array_search($group, array_column($groups, 'id'))]['label'] ?? 'this section') ?> is marked H (Holiday). A holiday can’t be given to one student. For all sections use “Whole school holiday”.</small></span></label>
+    <?php endif ?>
+    <div class="quick" id="quick"><?php foreach ($rowSt as $k => $l): ?><button type="button" class="btn btn-ghost" data-all="<?= $k ?>">All <?= strtolower($l) ?></button><?php endforeach ?>
+      <?= $saved ? '<span class="small muted" style="align-self:center">Saved for ' . $saved . ' of ' . count($rows) . '</span>' : '<span class="small" style="align-self:center;color:var(--c-amber);font-weight:600">Not saved yet for this day</span>' ?></div>
+    <div style="overflow-x:auto" id="tWrap"><table class="ml"><thead><tr><th><?= $type === 'class' ? 'Roll' : '#' ?></th><th>Student</th><th>Status</th><th class="hm">Remark</th></tr></thead><tbody>
+    <?php foreach ($rows as $i => $r): $cur = $r['status'] && $r['status'] !== 'H' ? $r['status'] : 'P'; ?>
       <tr class="<?= $r['status'] ? '' : 'unsaved' ?>"><td class="muted"><?= $type === 'class' ? esc($r['roll_no'] ?: '—') : $i + 1 ?></td>
         <td class="stu"><b><?= esc($r['name']) ?></b><small><?= esc($type === 'class' ? ($r['admission_no'] ?? '') : ($r['class_name'] . '-' . $r['section'] . ' · ' . ($type === 'bus' ? ($r['area_name'] ?? '') : 'Room ' . $r['room_no'] . ', bed ' . $r['bed_no']))) ?></small></td>
-        <td><span class="seg" role="radiogroup" aria-label="<?= esc($r['name'], 'attr') ?>"><?php foreach ($st as $k => $l): ?><label title="<?= $l ?>"><input type="radio" name="st[<?= $r['id'] ?>]" value="<?= $k ?>" <?= $cur === $k ? 'checked' : '' ?>><span><?= $k ?></span></label><?php endforeach ?></span></td>
+        <td><span class="seg" role="radiogroup" aria-label="<?= esc($r['name'], 'attr') ?>"><?php foreach ($rowSt as $k => $l): ?><label title="<?= $l ?>"><input type="radio" name="st[<?= $r['id'] ?>]" value="<?= $k ?>" <?= $cur === $k ? 'checked' : '' ?>><span><?= $k ?></span></label><?php endforeach ?></span><span class="holtag">Holiday</span></td>
         <td class="hm"><input class="rem" name="remark[<?= $r['id'] ?>]" maxlength="100" value="<?= esc($r['remark'] ?? '', 'attr') ?>" placeholder="Optional" aria-label="Remark for <?= esc($r['name'], 'attr') ?>"></td></tr>
     <?php endforeach ?>
     </tbody></table></div>
-    <div class="savebar"><span class="small muted"><?= implode(' · ', array_map(static fn ($k, $l) => "<b>{$k}</b> {$l}", array_keys($st), $st)) ?></span><button class="btn btn-brand" type="submit"><?= ic('check') ?>Save attendance</button></div>
+    <div class="savebar"><span class="small muted"><?= implode(' · ', array_map(static fn ($k, $l) => "<b>{$k}</b> {$l}", array_keys($rowSt), $rowSt)) ?><?= $type === 'class' ? ' · <b>H</b> Holiday (whole section)' : '' ?></span><button class="btn btn-brand" type="submit"><?= ic('check') ?>Save attendance</button></div>
   </form>
   <?php endif ?>
 </section>
 <section class="card purple">
   <div class="card-head"><span class="hic"><?= ic('check') ?></span><h2><?= date('d M Y', strtotime($date)) ?><small><?= $dim ? $cfg['dims'][$dim] . ' · ' : '' ?>marked or not</small></h2></div>
+  <?php if ($type === 'class'): ?>
+    <?php if ($schoolHoliday): ?>
+      <form method="post" action="<?= esc($base . '/attendance/holiday', 'attr') ?>" class="shol on" data-confirm="All sections’ H marks for this day are removed, so attendance can be taken." data-confirm-title="Remove the school holiday?" data-confirm-text="Remove holiday"><?= csrf_field() ?><input type="hidden" name="date" value="<?= $date ?>"><input type="hidden" name="remove" value="1">
+        <span><b>Whole school holiday</b><small>Every section is marked H.</small></span><button class="btn btn-ghost" type="submit">Remove</button></form>
+    <?php else: ?>
+      <form method="post" action="<?= esc($base . '/attendance/holiday', 'attr') ?>" class="shol" data-confirm="Every student in every section is marked H (Holiday) for <?= date('d M Y', strtotime($date)) ?>, replacing any attendance already taken that day." data-confirm-title="Whole school holiday?" data-confirm-text="Mark holiday"><?= csrf_field() ?><input type="hidden" name="date" value="<?= $date ?>">
+        <input name="reason" maxlength="100" placeholder="Reason, e.g. Diwali" aria-label="Holiday reason" class="dd"><button class="btn btn-ghost" type="submit">Whole school holiday</button></form>
+    <?php endif ?>
+  <?php endif ?>
   <div class="mboard">
   <?php foreach ($board as $b): $tot = (int) $b['total']; $m = (int) $b['marked']; ?>
     <a href="<?= esc($q(['g' => $b['g']]), 'attr') ?>" class="<?= (int) $b['g'] === $group ? 'on' : '' ?>"><span><?= esc($b['label']) ?><small><?= $m ? (int) $b['p'] . ' present · ' . (int) $b['a'] . ' absent' . ((int) $b['l'] ? ' · ' . (int) $b['l'] . ' leave' : '') . ((int) $b['h'] ? ' · holiday' : '') : $tot . ' students' ?></small></span>
@@ -105,15 +152,18 @@ tr.unsaved td:first-child{box-shadow:inset 3px 0 0 var(--c-amber)}
 <script>
 (function () {
   var f = document.getElementById('markF'); if (!f) return;
-  var labels = <?= json_encode($st) ?>, dirty = false;
+  var dirty = false, hol = document.getElementById('hol');
+  var set = function (id, v) { var e = document.getElementById(id); if (e) e.textContent = v; };
+  var bar = function (k, n, tot) { var e = document.getElementById('b' + k); if (e) e.style.width = (tot ? n * 100 / tot : 0) + '%'; set('p' + k, tot ? Math.round(n * 100 / tot) + '%' : ''); };
   var count = function () {
-    var c = {}; Object.keys(labels).forEach(function (k) { c[k] = 0; });
-    f.querySelectorAll('input[type=radio]:checked').forEach(function (i) { c[i.value]++; });
-    var tot = f.querySelectorAll('tbody tr').length;
-    document.getElementById('counts').innerHTML = '<span>' + tot + ' students</span>' + Object.keys(labels).map(function (k) { return '<span>' + c[k] + ' ' + labels[k].toLowerCase() + '</span>'; }).join('') +
-      (c.P + (c.A || 0) + (c.L || 0) ? '<span>' + Math.round(c.P * 100 / (c.P + (c.A || 0) + (c.L || 0))) + '% present</span>' : '');
+    var tot = f.querySelectorAll('tbody tr').length, c = { P: 0, A: 0, L: 0 };
+    var isHol = hol && hol.checked; f.classList.toggle('hol', !!isHol);
+    if (!isHol) f.querySelectorAll('input[type=radio]:checked').forEach(function (i) { c[i.value]++; });
+    set('sP', isHol ? '—' : c.P); set('sA', isHol ? '—' : c.A); set('sL', isHol ? '—' : c.L);
+    ['P', 'A', 'L'].forEach(function (k) { bar(k, c[k], isHol ? 0 : tot); });
+    if (isHol) set('pP', 'Holiday');
   };
-  f.addEventListener('change', function (e) { dirty = true; var tr = e.target.closest('tr'); if (tr) tr.classList.add('unsaved'); count(); });
+  f.addEventListener('change', function (e) { dirty = true; var tr = e.target.closest('tbody tr'); if (tr) tr.classList.add('unsaved'); count(); });
   document.querySelectorAll('[data-all]').forEach(function (b) { b.onclick = function () { f.querySelectorAll('input[type=radio][value="' + b.dataset.all + '"]').forEach(function (i) { i.checked = true; }); dirty = true; count(); }; });
   f.addEventListener('submit', function () { dirty = false; });
   window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
