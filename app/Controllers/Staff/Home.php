@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Controllers\Staff;
+
+use App\Controllers\BaseController;
+use App\Libraries\SchoolService;
+use App\Libraries\Timetable;
+
+/** Teacher page: today's periods, cover duties, the week's timetable and leave days (read only) */
+class Home extends BaseController
+{
+    public function index(string $slug)
+    {
+        helper(['sa', 'url']);
+        $db     = db_connect();
+        $me     = session('school_user');
+        $school = $db->table('schools')->where('id', $me['school_id'])->get()->getRowArray();
+        $ses    = (new SchoolService($db))->currentSession((int) $school['id']);
+        $tt     = new Timetable($db, (int) $school['id'], (int) ($ses['id'] ?? 0));
+        $v      = $tt->applied();
+        $uid    = (int) $me['id'];
+        $data   = ['school' => $school, 'me' => $me, 'v' => $v, 'base' => site_url('s/' . $school['slug'])];
+        $days   = $tt->settings()['days'];
+        $week   = [];
+        if ($v) {
+            foreach ($tt->grid((int) $v['id']) as $sec => $ds) {
+                foreach ($ds as $d => $ps) {
+                    foreach ($ps as $p => $c) {
+                        if ((int) $c['t'] === $uid) {
+                            $week[$d][$p] = ['sec' => $sec, 'sub' => $c['s']];
+                        }
+                    }
+                }
+            }
+        }
+        $from   = date('Y-m-d');
+        $to     = date('Y-m-d', strtotime('+7 days'));
+        $covers = $db->query('SELECT s.date, s.period_no, s.section_id, s.subject_id, s.note, u.name absent FROM tt_subs s LEFT JOIN users u ON u.id = s.absent_id
+            WHERE s.school_id = ? AND s.sub_id = ? AND s.date BETWEEN ? AND ? ORDER BY s.date, s.period_no', [$school['id'], $uid, $from, $to])->getResultArray();
+        $leaves = $db->query('SELECT date, periods, reason FROM tt_leaves WHERE school_id = ? AND user_id = ? AND date BETWEEN ? AND ? ORDER BY date', [$school['id'], $uid, $from, date('Y-m-d', strtotime('+30 days'))])->getResultArray();
+        // my periods today that someone else covers (I am on leave)
+        $mine = array_column($db->query('SELECT s.period_no, u.name FROM tt_subs s LEFT JOIN users u ON u.id = s.sub_id WHERE s.school_id = ? AND s.absent_id = ? AND s.date = ?', [$school['id'], $uid, $from])->getResultArray(), 'name', 'period_no');
+
+        return view('school/staff/home', $data + ['days' => $days, 'week' => $week, 'plans' => array_combine($days, array_map(static fn ($d) => $tt->dayPlan($d), $days)), 'today' => (int) date('N'),
+            'labels' => array_column($tt->sections(), 'label', 'id'), 'subjects' => $tt->subjects(), 'covers' => $covers, 'leaves' => $leaves, 'coveredMine' => $mine,
+            'ctOf' => array_keys(array_filter($tt->classTeachers(), static fn ($u) => (int) $u === $uid)), 'color' => preg_match('/^#[0-9A-Fa-f]{6}$/', (string) ($school['brand_color'] ?? '')) ? $school['brand_color'] : '#7A4F00']);
+    }
+}

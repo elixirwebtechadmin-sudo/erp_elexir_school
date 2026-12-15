@@ -197,6 +197,29 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->get('profile', 'Profile::index/$1');
     $routes->post('profile', 'Profile::save/$1');
     $routes->post('profile/password', 'Profile::password/$1');
+    $routes->get('tt/periods', 'TimetableSetup::periods/$1');                                       // timetable
+    $routes->post('tt/periods', 'TimetableSetup::savePeriods/$1');
+    $routes->get('tt/availability/(:segment)', 'TimetableSetup::availability/$1/$2');
+    $routes->post('tt/availability/(:segment)', 'TimetableSetup::saveAvailability/$1/$2');
+    $routes->get('tt/teachers', 'TimetableSetup::teachers/$1');
+    $routes->post('tt/teachers', 'TimetableSetup::saveTeacher/$1');
+    $routes->get('tt/setup', 'TimetableSetup::setup/$1');
+    $routes->post('tt/setup', 'TimetableSetup::saveSetup/$1');
+    $routes->get('tt/versions', 'TimetableVersions::index/$1');
+    $routes->post('tt/generate', 'TimetableVersions::generate/$1');
+    $routes->post('tt/versions/(:num)/apply', 'TimetableVersions::apply/$1/$2');
+    $routes->post('tt/versions/(:num)/copy', 'TimetableVersions::copy/$1/$2');
+    $routes->post('tt/versions/(:num)/rename', 'TimetableVersions::rename/$1/$2');
+    $routes->post('tt/versions/(:num)/delete', 'TimetableVersions::delete/$1/$2');
+    $routes->get('tt/editor', 'TimetableVersions::editor/$1');
+    $routes->get('tt/editor/(:num)', 'TimetableVersions::editor/$1/$2');
+    $routes->post('tt/editor/(:num)', 'TimetableVersions::saveEditor/$1/$2');
+    $routes->get('tt/view/(:segment)', 'TimetableVersions::view/$1/$2');
+    $routes->get('tt/substitutes', 'TimetableSubs::index/$1');
+    $routes->post('tt/leave', 'TimetableSubs::saveLeave/$1');
+    $routes->post('tt/leave/(:num)/delete', 'TimetableSubs::deleteLeave/$1/$2');
+    $routes->post('tt/substitute', 'TimetableSubs::assign/$1');
+    $routes->post('tt/substitute/auto', 'TimetableSubs::auto/$1');
     $routes->get('logins/(:segment)', 'Logins::index/$1/$2');                                       // login management
     $routes->get('logins/(:segment)/data', 'Logins::data/$1/$2');
     $routes->post('logins/(:segment)/reset', 'Logins::reset/$1/$2');
@@ -247,6 +270,9 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
 });
 
 // Parent / student panel: /s/{slug}/parent
+$routes->group('s/(:segment)/staff', ['namespace' => 'App\Controllers\Staff', 'filter' => 'schoolauth:staff'], static function ($routes) {
+    $routes->get('/', 'Home::index/$1');                                                              // teacher: my timetable & cover duties
+});
 $routes->group('s/(:segment)/parent', ['namespace' => 'App\Controllers\Family', 'filter' => 'schoolauth:family'], static function ($routes) {
     $routes->get('/', 'Home::index/$1');
     $routes->get('child/(:num)', 'Home::child/$1/$2');
@@ -257,6 +283,7 @@ $routes->group('s/(:segment)/parent', ['namespace' => 'App\Controllers\Family', 
     $routes->get('transport/live', 'Pages::transportLive/$1');
     $routes->get('profile', 'Pages::profile/$1');
     $routes->post('profile', 'Pages::password/$1');
+    $routes->get('timetable', 'Timetable::index/$1');                                                // class timetable
     $routes->get('library', 'Library::index/$1');                                                    // library & e-books
     $routes->get('ebook/(:num)', 'Library::read/$1/$2');
     $routes->get('ebook/(:num)/file', 'Library::file/$1/$2');

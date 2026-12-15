@@ -7,7 +7,7 @@ use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 
 /**
- * Protects /s/{slug}/admin (argument "admin") and /s/{slug}/parent (argument "family").
+ * Protects /s/{slug}/admin (argument "admin"), /s/{slug}/staff (argument "staff", teachers) and /s/{slug}/parent (argument "family").
  * The signed-in user must belong to the school in the address.
  */
 class SchoolAuth implements FilterInterface
@@ -19,7 +19,7 @@ class SchoolAuth implements FilterInterface
         $slug = preg_match('#^s/([^/]+)#', $path, $m) ? strtolower($m[1]) : '';
         $user = session('school_user');
         $want = $arguments[0] ?? 'admin';
-        $ok   = $want === 'admin' ? ['school_admin'] : ['parent', 'student'];
+        $ok   = match ($want) { 'admin' => ['school_admin'], 'staff' => ['teacher'], default => ['parent', 'student'] };
 
         if (! $user || $user['slug'] !== $slug || ! in_array($user['role_key'], $ok, true)) {
             return redirect()->to(site_url('s/' . $slug))->with('error', 'Please sign in to continue.');

@@ -17,6 +17,7 @@ class SchoolLogin extends BaseController
         'admin'   => ['label' => 'Admin', 'roles' => ['school_admin'], 'field' => 'Email', 'placeholder' => 'principal@school.edu.in', 'type' => 'email', 'mode' => 'email'],
         'parent'  => ['label' => 'Parent', 'roles' => ['parent'], 'field' => 'Mobile number', 'placeholder' => '98765 43210', 'type' => 'tel', 'mode' => 'tel'],
         'student' => ['label' => 'Student', 'roles' => ['student'], 'field' => 'Admission number', 'placeholder' => 'SPS/2026/0001', 'type' => 'text', 'mode' => 'text'],
+        'staff'   => ['label' => 'Teacher', 'roles' => ['teacher'], 'field' => 'Email', 'placeholder' => 'teacher@school.edu.in', 'type' => 'email', 'mode' => 'email'],
     ];
 
     protected function findSchool(string $slug): ?array
@@ -56,7 +57,9 @@ class SchoolLogin extends BaseController
         }
         $u = session('school_user');
         if ($u && (int) $u['school_id'] === (int) $school['id']) {
-            return redirect()->to(site_url('s/' . $school['slug'] . (in_array($u['role_key'], ['parent', 'student'], true) ? '/parent' : '/admin')));
+            $home = match (true) { in_array($u['role_key'], ['parent', 'student'], true) => '/parent', $u['role_key'] === 'teacher' => '/staff', default => '/admin' };
+
+            return redirect()->to(site_url('s/' . $school['slug'] . $home));
         }
 
         return view('school/login_school', ['school' => $school, 'error' => session('error'), 'role' => old('role') ?: 'admin', 'username' => old('username')]);
@@ -97,7 +100,7 @@ class SchoolLogin extends BaseController
             ->where('u.school_id', $school['id'])->where('u.username', $username)->whereIn('r.role_key', $cfg['roles'])->get()->getRowArray();
 
         if (! $user || ! password_verify($pw, $user['password_hash'])) {
-            if ($user && $role === 'admin') {
+            if ($user && ($role === 'admin' || $role === 'staff')) {
                 ActivityLog::write('Failed sign-in', 'Wrong password', ['school_id' => (int) $school['id'], 'user_id' => (int) $user['id'], 'name' => $user['name'], 'role' => $user['role_name']]);
             }
 
@@ -119,11 +122,11 @@ class SchoolLogin extends BaseController
         $db->table('users')->where('id', $user['id'])->update(['last_login_at' => date('Y-m-d H:i:s')]);
         session()->regenerate(true);
         session()->set('school_user', $sess);
-        if ($role === 'admin') {
+        if ($role === 'admin' || $role === 'staff') {
             ActivityLog::write('Signed in', $school['name'] . ' admin panel', ['school_id' => (int) $school['id'], 'user_id' => (int) $user['id'], 'name' => $user['name'], 'role' => $user['role_name']]);
         }
 
-        return redirect()->to(site_url('s/' . $school['slug'] . ($role === 'admin' ? '/admin' : '/parent')))->with('success', 'Welcome, ' . $user['name'] . '.');
+        return redirect()->to(site_url('s/' . $school['slug'] . ($role === 'admin' ? '/admin' : ($role === 'staff' ? '/staff' : '/parent'))))->with('success', 'Welcome, ' . $user['name'] . '.');
     }
 
     public function logout(string $slug)

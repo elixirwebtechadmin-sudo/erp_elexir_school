@@ -5,7 +5,7 @@ use App\Controllers\SchoolLogin;
 $color = preg_match('/^#[0-9A-Fa-f]{6}$/', (string) ($school['brand_color'] ?? '')) ? $school['brand_color'] : '#7A4F00';
 $role  = isset(SchoolLogin::ROLES[$role ?? '']) ? $role : 'admin';
 ?>
-<div class="role-tabs" role="tablist" aria-label="Sign in as" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+<div class="role-tabs" role="tablist" aria-label="Sign in as" style="grid-template-columns:repeat(<?= count(SchoolLogin::ROLES) ?>,minmax(0,1fr))">
   <?php foreach (SchoolLogin::ROLES as $key => $r): ?>
     <button type="button" role="tab" aria-selected="<?= $key === $role ? 'true' : 'false' ?>" class="<?= $key === $role ? 'on' : '' ?>" data-role="<?= $key ?>"
       data-field="<?= esc($r['field'], 'attr') ?>" data-ph="<?= esc($key === 'student' ? $school['code'] . '/' . date('Y') . '/0001' : $r['placeholder'], 'attr') ?>" data-type="<?= $r['type'] ?>" data-mode="<?= $r['mode'] ?>"><?= $r['label'] ?></button>
@@ -26,7 +26,7 @@ $role  = isset(SchoolLogin::ROLES[$role ?? '']) ? $role : 'admin';
 <script>
 (function () {
   var forms = document.querySelectorAll('.login-form'), form = forms[forms.length - 1], tabs = form.previousElementSibling;
-  var hints = { admin: 'The email your school gave you.', parent: 'The mobile number you gave at admission. One login shows all your children.', student: 'Your admission number, as on your ID card.' };
+  var hints = { admin: 'The email your school gave you.', parent: 'The mobile number you gave at admission. One login shows all your children.', student: 'Your admission number, as on your ID card.', staff: 'Your email as a teacher. You see your timetable and cover duties.' };
   function set(b) {
     tabs.querySelectorAll('[data-role]').forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
     form.role.value = b.dataset.role;

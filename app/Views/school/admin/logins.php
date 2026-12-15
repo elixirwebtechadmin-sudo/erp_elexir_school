@@ -5,7 +5,7 @@ $t     = $totals;
 $what  = ['students' => ['students', 'Student', 'admission number'], 'parents' => ['parents', 'Parent', 'mobile number'], 'staff' => ['staff', 'Staff', 'email']][$kind];
 $intro = ['students' => 'Each student signs in on the Student tab with their <b>admission number</b> as the user ID.',
     'parents' => 'Each parent signs in on the Parent tab with their <b>mobile number</b>; one login shows all their children.',
-    'staff' => 'Staff use their <b>email</b> as the user ID on the Admin tab. Right now only <b>School Admin</b> logins can open the admin panel; teacher logins are kept ready (user ID and password) for when staff get their own panel.'][$kind];
+    'staff' => 'Staff use their <b>email</b> as the user ID. School Admins sign in on the <b>Admin</b> tab; teachers on the <b>Teacher</b> tab, where they see their own timetable and cover duties (nothing else).'][$kind];
 ?>
 <style>
 [hidden]{display:none!important}
@@ -94,7 +94,7 @@ $intro = ['students' => 'Each student signs in on the Student tab with their <b>
 <script>
 (function () {
   var U = EwtUI, esc = U.escape, $ = function (s) { return document.querySelector(s); }, kind = <?= json_encode($kind) ?>, base = <?= json_encode($base . '/logins/' . $kind) ?>;
-  var school = <?= json_encode($school['name']) ?>, loginUrl = <?= json_encode($loginUrl) ?>, tab = <?= json_encode(['students' => 'Student', 'parents' => 'Parent', 'staff' => 'Admin'][$kind]) ?>;
+  var school = <?= json_encode($school['name']) ?>, loginUrl = <?= json_encode($loginUrl) ?>, tab = <?= json_encode(['students' => 'Student', 'parents' => 'Parent', 'staff' => 'Teacher (or Admin)'][$kind]) ?>;
   var ago = function (d) { if (!d) return '<span class="muted">Never</span>'; var x = new Date(String(d).replace(' ', 'T')), s = (Date.now() - x) / 1000;
     var t = s < 3600 ? Math.max(1, Math.round(s / 60)) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : s < 86400 * 30 ? Math.round(s / 86400) + ' days ago' : x.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
     return '<span title="' + esc(x.toLocaleString('en-IN')) + '">' + t + '</span>'; };
