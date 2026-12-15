@@ -9,6 +9,9 @@ $routes->get('school-search', 'SchoolLogin::search');
 $routes->get('s/(:segment)', 'SchoolLogin::school/$1');
 $routes->post('s/(:segment)/login', 'SchoolLogin::attempt/$1');
 $routes->get('s/(:segment)/logout', 'SchoolLogin::logout/$1');
+$routes->get('s/(:segment)/apply', 'Apply::form/$1');                       // public admission form for parents
+$routes->post('s/(:segment)/apply', 'Apply::submit/$1');
+$routes->get('s/(:segment)/apply/(:alphanum)', 'Apply::view/$1/$2');        // the parent's private view / print link
 
 // School admin panel: /s/{slug}/admin
 $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', 'filter' => 'schoolauth:admin'], static function ($routes) {
@@ -29,6 +32,18 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->post('subjects/assign', 'Subjects::assign/$1');
     $routes->post('subjects/copy', 'Subjects::copy/$1');
     $routes->post('subjects/(:num)/delete', 'Subjects::delete/$1/$2');
+    $routes->get('applications', 'Applications::index/$1');                                      // admission applications (parents' link + staff entry)
+    $routes->get('applications/list', 'Applications::list/$1');
+    $routes->get('applications/new', 'Applications::new/$1');
+    $routes->post('applications/new', 'Applications::create/$1');
+    $routes->post('applications/online', 'Applications::online/$1');
+    $routes->get('applications/(:num)', 'Applications::show/$1/$2');
+    $routes->get('applications/(:num)/edit', 'Applications::edit/$1/$2');
+    $routes->post('applications/(:num)/edit', 'Applications::update/$1/$2');
+    $routes->post('applications/(:num)/reject', 'Applications::reject/$1/$2');
+    $routes->post('applications/(:num)/reopen', 'Applications::reopen/$1/$2');
+    $routes->post('applications/(:num)/admit', 'Applications::admit/$1/$2');
+    $routes->get('applications/(:num)/print', 'Applications::print/$1/$2');
     $routes->get('admission', 'Admission::new/$1');
     $routes->post('admission', 'Admission::create/$1');
     $routes->get('admission/sibling', 'Admission::sibling/$1');

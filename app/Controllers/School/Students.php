@@ -198,7 +198,7 @@ class Students extends BaseSchool
             }
         }
         $this->db->transStart();
-        $this->db->table('students')->where('id', $id)->update($row);
+        $this->db->table('students')->where('id', $id)->update(StudentFields::only($row, 'students'));
         if ($st['user_id']) {
             $this->db->table('users')->where('id', $st['user_id'])->update(['username' => strtoupper($adm), 'name' => $d['name']]);
         }

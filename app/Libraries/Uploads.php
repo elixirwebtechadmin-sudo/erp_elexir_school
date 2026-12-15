@@ -29,7 +29,8 @@ class Uploads
         if ($db->table('schools')->where('logo_url', $path)->countAllResults() > 0
             || $db->table('company_settings')->where(['setting_key' => 'logo_url', 'value' => $path])->countAllResults() > 0
             || ($db->tableExists('staff_profiles') && $db->table('staff_profiles')->groupStart()->where('photo_url', $path)->orWhere('signature_url', $path)->groupEnd()->countAllResults() > 0)
-            || $db->table('students')->where('photo_url', $path)->countAllResults() > 0) {
+            || $db->table('students')->where('photo_url', $path)->countAllResults() > 0
+            || ($db->tableExists('admission_applications') && $db->table('admission_applications')->where('photo_url', $path)->countAllResults() > 0)) {
             return false;   // still in use
         }
         $file = FCPATH . $path;

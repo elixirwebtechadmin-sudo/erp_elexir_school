@@ -9,6 +9,7 @@ use App\Libraries\StudentFields as F;
 
 $opts  = F::options((int) $school['id']);
 $lists = Masters::lists((int) $school['id']);
+$areas = array_column(db_connect()->query('SELECT DISTINCT area FROM students WHERE school_id = ? AND area IS NOT NULL AND area <> "" ORDER BY area LIMIT 300', [$school['id']])->getResultArray(), 'area');
 
 $st     = $st ?? [];
 $errors = session('errors') ?? [];
@@ -18,6 +19,8 @@ $sel    = static fn (string $k, string $opt, $def = '') => (string) (old($k) ?? 
 $req    = '<span style="color:var(--c-red)">*</span>';
 $opt    = '<small class="muted">(optional)</small>';
 $edit   = $mode === 'edit';
+$app    = in_array($mode, ['application', 'public'], true);   // admission application (staff or parent)
+$public = $mode === 'public';
 $curSec = (string) (old('section_id') ?? ($enr['section_id'] ?? ''));
 ?>
 <style>
@@ -45,7 +48,7 @@ $curSec = (string) (old('section_id') ?? ($enr['section_id'] ?? ''));
 <datalist id="dlTongue"><?php foreach (F::TONGUES as $c): ?><option value="<?= $c ?>"><?php endforeach ?></datalist>
 
 <!-- NEW OR OLD STUDENT -->
-<?php $atype = old('admission_type') ?? ($st['admission_type'] ?? 'New'); ?>
+<?php $atype = old('admission_type') ?? ($st['admission_type'] ?? 'New'); if (! $app): ?>
 <section class="card reg-card" style="padding:16px 20px">
   <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
     <b style="font-size:14px">Student type</b>
@@ -56,6 +59,7 @@ $curSec = (string) (old('section_id') ?? ($enr['section_id'] ?? ''));
     <span class="small muted" id="atypeHint" style="flex:1;min-width:220px"><?= $atype === 'Old' ? 'Enter their existing admission number and original admission date.' : 'A new admission number is generated automatically.' ?></span>
   </div>
 </section>
+<?php endif ?>
 
 <!-- PERSONAL -->
 <section class="card blue reg-card">
@@ -67,7 +71,7 @@ $curSec = (string) (old('section_id') ?? ($enr['section_id'] ?? ''));
       <span class="small muted">JPG, PNG or WebP up to 2 MB. You can crop it before saving.</span>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <label class="btn btn-ghost btn-sm" style="cursor:pointer"><?= ic('plus', 'width:14px;height:14px') ?>Choose photo<input type="file" id="phPick" accept="image/png,image/jpeg,image/webp" hidden></label>
-        <?php if ($edit && ! empty($st['photo_url'])): ?><button type="button" class="btn btn-ghost btn-sm" id="phRemove" style="color:var(--c-red)">Remove</button><?php endif ?>
+        <?php if (($edit || $app) && ! empty($st['photo_url'])): ?><button type="button" class="btn btn-ghost btn-sm" id="phRemove" style="color:var(--c-red)">Remove</button><?php endif ?>
       </div>
       <input type="file" name="photo" id="phFile" hidden><input type="hidden" name="remove_photo" id="phRemoveVal" value=""><?= $err('photo') ?>
     </div>
@@ -75,7 +79,7 @@ $curSec = (string) (old('section_id') ?? ($enr['section_id'] ?? ''));
   <div class="form-grid">
     <div class="field"><label for="sName">Name <?= $req ?></label><input id="sName" name="name" required maxlength="120" value="<?= $v('name') ?>" autocomplete="off"><?= $err('name') ?></div>
     <div class="field"><label for="sGender">Gender <?= $req ?></label><select id="sGender" name="gender" required><option value="">Select</option><?php foreach ($opts['gender'] as $g): ?><option <?= $sel('gender', $g) ?>><?= esc($g) ?></option><?php endforeach ?></select><?= $err('gender') ?></div>
-    <div class="field"><label for="sAadhaar">Aadhaar number <?= $edit && ! empty($st['aadhaar_last4']) ? '<small class="muted">(saved: xxxx ' . esc($st['aadhaar_last4']) . ' · type to replace)</small>' : $opt ?></label><input id="sAadhaar" name="aadhaar_no" inputmode="numeric" maxlength="14" placeholder="1234 5678 9012" autocomplete="off" data-aadhaar><?= $err('aadhaar_no') ?></div>
+    <div class="field"><label for="sAadhaar">Aadhaar number <?= ! empty($st['aadhaar_last4']) ? '<small class="muted">(saved: xxxx ' . esc($st['aadhaar_last4']) . ' · type to replace)</small>' : $opt ?></label><input id="sAadhaar" name="aadhaar_no" inputmode="numeric" maxlength="14" placeholder="1234 5678 9012" autocomplete="off" data-aadhaar><?= $err('aadhaar_no') ?></div>
     <div class="field"><label for="sDob">Date of birth <?= $req ?></label><input id="sDob" name="dob" type="date" required max="<?= date('Y-m-d', strtotime('-1 day')) ?>" value="<?= $v('dob') ?>"><?= $err('dob') ?></div>
     <div class="field"><label for="sNat">Nationality <?= $req ?></label><select id="sNat" name="nationality" required><?php foreach (F::NATIONALITY as $n): ?><option <?= $sel('nationality', $n, 'Indian') ?>><?= $n ?></option><?php endforeach ?></select><?= $err('nationality') ?></div>
     <div class="field"><label for="sRel">Religion <?= $req ?></label><select id="sRel" name="religion" required><option value="">Select religion</option><?php foreach ($opts['religion'] as $r): ?><option <?= $sel('religion', $r) ?>><?= esc($r) ?></option><?php endforeach ?></select><?= $err('religion') ?></div>
@@ -86,11 +90,28 @@ $curSec = (string) (old('section_id') ?? ($enr['section_id'] ?? ''));
       <div class="combo"><input id="sSub" name="sub_caste" maxlength="40" value="<?= $v('sub_caste') ?>" placeholder="Search or add a sub-caste" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sSubList" aria-autocomplete="list" data-combo="sub"><ul class="combo-list" id="sSubList" role="listbox" hidden></ul></div><?= $err('sub_caste') ?></div>
     <div class="field"><label for="sBlood">Blood group <?= $opt ?></label><select id="sBlood" name="blood_group"><option value="">Not known</option><?php foreach (F::BLOOD as $b): ?><option <?= $sel('blood_group', $b) ?>><?= $b ?></option><?php endforeach ?></select></div>
     <div class="field"><label for="sTongue">Mother tongue <?= $opt ?></label><input id="sTongue" name="mother_tongue" list="dlTongue" maxlength="40" value="<?= $v('mother_tongue') ?>"></div>
+    <div class="field"><label for="sLang">Other languages known <?= $opt ?></label><input id="sLang" name="other_languages" maxlength="120" value="<?= $v('other_languages') ?>" placeholder="e.g. English, Bengali"></div>
+    <div class="field"><label for="sApl">APL / BPL <?= $opt ?></label><select id="sApl" name="apl_bpl"><option value="">Select</option><?php foreach (['None', 'APL', 'BPL'] as $o): ?><option <?= $sel('apl_bpl', $o) ?>><?= $o ?></option><?php endforeach ?></select></div>
+    <div class="field"><label for="sTrans">School transport needed?</label><select id="sTrans" name="transport"><option value="0" <?= (string) (old('transport') ?? ($st['transport'] ?? '0')) === '1' ? '' : 'selected' ?>>No</option><option value="1" <?= (string) (old('transport') ?? ($st['transport'] ?? '0')) === '1' ? 'selected' : '' ?>>Yes</option></select></div>
+    <div class="field"><label for="sArea">Area / locality <?= $opt ?></label><input id="sArea" name="area" maxlength="80" list="dlArea" value="<?= $v('area') ?>" placeholder="Where the student lives"></div>
     <div class="field full"><label for="sAddr">Residential address <?= $opt ?></label><input id="sAddr" name="address" maxlength="255" value="<?= $v('address') ?>"><?= $err('address') ?></div>
   </div>
+  <datalist id="dlArea"><?php foreach ($areas ?? [] as $a): ?><option value="<?= esc($a, 'attr') ?>"><?php endforeach ?></datalist>
 </section>
 
 <!-- ACADEMIC -->
+<?php if ($app): $selSes = (string) (old('session_id') ?? ($st['session_id'] ?? ($appSessions[0]['id'] ?? ''))); $selCls = (string) (old('seeking_class_id') ?? ($st['seeking_class_id'] ?? '')); ?>
+<section class="card green reg-card">
+  <div class="card-head"><span class="hic"><?= ic('cap') ?></span><h2>Admission details<small>The school confirms the class and section when admission is granted</small></h2></div>
+  <div class="form-grid">
+    <div class="field"><label for="aSes">Academic year <?= $req ?></label><select id="aSes" name="session_id" required><?php foreach ($appSessions as $a): ?><option value="<?= $a['id'] ?>" <?= $selSes === (string) $a['id'] ? 'selected' : '' ?>><?= esc($a['label']) ?></option><?php endforeach ?></select><?= $err('session_id') ?></div>
+    <div class="field"><label for="aCls">Admission seeking for <?= $req ?></label><select id="aCls" name="seeking_class_id" required><option value="">Select class</option><?php foreach ($classesAll as $c): ?><option value="<?= $c['id'] ?>" <?= $selCls === (string) $c['id'] ? 'selected' : '' ?>>Class <?= esc($c['name']) ?></option><?php endforeach ?></select><?= $err('seeking_class_id') ?></div>
+    <div class="field"><label for="aPrevS">Previous school <?= $opt ?></label><input id="aPrevS" name="previous_school" maxlength="150" value="<?= $v('previous_school') ?>"></div>
+    <div class="field"><label for="aPrevC">Previous class <?= $opt ?></label><input id="aPrevC" name="previous_class" maxlength="40" list="dlPrevC" value="<?= $v('previous_class') ?>"><datalist id="dlPrevC"><?php foreach ($classesAll as $c): ?><option value="<?= esc($c['name'], 'attr') ?>"><?php endforeach ?></datalist></div>
+    <div class="field"><label for="sSts">STS number <?= $opt ?></label><input id="sSts" name="sts_no" maxlength="30" value="<?= $v('sts_no') ?>"></div>
+  </div>
+</section>
+<?php else: ?>
 <section class="card green reg-card">
   <div class="card-head"><span class="hic"><?= ic('cap') ?></span><h2>Academic info<small><?= $edit ? 'Class changes apply to ' . esc($session['label'] ?? 'the current session') : 'Joins ' . esc($session['label'] ?? '') ?></small></h2></div>
   <div class="form-grid">
@@ -117,12 +138,15 @@ $curSec = (string) (old('section_id') ?? ($enr['section_id'] ?? ''));
     <div class="field"><label for="sRegOn">Registration date <?= $opt ?></label><input id="sRegOn" name="registered_on" type="date" max="<?= date('Y-m-d') ?>" value="<?= $v('registered_on') ?>"><?= $err('registered_on') ?></div>
     <div class="field"><label for="sRegNo">Register number <?= $opt ?></label><input id="sRegNo" name="register_no" maxlength="30" value="<?= $v('register_no') ?>"></div>
     <div class="field"><label for="sSts">STS number <?= $opt ?></label><input id="sSts" name="sts_no" maxlength="30" value="<?= $v('sts_no') ?>"></div>
+    <div class="field"><label for="aPrevS">Previous school <?= $opt ?></label><input id="aPrevS" name="previous_school" maxlength="150" value="<?= $v('previous_school') ?>"></div>
+    <div class="field"><label for="aPrevC">Previous class <?= $opt ?></label><input id="aPrevC" name="previous_class" maxlength="40" value="<?= $v('previous_class') ?>"></div>
   </div>
 </section>
+<?php endif ?>
 
 <!-- PARENTS -->
 <section class="card purple reg-card">
-  <div class="card-head"><span class="hic"><?= ic('team') ?></span><h2>Parent details<small><?= $mode === 'new' ? 'Choose whose mobile becomes the parent login' : 'Printed on certificates and the student profile' ?></small></h2></div>
+  <div class="card-head"><span class="hic"><?= ic('team') ?></span><h2>Parent details<small><?= $mode === 'new' ? 'Choose whose mobile becomes the parent login' : ($app ? 'At least one parent’s name and mobile are required' : 'Printed on certificates and the student profile') ?></small></h2></div>
   <?php if ($mode === 'new'): $lw = old('login_parent') ?? 'father'; ?>
     <div class="field" style="margin-bottom:14px"><label>Parent login <?= $req ?> <small class="muted">(mobile number = user ID, for every child of this family)</small></label>
       <div class="login-pick">
@@ -142,6 +166,7 @@ $curSec = (string) (old('section_id') ?? ($enr['section_id'] ?? ''));
         <div class="field"><label for="fEmail">Email</label><input id="fEmail" name="father_email" type="email" maxlength="150" value="<?= $v('father_email') ?>"><?= $err('father_email') ?></div>
         <div class="field"><label for="fOcc">Occupation</label><input id="fOcc" name="father_occupation" maxlength="80" value="<?= $v('father_occupation') ?>"></div>
       </div>
+      <div class="field"><label for="fEmp">Employer <?= $opt ?></label><input id="fEmp" name="father_employer" maxlength="120" value="<?= $v('father_employer') ?>"></div>
     </div>
     <div class="parent-box">
       <h3><?= ic('user', 'width:16px;height:16px') ?>Mother</h3>
@@ -150,6 +175,11 @@ $curSec = (string) (old('section_id') ?? ($enr['section_id'] ?? ''));
         <div class="field"><label for="mPhone">Mobile</label><input id="mPhone" name="mother_phone" type="tel" inputmode="numeric" maxlength="14" value="<?= $v('mother_phone') ?>"><?= $err('mother_phone') ?></div>
         <div class="field"><label for="mAad">Aadhaar <?= ! empty($st['mother_aadhaar_last4']) ? '<small class="muted">(xxxx ' . esc($st['mother_aadhaar_last4']) . ')</small>' : '' ?></label><input id="mAad" name="mother_aadhaar" inputmode="numeric" maxlength="14" autocomplete="off" data-aadhaar><?= $err('mother_aadhaar') ?></div>
       </div>
+      <div class="form-grid" style="grid-template-columns:1fr 1fr">
+        <div class="field"><label for="mEmail">Email</label><input id="mEmail" name="mother_email" type="email" maxlength="150" value="<?= $v('mother_email') ?>"><?= $err('mother_email') ?></div>
+        <div class="field"><label for="mOcc">Occupation</label><input id="mOcc" name="mother_occupation" maxlength="80" value="<?= $v('mother_occupation') ?>"></div>
+      </div>
+      <div class="field"><label for="mEmp">Employer <?= $opt ?></label><input id="mEmp" name="mother_employer" maxlength="120" value="<?= $v('mother_employer') ?>"></div>
     </div>
   </div>
   <?php if ($mode === 'sibling'): ?>
@@ -160,7 +190,7 @@ $curSec = (string) (old('section_id') ?? ($enr['section_id'] ?? ''));
 <script>
 window.EWT_CASTES = <?= json_encode($lists['castes'], JSON_UNESCAPED_UNICODE) ?>;
 window.EWT_SUBS = <?= json_encode($lists['subs'], JSON_UNESCAPED_UNICODE) ?>;
-window.EWT_QUICK = <?= json_encode(site_url('s/' . $school['slug'] . '/admin/masters/quick')) ?>;
+window.EWT_QUICK = <?= $public ? 'null' : json_encode(site_url('s/' . $school['slug'] . '/admin/masters/quick')) ?>;
 document.addEventListener('DOMContentLoaded', function () {
   /* caste / sub-caste: search the school's lists, or add a new entry on the spot */
   var C = window.EWT_CASTES, S = window.EWT_SUBS, esc = EwtUI.escape;
@@ -183,7 +213,8 @@ document.addEventListener('DOMContentLoaded', function () {
       out = out.slice(0, 80);
     }
     var typed = q && (kind === 'caste' ? C : S).every(function (x) { return x.name.toLowerCase() !== q; });
-    if (typed) {
+    if (typed && !window.EWT_QUICK) { out.push({ none: 1, label: 'Not in the list — “' + (kind === 'caste' ? casteIn : subIn).value.trim() + '” will be sent as typed.' }); }
+    else if (typed) {
       var raw = (kind === 'caste' ? casteIn : subIn).value.trim();
       if (kind === 'caste') out.push({ add: 'caste', v: raw, label: '+ Add “' + raw + '” as a new caste' });
       else {

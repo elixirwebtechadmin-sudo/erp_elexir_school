@@ -107,6 +107,16 @@ class StudentFields
             'father_email'  => ['label' => 'Father’s email', 'rules' => 'permit_empty|valid_email|max_length[150]'],
             'father_occupation' => ['label' => 'Father’s occupation', 'rules' => 'permit_empty|max_length[80]'],
             'mother_name'   => ['label' => 'Mother’s name', 'rules' => 'permit_empty|max_length[120]'],
+            'mother_email'  => ['label' => 'Mother’s email', 'rules' => 'permit_empty|valid_email|max_length[150]'],
+            'mother_occupation' => ['label' => 'Mother’s occupation', 'rules' => 'permit_empty|max_length[80]'],
+            'father_employer'   => ['label' => 'Father’s employer', 'rules' => 'permit_empty|max_length[120]'],
+            'mother_employer'   => ['label' => 'Mother’s employer', 'rules' => 'permit_empty|max_length[120]'],
+            'other_languages'   => ['label' => 'Other languages', 'rules' => 'permit_empty|max_length[120]'],
+            'transport'     => ['label' => 'Transport', 'rules' => 'permit_empty|in_list[0,1]'],
+            'area'          => ['label' => 'Area', 'rules' => 'permit_empty|max_length[80]'],
+            'apl_bpl'       => ['label' => 'APL/BPL', 'rules' => 'permit_empty|in_list[None,APL,BPL]'],
+            'previous_school' => ['label' => 'Previous school', 'rules' => 'permit_empty|max_length[150]'],
+            'previous_class'  => ['label' => 'Previous class', 'rules' => 'permit_empty|max_length[40]'],
             'photo'         => ['label' => 'Photo', 'rules' => 'permit_empty|is_image[photo]|max_size[photo,2048]|ext_in[photo,png,jpg,jpeg,webp]'],
         ];
     }
@@ -126,7 +136,10 @@ class StudentFields
             'blood_group' => $t('blood_group'), 'mother_tongue' => $t('mother_tongue'), 'register_no' => $t('register_no'), 'sts_no' => $t('sts_no'),
             'address' => $t('address'), 'registered_on' => $t('registered_on'),
             'father_name' => $t('father_name'), 'father_email' => $t('father_email'), 'father_occupation' => $t('father_occupation'),
-            'mother_name' => $t('mother_name'),
+            'mother_name' => $t('mother_name'), 'mother_email' => $t('mother_email'), 'mother_occupation' => $t('mother_occupation'),
+            'father_employer' => $t('father_employer'), 'mother_employer' => $t('mother_employer'), 'other_languages' => $t('other_languages'),
+            'transport' => (int) (($p['transport'] ?? '0') === '1'), 'area' => $t('area'), 'apl_bpl' => $t('apl_bpl'),
+            'previous_school' => $t('previous_school'), 'previous_class' => $t('previous_class'),
         ];
         if ($out['dob'] && $out['dob'] >= date('Y-m-d')) {
             $errors['dob'] = 'Date of birth must be in the past.';
@@ -159,6 +172,7 @@ class StudentFields
                     $errors[$who . '_aadhaar'] = 'This Aadhaar number is not valid. Check the 12 digits.';
                 } else {
                     $out[$who . '_aadhaar_last4'] = substr($d, -4);
+                    $out[$who . '_aadhaar_hash']  = SchoolService::aadhaarHash($d);   // kept on applications (for the parent login); students keep only the last 4
                 }
             }
         }
@@ -167,6 +181,15 @@ class StudentFields
         }
 
         return $out;
+    }
+
+    /** Keep only the keys that are columns of the table */
+    public static function only(array $row, string $table): array
+    {
+        static $cols = [];
+        $cols[$table] ??= array_flip(db_connect()->getFieldNames($table));
+
+        return array_intersect_key($row, $cols[$table]);
     }
 
     /** Save a cropped photo to uploads/students; returns the path or null */

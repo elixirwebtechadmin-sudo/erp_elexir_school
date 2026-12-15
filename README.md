@@ -61,6 +61,12 @@ A multi-school ERP on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**. It h
   - **Certificates** with serial numbers, reprint and cancel, printed on the school letterhead (A4): **Transfer Certificate** (marks the student as left and switches the login off; cancelling brings them back), **Bonafide**, **Travel NOC**, **Fee Defaulter Notice** (overdue fee heads worked out automatically)
 - **Student Mgmt → Bulk Update:** a whole class or section in a spreadsheet-like grid: type, **paste a block from Excel / Google Sheets**, "Fill" a whole column, Enter / arrows to move, download for Excel; changed cells are highlighted, problems are shown in red and nothing is saved until all are fixed
 - **Sidebar:** only modules that work are shown; the rest appear as they are built
+- **Admission Mgmt → Applications:** admission applications kept apart from students until the school decides
+  - **two entry links:** the **parents’ link** `/s/{school}/apply` (public, school-branded, no login; can be closed; copy / WhatsApp share) and the **staff entry link** in the admin panel
+  - full form: student, Aadhaar, religion / category / caste (from the school’s masters), languages, transport and area, APL/BPL, previous school and class, class sought and academic year, father and mother (occupation, employer, email, Aadhaar), photo with crop
+  - parents get an application number and a private link to see the status and print their form
+  - list with Pending / Admitted / Rejected tabs, year and class filters, search and CSV; **edit**, **print the application form** (A4 letterhead with an office-use block), reject / reopen
+  - **Grant admission:** choose the academic year (next year too), the class and section granted and whose mobile becomes the parent login. The application becomes a student with logins. If the parent already has a child in the school, the new child is linked as a sibling
 - **Admission Mgmt → Admission Form:** the first child of a family creates the **parent login**, with the mobile number as the user ID. Every student gets a login too, with the admission number as the user ID. An admission slip shows both temporary passwords once.
 - **Admission Mgmt → Add Sibling:** find the parent by **Aadhaar number** and admit another child. The parent keeps one login and sees all their children.
 - **Student Mgmt → All Students:** search, filter by session and class, export to CSV, see the student's page and parents, and set new passwords.

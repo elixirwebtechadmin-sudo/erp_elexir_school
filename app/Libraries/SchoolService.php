@@ -301,6 +301,13 @@ class SchoolService
     public function admit(array $school, array $student, array $parent, ?int $byUserId): array
     {
         $session = $this->currentSession((int) $school['id']);
+        if (! empty($student['session_id']) && (int) $student['session_id'] !== (int) ($session['id'] ?? 0)) {   // e.g. next year's admissions
+            $session = $this->db->query('SELECT a.* FROM school_sessions ss JOIN academic_sessions a ON a.id = ss.session_id WHERE ss.school_id = ? AND ss.session_id = ? AND ss.is_active = 1',
+                [$school['id'], (int) $student['session_id']])->getRowArray();
+            if (! $session) {
+                throw new RuntimeException('That session is not switched on for this school.');
+            }
+        }
         if (! $session) {
             throw new RuntimeException('Switch on a session in Configuration before admitting students.');
         }
@@ -331,10 +338,11 @@ class SchoolService
         } else {
             $phone = self::mobile($parent['phone'] ?? '');
             $aad   = self::aadhaar($parent['aadhaar'] ?? '');
-            if (! $phone || ! $aad) {
+            $hash  = $aad ? self::aadhaarHash($aad) : ($parent['aadhaar_hash'] ?? null);   // an application brings only the secure code
+            $last4 = $aad ? substr($aad, -4) : ($parent['aadhaar_last4'] ?? null);
+            if (! $phone || ! $hash) {
                 throw new RuntimeException('Enter a valid 10-digit mobile number and Aadhaar number for the parent.');
             }
-            $hash = self::aadhaarHash($aad);
             $dup  = $db->table('guardians')->groupStart()->where('phone', $phone)->orWhere('aadhaar_hash', $hash)->groupEnd()->where('school_id', $school['id'])->get()->getRowArray();
             if ($dup) {
                 throw new RuntimeException('A parent with this ' . ($dup['phone'] === $phone ? 'mobile number' : 'Aadhaar number') . ' is already registered (' . $dup['name'] . '). Use Add sibling instead.');
@@ -348,7 +356,7 @@ class SchoolService
             $userId = $db->insertID();
             $db->table('guardians')->insert([
                 'school_id' => $school['id'], 'user_id' => $userId, 'name' => trim($parent['name']), 'phone' => $phone,
-                'aadhaar_hash' => $hash, 'aadhaar_last4' => substr($aad, -4), 'email' => ($parent['email'] ?? '') ?: null,
+                'aadhaar_hash' => $hash, 'aadhaar_last4' => $last4, 'email' => ($parent['email'] ?? '') ?: null,
                 'occupation' => ($parent['occupation'] ?? '') ?: null, 'address' => ($parent['address'] ?? '') ?: null, 'created_by' => $byUserId,
             ]);
             $guardian          = $db->table('guardians')->where('id', $db->insertID())->get()->getRowArray();
@@ -388,7 +396,7 @@ class SchoolService
         $db->table('students')->insert([
             'uid' => $uid, 'school_id' => $school['id'], 'user_id' => $stuUser, 'admission_no' => $admNo, 'name' => trim($student['name']),
             'gender' => $student['gender'], 'dob' => $student['dob'], 'admitted_on' => $student['admitted_on'] ?: date('Y-m-d'), 'status' => 'Active',
-        ] + array_diff_key($details, array_flip(['name', 'gender', 'dob', 'admitted_on', 'status', 'uid', 'school_id', 'user_id', 'admission_no'])));
+        ] + StudentFields::only(array_diff_key($details, array_flip(['name', 'gender', 'dob', 'admitted_on', 'status', 'uid', 'school_id', 'user_id', 'admission_no'])), 'students'));
         $studentId = $db->insertID();
         $db->table('student_guardians')->insert([
             'student_id' => $studentId, 'guardian_id' => $guardian['id'], 'relation' => $parent['relation'] ?? 'Father', 'is_primary' => 1, 'can_pickup' => 1, 'gets_alerts' => 1,
