@@ -37,6 +37,12 @@ abstract class BaseSchool extends BaseController
         return site_url('s/' . $this->school['slug'] . '/admin' . ($path !== '' ? '/' . ltrim($path, '/') : ''));
     }
 
+    /** JSON reply that also carries the next CSRF token (it changes after every POST) */
+    protected function json(array $data)
+    {
+        return $this->response->setJSON($data + ['csrf' => csrf_hash()]);
+    }
+
     protected function render(string $view, array $data = []): string
     {
         return view('school/admin/' . $view, $data + ['me' => $this->me, 'school' => $this->school, 'session' => $this->session, 'base' => $this->url()]);

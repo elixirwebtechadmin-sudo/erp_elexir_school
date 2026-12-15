@@ -27,6 +27,9 @@ class ActivityLogFilter implements FilterInterface
         if (preg_match('#/(login|logout)$#', $path)) {
             return null;   // sign-in / out are logged by the auth controllers
         }
+        if (preg_match('#/check$#', $path)) {
+            return null;   // dry runs (e.g. checking an import file) change nothing
+        }
         if (! ActivityLog::actor()) {
             return null;
         }

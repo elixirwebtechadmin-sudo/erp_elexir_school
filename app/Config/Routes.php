@@ -197,6 +197,34 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->get('profile', 'Profile::index/$1');
     $routes->post('profile', 'Profile::save/$1');
     $routes->post('profile/password', 'Profile::password/$1');
+    $routes->get('library/books', 'Library::books/$1');                                          // library
+    $routes->get('library/books/data', 'Library::booksData/$1');
+    $routes->post('library/books', 'Library::saveBook/$1');
+    $routes->post('library/books/(:num)/delete', 'Library::deleteBook/$1/$2');
+    $routes->get('library/books/(:num)/copies', 'Library::copies/$1/$2');
+    $routes->post('library/books/(:num)/copies', 'Library::addCopies/$1/$2');
+    $routes->post('library/copies/(:num)', 'Library::copy/$1/$2');
+    $routes->get('library/import', 'Library::import/$1');
+    $routes->post('library/import', 'Library::importRun/$1');
+    $routes->post('library/import/check', 'Library::importRun/$1');
+    $routes->get('library/settings', 'Library::settings/$1');
+    $routes->post('library/settings', 'Library::saveSettings/$1');
+    $routes->get('library/members', 'LibraryDesk::members/$1');
+    $routes->get('library/member', 'LibraryDesk::member/$1');
+    $routes->get('library/find-copy', 'LibraryDesk::findCopy/$1');
+    $routes->get('library/issue', 'LibraryDesk::issue/$1');
+    $routes->post('library/issue', 'LibraryDesk::issueSave/$1');
+    $routes->get('library/return', 'LibraryDesk::returnPage/$1');
+    $routes->get('library/open-issue', 'LibraryDesk::openIssue/$1');
+    $routes->post('library/return', 'LibraryDesk::returnSave/$1');
+    $routes->get('library/register', 'LibraryDesk::register/$1');
+    $routes->get('library/register/data', 'LibraryDesk::registerData/$1');
+    $routes->get('library/ebooks', 'Ebooks::index/$1');
+    $routes->post('library/ebooks', 'Ebooks::save/$1');
+    $routes->post('library/ebooks/(:num)/delete', 'Ebooks::delete/$1/$2');
+    $routes->get('library/ebooks/(:num)/read', 'Ebooks::read/$1/$2');
+    $routes->get('library/ebooks/(:num)/file', 'Ebooks::file/$1/$2');
+    $routes->get('library/ebooks/(:num)/cover', 'Ebooks::cover/$1/$2');
     $routes->get('comm/compose', 'Communication::compose/$1');                                     // communication
     $routes->get('comm/students', 'Communication::searchStudents/$1');
     $routes->post('comm/send', 'Communication::send/$1');
@@ -224,6 +252,10 @@ $routes->group('s/(:segment)/parent', ['namespace' => 'App\Controllers\Family', 
     $routes->get('transport/live', 'Pages::transportLive/$1');
     $routes->get('profile', 'Pages::profile/$1');
     $routes->post('profile', 'Pages::password/$1');
+    $routes->get('library', 'Library::index/$1');                                                    // library & e-books
+    $routes->get('ebook/(:num)', 'Library::read/$1/$2');
+    $routes->get('ebook/(:num)/file', 'Library::file/$1/$2');
+    $routes->get('ebook/(:num)/cover', 'Library::cover/$1/$2');
     $routes->get('messages/(:segment)', 'Messages::index/$1/$2');                                    // school messages to the family
     $routes->get('message/(:num)', 'Messages::show/$1/$2');
     $routes->post('message/(:num)/reply', 'Messages::reply/$1/$2');
