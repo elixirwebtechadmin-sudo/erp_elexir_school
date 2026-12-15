@@ -15,13 +15,6 @@ $hints = ['circular' => 'A formal letter to families, e.g. a fee notice, holiday
 <style>
 .cx{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}@media(max-width:1100px){.cx{grid-template-columns:1fr}}
 .cx>*{min-width:0}
-.cx-types{display:flex;gap:8px;flex-wrap:wrap}
-.cx-types label{position:relative;cursor:pointer}
-.cx-types input{position:absolute;opacity:0;pointer-events:none}
-.cx-types span{display:inline-flex;gap:6px;align-items:center;padding:8px 14px;border-radius:99px;border:1.5px solid var(--line);font-size:13px;font-weight:600;background:var(--surface);transition:.15s}
-.cx-types input:checked+span{border-color:var(--school);background:color-mix(in srgb,var(--school) 12%,var(--surface));color:var(--school)}
-.cx-types input:focus-visible+span{outline:2px solid var(--school);outline-offset:2px}
-.cx-hint{font-size:12.5px;color:var(--muted);margin-top:8px}
 .cx-f{display:grid;gap:14px}
 .cx-f .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}@media(max-width:620px){.cx-f .row2{grid-template-columns:1fr}}
 .cx-f .row2>*{min-width:0}
@@ -75,20 +68,13 @@ $hints = ['circular' => 'A formal letter to families, e.g. a fee notice, holiday
 .drop b{color:var(--school)}
 </style>
 <section class="page-head">
-  <div><h1><?= $tabs['type'] ? 'New ' . strtolower(Messaging::TYPES[$tabs['type']][0]) : 'Compose' ?></h1><p>Send a circular, notice, assignment, homework, diary note or message. It goes to the active students of <?= esc($session['label'] ?? 'this session') ?> you choose, and you can see who has opened it.</p></div>
+  <div><h1><?= esc(Messaging::TYPES[$type][1]) ?></h1><p><?= esc($hints[$type]) ?> It goes to the active students of <?= esc($session['label'] ?? 'this session') ?> you choose, and you can see who has opened it.</p></div>
 </section>
 <?= view('school/admin/_comm_tabs', ['tabs' => $tabs, 'base' => $base]) ?>
 <form method="post" action="<?= esc($base . '/comm/send', 'attr') ?>" enctype="multipart/form-data" id="cForm" novalidate>
-<?= csrf_field() ?>
+<?= csrf_field() ?><input type="hidden" name="type" id="cType" value="<?= esc($type, 'attr') ?>">
 <div class="cx">
   <div class="cx-f">
-    <section class="card">
-      <div class="cx-lab">What are you sending?</div>
-      <div class="cx-types" role="radiogroup" aria-label="Type">
-        <?php foreach (Messaging::TYPES as $k => [$one]): ?><label><input type="radio" name="type" value="<?= $k ?>"<?= $oldType === $k ? ' checked' : '' ?>><span><?= $one ?></span></label><?php endforeach ?>
-      </div>
-      <div class="cx-hint" id="tHint"></div>
-    </section>
     <section class="card cx-f">
       <div class="row2">
         <div id="subjWrap"><label class="cx-lab" for="cSubj">Subject</label><select class="cx-in" id="cSubj" name="subject_id"><option value="">— Not for one subject —</option><?php foreach ($subjects as $s): ?><option value="<?= $s['id'] ?>"<?= (string) old('subject_id', null, false) === (string) $s['id'] ? ' selected' : '' ?>><?= esc($s['name']) ?></option><?php endforeach ?></select></div>
@@ -175,11 +161,10 @@ $hints = ['circular' => 'A formal letter to families, e.g. a fee notice, holiday
   var f = $('#cForm'), ed = $('#edArea'), hints = <?= json_encode($hints) ?>, schoolN = <?= (int) $schoolCount ?>, stuUrl = <?= json_encode($base . '/comm/students') ?>;
 
   /* ---------- type ---------- */
-  var type = function () { return (f.querySelector('input[name=type]:checked') || {}).value; };
-  var onType = function () { var t = type(); $('#tHint').textContent = hints[t] || ''; $('#subjWrap').style.display = ['assignment', 'homework', 'diary'].indexOf(t) >= 0 ? '' : 'none';
-    $('#edLab').textContent = t === 'assignment' ? 'Instructions' : 'Message'; };
-  $$('input[name=type]').forEach(function (r) { r.addEventListener('change', function () { onType(); if (type() === 'assignment' && !$('#cReply').checked) { $('#cReply').checked = true; onReply(); } }); });
-  onType();
+  var type = function () { return $('#cType').value; }, typeName = <?= json_encode(Messaging::TYPES[$type][0]) ?>;
+  $('#subjWrap').style.display = ['assignment', 'homework', 'diary'].indexOf(type()) >= 0 ? '' : 'none';
+  $('#edLab').textContent = type() === 'assignment' ? 'Instructions' : 'Message';
+  if (type() === 'assignment' && !<?= json_encode((bool) old('title', null, false)) ?>) $('#cReply').checked = true;
 
   /* ---------- title ---------- */
   var tc = function () { $('#tCount').textContent = $('#cTitle').value.length + ' / 200'; }; $('#cTitle').addEventListener('input', tc); tc();
@@ -312,10 +297,10 @@ $hints = ['circular' => 'A formal letter to families, e.g. a fee notice, holiday
     var box = document.createElement('div'); box.innerHTML = ed.innerHTML; clean(box); linkify(box);
     var html = box.innerHTML.trim(), text = (box.textContent || '').trim();
     var t = type(), n = total(), title = $('#cTitle').value.trim();
-    var err = !t ? 'Choose what you are sending.' : !title ? 'Write a title.' : !text && !picked.length ? 'Write the message or attach a file.' : !n ? (aud() === 'sections' ? 'Tick at least one section.' : aud() === 'students' ? 'Add at least one student.' : 'No active students to send to.') : '';
+    var err = !title ? 'Write a title.' : !text && !picked.length ? 'Write the message or attach a file.' : !n ? (aud() === 'sections' ? 'Tick at least one section.' : aud() === 'students' ? 'Add at least one student.' : 'No active students to send to.') : '';
     if (err) { U.notify.error(err); if (!title) $('#cTitle').focus(); return; }
     $('#cBody').value = text ? html : '';
-    var label = f.querySelector('input[name=type]:checked + span').textContent;
+    var label = typeName;
     U.confirm({ title: 'Send this ' + label.toLowerCase() + '?', text: '“' + title + '” goes to ' + n.toLocaleString('en-IN') + ' student' + (n === 1 ? '' : 's') + '. Families see it in the app straight away.', confirmText: 'Send now' })
       .then(function (yes) { if (!yes) return; ok = true; var b = $('#sendBtn'); b.disabled = true; b.textContent = 'Sending…'; HTMLFormElement.prototype.submit.call(f); });
   });

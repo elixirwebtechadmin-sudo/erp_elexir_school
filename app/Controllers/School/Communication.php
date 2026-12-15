@@ -55,6 +55,9 @@ class Communication extends BaseSchool
 
     public function compose(string $slug)
     {
+        if (! $this->ctx()) {   // compose always happens inside a module (Circulars, Notices, …)
+            return redirect()->to($this->url('comm/compose?type=circular'));
+        }
         $type = (string) $this->request->getGet('type');
         $ctx  = $this->ctx();
         $sections = $this->db->query('SELECT sec.id, sec.name, c.id class_id, c.name class_name,
@@ -64,7 +67,7 @@ class Communication extends BaseSchool
             JOIN session_sections x ON x.section_id = sec.id AND x.session_id = ? AND x.is_active = 1
             WHERE c.school_id = ? ORDER BY c.sort_order, c.id, sec.name', [$this->ses(), $this->ses(), $this->ses(), $this->sid()])->getResultArray();
 
-        return $this->render('comm_compose', ['title' => 'Compose', 'page' => $this->pageKey($ctx, 'comm-compose'), 'tabs' => $this->tabs($ctx, 'compose'), 'type' => isset(Messaging::TYPES[$type]) ? $type : 'circular', 'sections' => $sections,
+        return $this->render('comm_compose', ['title' => Messaging::TYPES[$ctx][1] . ' · Compose', 'page' => $this->pageKey($ctx, 'comm-compose'), 'tabs' => $this->tabs($ctx, 'compose'), 'type' => isset(Messaging::TYPES[$type]) ? $type : 'circular', 'sections' => $sections,
             'schoolCount' => count(Messaging::recipients($this->sid(), $this->ses(), 'school', [])),
             'subjects' => $this->db->table('subjects')->select('id, name')->where('school_id', $this->sid())->orderBy('name')->get()->getResultArray(), 'unread' => $this->unreadReplies()]);
     }
