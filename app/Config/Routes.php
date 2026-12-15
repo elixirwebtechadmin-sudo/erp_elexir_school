@@ -50,6 +50,17 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->post('admission/sibling/find', 'Admission::findParent/$1');
     $routes->post('admission/sibling', 'Admission::createSibling/$1');
     $routes->get('admission/done', 'Admission::done/$1');
+    $routes->get('staff', 'Staff::index/$1');                                                      // staff management
+    $routes->get('staff/disabled', 'Staff::disabled/$1');
+    $routes->get('staff/list', 'Staff::list/$1');
+    $routes->get('staff/new', 'Staff::new/$1');
+    $routes->post('staff/new', 'Staff::create/$1');
+    $routes->get('staff/designations', 'Staff::designationsPage/$1');
+    $routes->post('staff/designations', 'Staff::saveDesignation/$1');
+    $routes->post('staff/designations/(:num)/delete', 'Staff::deleteDesignation/$1/$2');
+    $routes->get('staff/(:num)/edit', 'Staff::edit/$1/$2');
+    $routes->post('staff/(:num)/edit', 'Staff::update/$1/$2');
+    $routes->post('staff/(:num)/status', 'Staff::status/$1/$2');
     $routes->get('masters', 'Masters::index/$1');                                                // student masters: caste & sub-caste, religion, category, gender
     $routes->post('masters/caste', 'Masters::saveCaste/$1');
     $routes->post('masters/caste/(:num)/delete', 'Masters::deleteCaste/$1/$2');

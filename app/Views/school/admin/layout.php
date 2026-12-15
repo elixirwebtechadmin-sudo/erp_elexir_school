@@ -12,6 +12,10 @@ $working = [   // menu items that work today → their pages; everything else op
     'Classes & Sections' => 'config#classes',
     'Subjects'           => 'subjects',
     'Student Masters'    => 'masters',
+    'Add Staff'          => 'staff/new',
+    'All Staff'          => 'staff',
+    'Disabled Staff'     => 'staff/disabled',
+    'Designations'       => 'staff/designations',
     'View Students'      => 'students',
     'Bulk Update'        => 'students/bulk',
     'Caste / Category'   => 'students/caste',
@@ -29,7 +33,7 @@ $menu = [
     ['HR and Payroll', 'wallet', ['Employees', 'Salary Structure', 'Process Payroll', 'Leave Management', 'Payslips']],
     ['Admission Mgmt', 'form', ['Admission Form', 'Applications', 'New Enquiry', 'Admission Test', 'Admission Fee']],
     ['Student Mgmt', 'cap', ['Add Student', 'Add Sibling', 'View Students', 'Bulk Update', 'Caste / Category', 'House Assign', 'Promote Students', 'ID Cards', 'Transfer Certificate', 'Documents']],
-    ['Staff Mgmt', 'team', ['All Staff', 'Add Staff', 'Departments', 'Staff ID Cards']],
+    ['Staff Mgmt', 'team', ['Add Staff', 'All Staff', 'Disabled Staff', 'Designations', 'Staff ID Cards']],
     ['Fee Management', 'rupee', ['Collect Fee', 'Fee Structure', 'Fee Due List', 'Concessions', 'Fee Receipts', 'Online Payments']],
     ['Transport Mgmt', 'bus', ['Routes', 'Vehicles', 'Drivers', 'Stops', 'Assign Students', 'Transport Fees']],
     ['Hostel Mgmt', 'bed', ['Hostels', 'Rooms', 'Allocate Room', 'Hostel Fees', 'Visitors']],
@@ -143,7 +147,7 @@ $color = preg_match('/^#[0-9A-Fa-f]{6}$/', (string) ($school['brand_color'] ?? '
           <a href="<?= esc($h, 'attr') ?>" class="nav-item<?= $on ? ' active' : '' ?>" data-title="<?= esc($label, 'attr') ?>"<?= $on ? ' aria-current="page"' : '' ?>><?= ic($icon) ?><span class="nl"><?= esc($label) ?></span><?= isset($working[$label]) ? '' : '<span class="soon-dot" title="Coming soon"></span>' ?></a>
         <?php else:
             $activeSub = null;
-            foreach ($subs as $sub) { if (($sub === 'Academic Session' || $sub === 'Classes & Sections') && $page === 'config') { $activeSub = 'config'; } elseif ($sub === 'Add Student' && $page === 'admission') { $activeSub = $sub; } elseif ($sub === 'Admission Form' && $page === 'appform') { $activeSub = $sub; } elseif ($sub === 'Add Sibling' && $page === 'sibling') { $activeSub = $sub; } elseif ($sub === 'View Students' && $page === 'students') { $activeSub = $sub; } elseif ($sub === 'Bulk Update' && $page === 'bulk') { $activeSub = $sub; } elseif ($sub === 'Caste / Category' && $page === 'castecat') { $activeSub = $sub; } elseif ($sub === 'House Assign' && $page === 'houses') { $activeSub = $sub; } elseif ($sub === 'Student Masters' && $page === 'masters') { $activeSub = $sub; } elseif ($sub === 'Applications' && $page === 'applications') { $activeSub = $sub; } elseif ($sub === 'Activity Log' && $page === 'activity') { $activeSub = $sub; } elseif ($sub === 'Subjects' && $page === 'subjects') { $activeSub = $sub; } elseif ($page === 'm-' . $slugify($sub)) { $activeSub = $sub; } }
+            foreach ($subs as $sub) { if (($sub === 'Academic Session' || $sub === 'Classes & Sections') && $page === 'config') { $activeSub = 'config'; } elseif ($sub === 'Add Student' && $page === 'admission') { $activeSub = $sub; } elseif ($sub === 'Admission Form' && $page === 'appform') { $activeSub = $sub; } elseif ($sub === 'Add Sibling' && $page === 'sibling') { $activeSub = $sub; } elseif ($sub === 'View Students' && $page === 'students') { $activeSub = $sub; } elseif ($sub === 'Bulk Update' && $page === 'bulk') { $activeSub = $sub; } elseif ($sub === 'Caste / Category' && $page === 'castecat') { $activeSub = $sub; } elseif ($sub === 'House Assign' && $page === 'houses') { $activeSub = $sub; } elseif (($sub === 'All Staff' && $page === 'staff') || ($sub === 'Add Staff' && $page === 'staff-add') || ($sub === 'Disabled Staff' && $page === 'staff-off') || ($sub === 'Designations' && $page === 'designations')) { $activeSub = $sub; } elseif ($sub === 'Student Masters' && $page === 'masters') { $activeSub = $sub; } elseif ($sub === 'Applications' && $page === 'applications') { $activeSub = $sub; } elseif ($sub === 'Activity Log' && $page === 'activity') { $activeSub = $sub; } elseif ($sub === 'Subjects' && $page === 'subjects') { $activeSub = $sub; } elseif ($page === 'm-' . $slugify($sub)) { $activeSub = $sub; } }
             $id = 'sub-' . $slugify($label); ?>
           <div class="nav-group<?= $activeSub ? ' open has-active' : '' ?>" data-title="<?= esc($label, 'attr') ?>">
             <button type="button" class="nav-item nav-toggle" data-title="<?= esc($label, 'attr') ?>" aria-expanded="<?= $activeSub ? 'true' : 'false' ?>" aria-controls="<?= $id ?>"><?= ic($icon) ?><span class="nl"><?= esc($label) ?></span><svg class="ico caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
