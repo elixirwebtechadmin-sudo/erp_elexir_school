@@ -1,7 +1,7 @@
 <?= $this->extend('school/admin/layout') ?>
 <?= $this->section('content') ?>
 <section class="page-head">
-  <div><h1>Add student</h1><p>Student registration for a new family. The chosen parent’s mobile becomes their login; the student signs in with the admission number. Already have a child here? Use <a class="link" href="<?= esc($base . '/admission/sibling', 'attr') ?>">Add sibling</a>.</p></div>
+  <div><h1>Add student</h1><p>Adds the student <b>directly to the school’s student list</b>, with logins. The chosen parent’s mobile becomes their login; the student signs in with the admission number. Already have a child here? Use <a class="link" href="<?= esc($base . '/admission/sibling', 'attr') ?>">Add sibling</a>. For a new admission that needs approval first, use <a class="link" href="<?= esc($base . '/applications/new', 'attr') ?>">Admission Mgmt → Admission Form</a>.</p></div>
   <div class="page-actions"><a class="btn btn-ghost" href="<?= esc($base . '/students', 'attr') ?>">View students</a></div>
 </section>
 <?php if (! $session): ?>

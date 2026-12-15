@@ -86,7 +86,7 @@ class Applications extends BaseSchool
             return redirect()->to($this->url('applications'))->with('error', 'Switch a session on in Configuration first.');
         }
 
-        return $this->render('application_form', ['title' => 'New application', 'page' => 'applications', 'ap' => null] + $this->formData());
+        return $this->render('application_form', ['title' => 'Admission form', 'page' => 'appform', 'ap' => null] + $this->formData());
     }
 
     public function create(string $slug)
