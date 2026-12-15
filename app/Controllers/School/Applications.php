@@ -53,9 +53,14 @@ class Applications extends BaseSchool
         $cls    = (int) $this->request->getGet('class');
         $ses    = (int) $this->request->getGet('session');
         $b = $this->db->table('admission_applications ap')
-            ->select('ap.id, ap.app_no, ap.name, ap.gender, ap.dob, ap.source, ap.status, ap.created_at, ap.father_name, ap.father_phone, ap.mother_name, ap.mother_phone,
-                ap.photo_url, ap.student_id, c.name class_name, a.label session_label')
+            ->select('ap.id, ap.app_no, ap.name, ap.gender, ap.dob, ap.source, ap.status, ap.created_at, DATE(ap.created_at) applied_on, ap.father_name, ap.father_phone,
+                ap.mother_name, ap.mother_phone, ap.photo_url, ap.student_id, ap.remarks, c.name class_name, a.label session_label,
+                st.admission_no, CONCAT(ec.name, "-", es.name) admitted_to, ea.label admitted_session', false)
             ->join('classes c', 'c.id = ap.seeking_class_id', 'left')->join('academic_sessions a', 'a.id = ap.session_id', 'left')
+            // where the student was admitted: their first class after the application was granted
+            ->join('students st', 'st.id = ap.student_id', 'left')
+            ->join('student_enrollments e', 'e.id = (SELECT MIN(e2.id) FROM student_enrollments e2 WHERE e2.student_id = ap.student_id)', 'left')
+            ->join('classes ec', 'ec.id = e.class_id', 'left')->join('sections es', 'es.id = e.section_id', 'left')->join('academic_sessions ea', 'ea.id = e.session_id', 'left')
             ->where('ap.school_id', $sid);
         if (in_array($status, ['Pending', 'Admitted', 'Rejected'], true)) {
             $b->where('ap.status', $status);
@@ -69,12 +74,14 @@ class Applications extends BaseSchool
 
         return ServerTable::respond($b, [
             'search'  => ['ap.name', 'ap.app_no', 'ap.father_name', 'ap.father_phone', 'ap.mother_phone'],
-            'sort'    => ['app_no' => 'ap.id', 'name' => 'ap.name', 'class_name' => 'c.sort_order', 'created_at' => 'ap.id', 'status' => 'ap.status'],
+            'sort'    => ['app_no' => 'ap.id', 'name' => 'ap.name', 'class_name' => 'c.sort_order', 'father_name' => 'ap.father_name', 'applied_on' => 'ap.id',
+                'status' => 'ap.status', 'admitted_to' => 'ec.sort_order', 'admitted_session' => 'ea.start_year'],
             'default' => ['ap.id', 'DESC'],
             'file'    => 'applications-' . strtolower($this->school['code']),
-            'csv'     => ['Application no.' => 'app_no', 'Name' => 'name', 'Gender' => 'gender', 'Date of birth' => 'dob', 'Class' => 'class_name', 'Year' => 'session_label',
-                'Father' => 'father_name', 'Father mobile' => 'father_phone', 'Mother' => 'mother_name', 'Mother mobile' => 'mother_phone', 'Filled by' => 'source',
-                'Status' => 'status', 'Date' => 'created_at'],
+            'csv'     => ['Application no.' => 'app_no', 'Name' => 'name', 'Gender' => 'gender', 'Date of birth' => 'dob', 'Admission seeking for' => 'class_name', 'Year applied' => 'session_label',
+                'Father’s name' => 'father_name', 'Father’s phone' => 'father_phone', 'Mother’s name' => 'mother_name', 'Mother’s phone' => 'mother_phone',
+                'Status' => fn ($r) => $r['status'] === 'Admitted' ? 'Approved' : $r['status'], 'Applied on' => 'applied_on', 'Admitted to' => 'admitted_to',
+                'Admitted session' => 'admitted_session', 'Admission no.' => 'admission_no', 'Filled by' => 'source', 'Remarks' => 'remarks'],
         ]);
     }
 

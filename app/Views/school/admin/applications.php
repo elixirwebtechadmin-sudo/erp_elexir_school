@@ -44,7 +44,7 @@ $wa    = 'https://wa.me/?text=' . rawurlencode('Admission form for ' . $school['
   </article>
 </section>
 
-<section class="card blue" style="--ewt-dt-min:860px">
+<section class="card blue" style="--ewt-dt-min:1280px">
   <div class="st-tabs" role="tablist" aria-label="Application status">
     <button type="button" class="on" data-st="" role="tab">All <b><?= $total ?></b></button>
     <button type="button" data-st="Pending" role="tab">Pending <b><?= (int) ($counts['Pending'] ?? 0) ?></b></button>
@@ -66,24 +66,49 @@ $wa    = 'https://wa.me/?text=' . rawurlencode('Admission form for ' . $school['
   var svg = {
     edit: '<svg class="ico" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
     print: '<svg class="ico" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>',
-    go: '<svg class="ico" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M20 6L9 17l-5-5"/></svg>'
+    go: '<svg class="ico" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M20 6L9 17l-5-5"/></svg>',
+    view: '<svg class="ico" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'
   };
-  var dt = new U.DataTable('#apTable', { title: 'Applications', filename: 'applications', pageSize: 25, pageSizes: [25, 50, 100], toolbar: $('#filters'),
-    searchPlaceholder: 'Search name, application no., parent or mobile…',
+  // serial number: position on this page plus the rows on earlier pages
+  var sn = function (r) { var rows = dt && dt._serverRows || []; return (dt ? (dt.page - 1) * dt.size : 0) + rows.indexOf(r) + 1; };
+  var statusText = function (r) { return r.status === 'Admitted' ? 'Approved' : r.status; };
+  var dt = null;
+  dt = new U.DataTable('#apTable', { title: 'Admission applications', filename: 'applications', pageSize: 25, pageSizes: [10, 25, 50, 100], toolbar: $('#filters'),
+    searchPlaceholder: 'Search name, application no., father or mobile…',
     server: { url: base + 'list', params: function () { return { status: st, class: $('#fCls').value, session: $('#fSes').value }; } },
     columns: [
-      { key: 'app_no', label: 'Application', render: function (r) { return '<a class="linkbtn" href="' + base + r.id + '"><b class="nowrap">' + esc(r.app_no) + '</b></a><div class="small muted">' + esc(String(r.created_at).slice(0, 10)) + ' · ' + (r.source === 'parent' ? 'by parent' : 'by staff') + '</div>'; } },
-      { key: 'name', label: 'Student', primary: true, render: function (r) {
+      { key: 'sn', label: '#', sortable: false, hideOnMobile: true, render: function (r) { return '<span class="muted">' + sn(r) + '</span>'; }, exportValue: function (r) { return sn(r); } },
+      { key: 'name', label: 'Name', primary: true, render: function (r) {
           var av = r.photo_url ? '<img src="' + esc(root + r.photo_url) + '" alt="">' : esc((r.name.match(/\b\w/g) || []).slice(0, 2).join('').toUpperCase());
-          return '<div class="st-cell"><span class="mini-av">' + av + '</span><span><a class="linkbtn" href="' + base + r.id + '"><b>' + esc(r.name) + '</b></a><div class="small muted">' + esc(r.gender) + ' · born ' + esc(r.dob) + '</div></span></div>'; } },
-      { key: 'class_name', label: 'Seeking', render: function (r) { return 'Class ' + esc(r.class_name || '—') + '<div class="small muted">' + esc(r.session_label || '') + '</div>'; } },
-      { key: 'father_name', label: 'Parent', sortable: false, hideOnMobile: true, render: function (r) { var n = r.father_name || r.mother_name, p = r.father_phone || r.mother_phone; return esc(n || '—') + '<div class="small muted">' + esc(p || '') + '</div>'; } },
-      { key: 'status', label: 'Status', render: function (r) { return '<span class="pill ' + pill[r.status] + '">' + esc(r.status) + '</span>'; } },
-      { key: 'id', label: 'Actions', sortable: false, render: function (r) {
-          return '<div class="ra">' + (r.status === 'Pending' ? '<a class="act" href="' + base + r.id + '#admit" title="Grant admission" aria-label="Grant admission to ' + esc(r.name) + '" style="color:var(--c-green)">' + svg.go + '</a>' : '') +
-            (r.status !== 'Admitted' ? '<a class="act" href="' + base + r.id + '/edit" title="Edit" aria-label="Edit ' + esc(r.app_no) + '">' + svg.edit + '</a>' : '') +
-            '<a class="act" href="' + base + r.id + '/print" target="_blank" rel="noopener" title="Print form" aria-label="Print ' + esc(r.app_no) + '">' + svg.print + '</a></div>'; } }
+          return '<div class="st-cell"><span class="mini-av">' + av + '</span><span><a class="linkbtn" href="' + base + r.id + '"><b class="nowrap">' + esc(r.name) + '</b></a><div class="small muted nowrap">' + esc(r.app_no) + ' · ' + (r.source === 'parent' ? 'online' : 'office') + '</div></span></div>'; },
+        exportValue: function (r) { return r.name; } },
+      { key: 'class_name', label: 'Admission seeking for', render: function (r) { return '<span class="nowrap">' + esc(r.class_name || '—') + '</span><div class="small muted">' + esc(r.session_label || '') + '</div>'; }, exportValue: function (r) { return r.class_name; } },
+      { key: 'father_name', label: 'Father’s name', render: function (r) { return r.father_name ? esc(r.father_name) : '<span class="muted">' + (r.mother_name ? 'Mother: ' + esc(r.mother_name) : '—') + '</span>'; }, exportValue: function (r) { return r.father_name || ''; } },
+      { key: 'father_phone', label: 'Father’s phone', sortable: false, render: function (r) { var ph = r.father_phone || r.mother_phone; return ph ? '<a class="linkbtn nowrap" href="tel:' + esc(ph) + '">' + esc(ph) + '</a>' : '<span class="muted">—</span>'; }, exportValue: function (r) { return r.father_phone || r.mother_phone || ''; } },
+      { key: 'status', label: 'Status', render: function (r) { return '<span class="pill ' + pill[r.status] + '">' + statusText(r) + '</span>'; }, exportValue: statusText },
+      { key: 'applied_on', label: 'Applied on', render: function (r) { return '<span class="nowrap">' + esc(r.applied_on) + '</span>'; }, exportValue: function (r) { return r.applied_on; } },
+      { key: 'admitted_to', label: 'Admitted to', render: function (r) { return r.admitted_to ? '<b class="nowrap">' + esc(r.admitted_to) + '</b><div class="small muted">' + esc(r.admission_no || '') + '</div>' : '<span class="muted">—</span>'; }, exportValue: function (r) { return r.admitted_to || ''; } },
+      { key: 'admitted_session', label: 'Admitted session', render: function (r) { return r.admitted_session ? esc(r.admitted_session) : '<span class="muted">—</span>'; }, exportValue: function (r) { return r.admitted_session || ''; } },
+      { key: 'act', label: 'Action', sortable: false, export: false, render: function (r) {
+          return '<div class="ra"><a class="act" href="' + base + r.id + '" title="View" aria-label="View ' + esc(r.app_no) + '">' + svg.view + '</a>' +
+            (r.status !== 'Admitted' ? '<a class="act" href="' + base + r.id + '/edit" title="Edit" aria-label="Edit ' + esc(r.app_no) + '">' + svg.edit + '</a>' : '') + '</div>'; } },
+      { key: 'print', label: 'Print', sortable: false, export: false, render: function (r) { return '<a class="btn btn-ghost btn-sm nowrap" href="' + base + r.id + '/print" target="_blank" rel="noopener">' + svg.print + 'Print form</a>'; } },
+      { key: 'send', label: 'Send to class', sortable: false, export: false, render: function (r) {
+          if (r.status === 'Pending') return '<a class="btn btn-brand btn-sm nowrap" href="' + base + r.id + '#admit">' + svg.go + 'Send to class</a>';
+          if (r.status === 'Admitted') return '<a class="btn btn-ghost btn-sm nowrap" href="' + <?= json_encode($base . '/students/') ?> + r.student_id + '">Open student</a>';
+          return '<span class="small muted">' + esc(r.remarks || 'Rejected') + '</span>'; } }
     ] });
+  // Copy (this page, ready to paste in Excel) and Excel (all matching rows) next to CSV / Print
+  var bar = document.querySelector('#apTable .ewt-dt-tools') || document.querySelector('#apTable [data-act="csv"]')?.parentNode;
+  if (bar) {
+    var mk = function (label, fn) { var b = document.createElement('button'); b.type = 'button'; b.className = 'ewt-dt-tool'; b.textContent = label; b.onclick = fn; bar.insertBefore(b, bar.firstChild); };
+    mk('Excel', function () { dt.exportCSV(); U.notify.info('The file opens in Excel.'); });
+    mk('Copy', function () {
+      var cols = dt._exportCols(), rows = dt._serverRows || [];
+      var txt = [cols.map(function (c) { return c.label; }).join('\t')].concat(rows.map(function (r) { return cols.map(function (c) { return String(dt._exportVal(r, c)).replace(/\s+/g, ' '); }).join('\t'); })).join('\n');
+      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { U.notify.success(rows.length + ' rows copied. Paste them in Excel or Sheets.'); }, function () { U.notify.error('Copy is blocked in this browser. Use Excel instead.'); });
+    });
+  }
   $('#fSes').onchange = $('#fCls').onchange = function () { dt.reload(); };
   document.querySelectorAll('[data-st]').forEach(function (b) { b.onclick = function () { st = b.dataset.st; document.querySelectorAll('[data-st]').forEach(function (x) { x.classList.toggle('on', x === b); }); dt.reload(); }; });
   document.querySelectorAll('[data-copy]').forEach(function (b) {
