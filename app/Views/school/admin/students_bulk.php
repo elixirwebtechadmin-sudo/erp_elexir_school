@@ -8,7 +8,7 @@ table.bkgrid th,table.bkgrid td{border-right:1px solid var(--line);border-bottom
 table.bkgrid thead th{position:sticky;top:0;z-index:3;background:var(--surface-2);font-size:11.5px;font-weight:700;color:var(--ink-2);text-align:left;padding:8px 8px}
 table.bkgrid thead th .fill{border:0;background:none;color:var(--c-blue);font:inherit;font-size:11px;cursor:pointer;padding:0 0 0 6px}
 table.bkgrid .rn{position:sticky;left:0;z-index:2;background:var(--surface-2);color:var(--muted);text-align:center;width:40px;font-size:11.5px;padding:0 6px}
-table.bkgrid .nm{position:sticky;left:40px;z-index:2;box-shadow:2px 0 0 var(--line)}
+table.bkgrid td[data-sticky],table.bkgrid .nm{position:sticky;left:40px;z-index:2;box-shadow:2px 0 0 var(--line)}
 table.bkgrid thead .rn,table.bkgrid thead .nm{z-index:4}
 table.bkgrid input,table.bkgrid select{width:100%;border:0;background:transparent;font:inherit;color:var(--ink);padding:8px;min-height:36px;outline:none;border-radius:0}
 table.bkgrid td:focus-within{box-shadow:inset 0 0 0 2px var(--c-blue);background:color-mix(in srgb,var(--c-blue) 6%,var(--surface))}
@@ -22,7 +22,11 @@ table.bkgrid tr.off td:not(.rn){opacity:.6}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
 </style>
 <section class="page-head">
-  <div><h1>Bulk update students</h1><p>Edit a whole class like a spreadsheet: type, paste from Excel or Google Sheets, then save all changes at once. Only changed cells are saved.</p></div>
+  <?php if ($view === 'caste'): ?>
+  <div><h1>Caste / Category</h1><p>Update religion, category, caste and sub-caste for a whole class at once. Type, pick, or paste from Excel; only changed cells are saved.</p></div>
+  <?php else: ?>
+  <div><h1>Bulk update students</h1><p>Edit a whole class like a spreadsheet: section, roll, house, Aadhaar, parents and more. Type or paste from Excel or Google Sheets, then save all changes at once. Only changed cells are saved.</p></div>
+  <?php endif ?>
   <div class="page-actions"><a class="btn btn-ghost" href="<?= esc($base . '/students', 'attr') ?>">View students</a></div>
 </section>
 <?php if (! $session || ! $running): ?>
@@ -66,21 +70,30 @@ table.bkgrid tr.off td:not(.rn){opacity:.6}
   var grid = $('bGrid'), thead = grid.tHead, tbody = grid.tBodies[0];
   var esc = U.escape;
 
+  var SECTIONS = [];   // sections of the loaded class
+  function optsFor(k) {   // [[value, label]]
+    var c = COLS[k];
+    if (c[1] === 'section') return SECTIONS.map(function (s) { return [String(s.id), s.name]; });
+    if (c[1] === 'house') return [['', '—']].concat(Object.keys(c[2] || {}).map(function (id) { return [id, c[2][id]]; }));
+    return [['', '']].concat(c[2].map(function (o) { return [o, o]; }));
+  }
   function cellHtml(r, k) {
     var c = COLS[k], v = r[k] == null ? '' : String(r[k]), a = ' data-id="' + r.id + '" data-k="' + k + '" aria-label="' + esc(c[0]) + ' of ' + esc(r.name) + '"';
-    if (c[1] === 'select') {
-      return '<select' + a + '><option value=""></option>' + c[2].map(function (o) { return '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>';
+    if (c[1] === 'ro') return '<span style="display:block;padding:8px;color:var(--ink-2)">' + esc(v || '—') + '</span>';
+    if (c[1] === 'select' || c[1] === 'section' || c[1] === 'house') {
+      return '<select' + a + '>' + optsFor(k).map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === v ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>';
     }
+    if (c[1] === 'aadhaar') return '<input type="text" inputmode="numeric"' + a + ' value="" maxlength="14" placeholder="' + (r.aadhaar_last4 ? 'xxxx xxxx ' + esc(r.aadhaar_last4) : 'Type 12 digits') + '">';
     var t = c[1] === 'date' ? 'date' : (c[1] === 'roll' ? 'number' : (c[1] === 'phone' ? 'tel' : 'text'));
     var extra = k === 'caste' ? ' list="dlCaste"' : (k === 'sub_caste' ? ' list="dlSubCaste"' : '');
     return '<input type="' + t + '"' + a + extra + ' value="' + esc(v) + '"' + (c[1] === 'roll' ? ' min="1" max="999"' : (typeof c[2] === 'number' ? ' maxlength="' + c[2] + '"' : '')) + '>';
   }
   function render() {
-    thead.innerHTML = '<tr><th class="rn">#</th><th>Sec</th>' + KEYS.map(function (k) {
-      var c = COLS[k]; return '<th class="' + (k === 'name' ? 'nm' : '') + '" style="min-width:' + c[3] + 'px">' + esc(c[0]) + (['roll_no', 'admission_no', 'name', 'dob'].indexOf(k) < 0 ? '<button type="button" class="fill" data-fill="' + k + '" title="Set every row">Fill</button>' : '') + '</th>';
+    thead.innerHTML = '<tr><th class="rn">#</th>' + (COLS.section_id ? '' : '<th>Sec</th>') + KEYS.map(function (k) {
+      var c = COLS[k]; return '<th class="' + (k === 'name' ? 'nm' : '') + '" style="min-width:' + c[3] + 'px">' + esc(c[0]) + (['roll_no', 'admission_no', 'name', 'dob', 'aadhaar_no'].indexOf(k) < 0 && c[1] !== 'ro' ? '<button type="button" class="fill" data-fill="' + k + '" title="Set every row">Fill</button>' : '') + '</th>';
     }).join('') + '</tr>';
     tbody.innerHTML = rows.map(function (r, i) {
-      return '<tr data-row="' + r.id + '" class="' + (r.status !== 'Active' ? 'off' : '') + '"><td class="rn">' + (i + 1) + '</td><td style="padding:0 8px;color:var(--muted)">' + esc(r.section) + '</td>' +
+      return '<tr data-row="' + r.id + '" class="' + (r.status !== 'Active' ? 'off' : '') + '"><td class="rn">' + (i + 1) + '</td>' + (COLS.section_id ? '' : '<td style="padding:0 8px;color:var(--muted)">' + esc(r.section) + '</td>') +
         KEYS.map(function (k) { return '<td class="' + (k === 'name' ? 'nm' : '') + '">' + cellHtml(r, k) + '</td>'; }).join('') + '</tr>';
     }).join('');
     grid.hidden = !rows.length; $('bEmpty').hidden = !!rows.length;
@@ -95,10 +108,11 @@ table.bkgrid tr.off td:not(.rn){opacity:.6}
   }
   function setVal(el, v) {
     var id = el.dataset.id, k = el.dataset.k, c = COLS[k];
-    if (el.tagName === 'SELECT') {   // match pasted text to an option, any case
-      var m = c[2].filter(function (o) { return o.toLowerCase() === String(v).trim().toLowerCase(); })[0];
-      el.value = m || (String(v).trim() === '' ? '' : el.value);
-      if (!m && String(v).trim() !== '') { el.parentNode.classList.add('bad'); el.parentNode.title = c[0] + ': choose one of ' + c[2].join(', '); return; }
+    if (el.tagName === 'SELECT') {   // match pasted text to an option (its name or value), any case
+      var want = String(v).trim().toLowerCase(), opts = optsFor(k);
+      var m = opts.filter(function (o) { return o[1].toLowerCase() === want || o[0].toLowerCase() === want; })[0];
+      el.value = m ? m[0] : (want === '' ? '' : el.value);
+      if (!m && want !== '') { el.parentNode.classList.add('bad'); el.parentNode.title = c[0] + ': choose one of ' + opts.map(function (o) { return o[1]; }).filter(Boolean).join(', '); return; }
     } else if (c[1] === 'date') {
       var s = String(v).trim(), d = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);
       el.value = d ? d[3] + '-' + ('0' + d[2]).slice(-2) + '-' + ('0' + d[1]).slice(-2) : s;
@@ -106,7 +120,7 @@ table.bkgrid tr.off td:not(.rn){opacity:.6}
     mark(el);
   }
   function mark(el) {
-    var id = el.dataset.id, k = el.dataset.k, td = el.parentNode, o = orig[id][k] == null ? '' : String(orig[id][k]);
+    var id = el.dataset.id, k = el.dataset.k, td = el.parentNode, o = COLS[k][1] === 'aadhaar' || orig[id][k] == null ? '' : String(orig[id][k]);
     td.classList.remove('bad'); td.removeAttribute('title');
     if (el.value !== o) { dirty[id] = dirty[id] || {}; dirty[id][k] = el.value; td.classList.add('chg'); }
     else { if (dirty[id]) { delete dirty[id][k]; if (!Object.keys(dirty[id]).length) delete dirty[id]; } td.classList.remove('chg'); }
@@ -119,7 +133,7 @@ table.bkgrid tr.off td:not(.rn){opacity:.6}
     fetch(dataUrl + '?class=' + cls + '&section=' + $('bSec').value, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
       .then(function (r) { return r.json(); })
       .then(function (j) {
-        rows = j.rows || []; orig = {}; dirty = {};
+        rows = j.rows || []; SECTIONS = j.sections || []; orig = {}; dirty = {};
         rows.forEach(function (r) { orig[r.id] = Object.assign({}, r); });
         var cs = {}, ss = {}; rows.forEach(function (r) { if (r.caste) cs[r.caste] = 1; if (r.sub_caste) ss[r.sub_caste] = 1; });
         cs = Object.keys(cs).concat(window.CASTES).filter(function (v, i, a) { return a.indexOf(v) === i; }); ss = Object.keys(ss).concat(window.SUBCASTES).filter(function (v, i, a) { return a.indexOf(v) === i; });
@@ -172,8 +186,9 @@ table.bkgrid tr.off td:not(.rn){opacity:.6}
   thead.addEventListener('click', function (e) {
     var b = e.target.closest('[data-fill]'); if (!b) return;
     var k = b.dataset.fill, c = COLS[k];
-    U.prompt({ title: 'Fill “' + c[0] + '” for every row', text: c[1] === 'select' ? 'Type one of: ' + c[2].join(', ') : 'Leave empty to clear the column.', confirmText: 'Fill column',
-      validate: function (v) { if (c[1] === 'select' && v.trim() !== '' && !c[2].some(function (o) { return o.toLowerCase() === v.trim().toLowerCase(); })) return 'Use one of: ' + c[2].join(', '); return ''; } })
+    var sel = ['select', 'section', 'house'].indexOf(c[1]) > -1, names = sel ? optsFor(k).map(function (o) { return o[1]; }).filter(Boolean) : [];
+    U.prompt({ title: 'Fill “' + c[0] + '” for every row', text: sel ? 'Type one of: ' + names.join(', ') : 'Leave empty to clear the column.', confirmText: 'Fill column',
+      validate: function (v) { if (sel && v.trim() !== '' && !names.some(function (o) { return o.toLowerCase() === v.trim().toLowerCase(); })) return 'Use one of: ' + names.join(', '); return ''; } })
       .then(function (v) { if (v === null || v === undefined || v === false) return; tbody.querySelectorAll('tr:not([hidden]) [data-k="' + k + '"]').forEach(function (t) { setVal(t, v); }); });
   });
   $('bFind').addEventListener('input', function () {
@@ -186,7 +201,7 @@ table.bkgrid tr.off td:not(.rn){opacity:.6}
   $('bSave').onclick = function () {
     var btn = this; btn.disabled = true;
     tbody.querySelectorAll('td.bad').forEach(function (td) { td.classList.remove('bad'); td.removeAttribute('title'); });
-    fetch(saveUrl, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': tok }, body: JSON.stringify({ changes: dirty }) })
+    fetch(saveUrl, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': tok }, body: JSON.stringify({ changes: dirty, view: <?= json_encode($view) ?> }) })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         if (j.csrf) tok = j.csrf;
@@ -209,7 +224,12 @@ table.bkgrid tr.off td:not(.rn){opacity:.6}
     var q = function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
     var lines = [['Section'].concat(KEYS.map(function (k) { return COLS[k][0]; })).map(q).join(',')];
     tbody.querySelectorAll('tr').forEach(function (tr) {
-      var r = orig[tr.dataset.row]; lines.push([r.section].concat(KEYS.map(function (k) { return tr.querySelector('[data-k="' + k + '"]').value; })).map(q).join(','));
+      var r = orig[tr.dataset.row]; lines.push([r.section].concat(KEYS.map(function (k) {
+        var el = tr.querySelector('[data-k="' + k + '"]');
+        if (!el) return COLS[k][1] === 'ro' ? r[k] : '';
+        if (el.tagName === 'SELECT') return el.selectedOptions[0] ? el.selectedOptions[0].text : '';
+        return COLS[k][1] === 'aadhaar' ? (el.value || (r.aadhaar_last4 ? 'xxxx ' + r.aadhaar_last4 : '')) : el.value;
+      })).map(q).join(','));
     });
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv' }));
     a.download = 'class-' + $('bCls').selectedOptions[0].text.replace(/\W+/g, '-').toLowerCase() + '.csv'; a.click();

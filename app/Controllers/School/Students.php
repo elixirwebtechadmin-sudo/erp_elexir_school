@@ -84,7 +84,7 @@ class Students extends BaseSchool
 
     protected function student(int $id): ?array
     {
-        return $this->db->table('students st')->select('st.*, u.username, u.last_login_at, u.status login_status')->join('users u', 'u.id = st.user_id', 'left')
+        return $this->db->table('students st')->select('st.*, u.username, u.last_login_at, u.status login_status, h.name house_name')->join('users u', 'u.id = st.user_id', 'left')->join('houses h', 'h.id = st.house_id', 'left')
             ->where(['st.id' => $id, 'st.school_id' => $this->school['id']])->get()->getRowArray();
     }
 

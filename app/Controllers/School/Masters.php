@@ -62,7 +62,48 @@ class Masters extends BaseSchool
             $simple[$m['type']][] = $m;
         }
 
-        return $this->render('masters', ['title' => 'Student Masters', 'page' => 'masters'] + $lists + ['used' => $used, 'readyMissing' => $missing, 'simple' => $simple]);
+        $houses = $this->db->query('SELECT h.*, (SELECT COUNT(*) FROM students st WHERE st.house_id = h.id AND st.status IN ("Active","Inactive")) students
+            FROM houses h WHERE h.school_id = ? ORDER BY h.sort_order, h.name', [$sid])->getResultArray();
+
+        return $this->render('masters', ['title' => 'Student Masters', 'page' => 'masters'] + $lists + ['used' => $used, 'readyMissing' => $missing, 'simple' => $simple, 'houses' => $houses]);
+    }
+
+    /** Add or edit a house (name and colour) */
+    public function saveHouse(string $slug)
+    {
+        $id    = (int) $this->request->getPost('id');
+        $name  = $this->clean($this->request->getPost('name'));
+        $color = (string) $this->request->getPost('color');
+        if ($name === '' || mb_strlen($name) > 40) {
+            return $this->back('error', 'Enter a house name (up to 40 characters).', '#houses');
+        }
+        if (! preg_match('/^#[0-9A-Fa-f]{6}$/', $color)) {
+            $color = '#1F6FEB';
+        }
+        if ($this->db->table('houses')->where('school_id', $this->sid())->where('LOWER(name)', mb_strtolower($name))->where('id <>', $id)->countAllResults()) {
+            return $this->back('error', '“' . $name . '” is already a house.', '#houses');
+        }
+        if ($id) {
+            $this->db->table('houses')->where(['id' => $id, 'school_id' => $this->sid()])->update(['name' => $name, 'color' => $color]);
+
+            return $this->back('success', 'House ' . $name . ' saved.', '#houses');
+        }
+        $next = (int) $this->db->query('SELECT COALESCE(MAX(sort_order), 0) + 1 n FROM houses WHERE school_id = ?', [$this->sid()])->getRow()->n;
+        $this->db->table('houses')->insert(['school_id' => $this->sid(), 'name' => $name, 'color' => $color, 'sort_order' => $next]);
+
+        return $this->back('success', 'House ' . $name . ' added. Assign students in Student Mgmt → House Assign.', '#houses');
+    }
+
+    public function deleteHouse(string $slug, int $id)
+    {
+        $h = $this->db->table('houses')->where(['id' => $id, 'school_id' => $this->sid()])->get()->getRowArray();
+        if (! $h) {
+            return $this->back('error', 'House not found.', '#houses');
+        }
+        $n = $this->db->table('students')->where('house_id', $id)->countAllResults();
+        $this->db->table('houses')->where('id', $id)->delete();   // students' house becomes empty (ON DELETE SET NULL)
+
+        return $this->back('success', 'House ' . $h['name'] . ' removed' . ($n ? '; ' . $n . ' student' . ($n === 1 ? ' has' : 's have') . ' no house now.' : '.'), '#houses');
     }
 
     public const SIMPLE = ['religion' => 'Religion', 'category' => 'Category', 'gender' => 'Gender'];

@@ -65,7 +65,7 @@ tr.cancelled td{opacity:.55;text-decoration:line-through}
     <?= $kv('Aadhaar', $st['aadhaar_last4'] ? 'xxxx xxxx ' . $st['aadhaar_last4'] : '') . $kv('Nationality', $st['nationality']) . $kv('Religion', $st['religion']) . $kv('Category', $st['category'])
       . $kv('Caste', $st['caste']) . $kv('Sub-caste', $st['sub_caste']) . $kv('Blood group', $st['blood_group']) . $kv('Mother tongue', $st['mother_tongue'])
       . $kv('Student type', ($st['admission_type'] ?? 'New') === 'Old' ? 'Old student' : 'New admission') . $kv('Admission date', d_fmt($st['admitted_on'])) . $kv('Registration date', $st['registered_on'] ? d_fmt($st['registered_on']) : '') . $kv('Register no.', $st['register_no']) . $kv('STS no.', $st['sts_no'])
-      . $kv('Student ID', ($cur['student_yearly_id'] ?? '—') . ' · ' . $st['uid']) . $kv('Fee due today', $due ? ($due['due'] > 0 ? inr($due['due']) : 'Nothing due') : '') ?>
+      . $kv('House', $st['house_name'] ?? '') . $kv('Student ID', ($cur['student_yearly_id'] ?? '—') . ' · ' . $st['uid']) . $kv('Fee due today', $due ? ($due['due'] > 0 ? inr($due['due']) : 'Nothing due') : '') ?>
     <div style="grid-column:1/-1"><small>Address</small><b><?= esc($st['address'] ?: '—') ?></b></div>
   </div>
   <div class="grid-2" style="margin-top:14px;gap:12px">

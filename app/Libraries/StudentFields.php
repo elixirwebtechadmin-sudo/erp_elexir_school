@@ -141,6 +141,10 @@ class StudentFields
             'transport' => (int) (($p['transport'] ?? '0') === '1'), 'area' => $t('area'), 'apl_bpl' => $t('apl_bpl'),
             'previous_school' => $t('previous_school'), 'previous_class' => $t('previous_class'),
         ];
+        if (array_key_exists('house_id', $p)) {   // only forms that show the House field
+            $hid = (int) $p['house_id'];
+            $out['house_id'] = $hid && db_connect()->table('houses')->where('id', $hid)->countAllResults() ? $hid : null;
+        }
         if ($out['dob'] && $out['dob'] >= date('Y-m-d')) {
             $errors['dob'] = 'Date of birth must be in the past.';
         }

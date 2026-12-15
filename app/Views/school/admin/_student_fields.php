@@ -138,6 +138,9 @@ $curSec = (string) (old('section_id') ?? ($enr['section_id'] ?? ''));
     <div class="field"><label for="sRegOn">Registration date <?= $opt ?></label><input id="sRegOn" name="registered_on" type="date" max="<?= date('Y-m-d') ?>" value="<?= $v('registered_on') ?>"><?= $err('registered_on') ?></div>
     <div class="field"><label for="sRegNo">Register number <?= $opt ?></label><input id="sRegNo" name="register_no" maxlength="30" value="<?= $v('register_no') ?>"></div>
     <div class="field"><label for="sSts">STS number <?= $opt ?></label><input id="sSts" name="sts_no" maxlength="30" value="<?= $v('sts_no') ?>"></div>
+    <?php $houseList = db_connect()->query('SELECT id, name FROM houses WHERE school_id = ? ORDER BY sort_order, name', [$school['id']])->getResultArray(); if ($houseList): $hv = (string) (old('house_id') ?? ($st['house_id'] ?? '')); ?>
+      <div class="field"><label for="sHouse">House <?= $opt ?></label><select id="sHouse" name="house_id"><option value="">No house</option><?php foreach ($houseList as $h): ?><option value="<?= $h['id'] ?>" <?= $hv === (string) $h['id'] ? 'selected' : '' ?>><?= esc($h['name']) ?></option><?php endforeach ?></select></div>
+    <?php endif ?>
     <div class="field"><label for="aPrevS">Previous school <?= $opt ?></label><input id="aPrevS" name="previous_school" maxlength="150" value="<?= $v('previous_school') ?>"></div>
     <div class="field"><label for="aPrevC">Previous class <?= $opt ?></label><input id="aPrevC" name="previous_class" maxlength="40" value="<?= $v('previous_class') ?>"></div>
   </div>

@@ -10,6 +10,7 @@ foreach ($subs as $s) { if ($s['caste_id']) { $byC[$s['caste_id']][] = $s; } els
 $u     = static fn (string $k) => (int) ($used[$k] ?? 0);
 $tabs  = ['castes' => ['Caste & Sub-caste', 'team', count($castes) . ' · ' . count($subs)]];
 foreach (M::SIMPLE as $k => $l) { $tabs[$k] = [$l, $k === 'gender' ? 'user' : ($k === 'religion' ? 'heart' : 'form'), count($simple[$k] ?? [])]; }
+$tabs['houses'] = ['Houses', 'home', count($houses)];
 ?>
 <style>
 .ms-grid{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:22px;align-items:start}@media(max-width:1100px){.ms-grid{grid-template-columns:minmax(0,1fr)}}
@@ -141,10 +142,49 @@ foreach (M::SIMPLE as $k => $l) { $tabs[$k] = [$l, $k === 'gender' ? 'user' : ($
   </section>
 </div>
 <?php endforeach ?>
+<!-- ============ HOUSES ============ -->
+<div data-panel="houses" class="ms-grid">
+  <section class="card purple">
+    <div class="card-head"><span class="hic"><?= ic('plus') ?></span><h2>Add house</h2></div>
+    <form method="post" action="<?= esc($url . '/house', 'attr') ?>" style="display:grid;grid-template-columns:minmax(0,1fr) 64px auto;gap:8px;align-items:end">
+      <?= csrf_field() ?>
+      <div class="field" style="min-width:0"><label for="hName">House name</label><input id="hName" name="name" maxlength="40" required placeholder="e.g. Red Mustang"></div>
+      <div class="field"><label for="hColor">Colour</label><input id="hColor" name="color" type="color" value="#C0392B" style="padding:4px;min-height:48px"></div>
+      <button class="btn btn-brand" type="submit"><?= ic('check') ?>Add</button>
+    </form>
+    <p class="small muted" style="margin:0">Assign students to houses in Student Mgmt → House Assign, where you can also share them out equally.</p>
+  </section>
+  <section class="card blue">
+    <div class="card-head"><span class="hic"><?= ic('home') ?></span><h2>Houses<small><?= count($houses) ?> houses · numbers show students</small></h2></div>
+    <?php if (! $houses): ?><div class="empty">No houses yet.</div><?php endif ?>
+    <div class="mlist">
+      <?php foreach ($houses as $h): ?>
+        <div class="mrow">
+          <span style="width:22px;height:22px;border-radius:7px;background:<?= esc($h['color'], 'attr') ?>;flex:0 0 auto"></span>
+          <b><?= esc($h['name']) ?></b><span class="small muted"><?= (int) $h['students'] ?> students</span>
+          <button type="button" class="act" data-house='<?= esc(json_encode(['id' => (int) $h['id'], 'name' => $h['name'], 'color' => $h['color']]), 'attr') ?>' title="Edit" aria-label="Edit <?= esc($h['name'], 'attr') ?>"><?= ic('edit', 'width:15px;height:15px') ?></button>
+          <form method="post" action="<?= esc($url . '/house/' . $h['id'] . '/delete', 'attr') ?>" data-confirm="<?= (int) $h['students'] ? (int) $h['students'] . ' students will have no house.' : 'No student is in this house.' ?>" data-confirm-title="Remove <?= esc($h['name'], 'attr') ?>?" data-danger data-confirm-text="Remove" style="display:contents">
+            <?= csrf_field() ?><button class="act" type="submit" title="Remove" aria-label="Remove <?= esc($h['name'], 'attr') ?>" style="color:var(--c-red)"><?= ic('trash', 'width:15px;height:15px') ?></button></form>
+        </div>
+      <?php endforeach ?>
+    </div>
+  </section>
+</div>
 <form method="post" id="renameForm" hidden><?= csrf_field() ?><input type="hidden" name="id"><input type="hidden" name="name"><input type="hidden" name="type"><input type="hidden" name="caste_id"></form>
 <?= $this->endSection() ?>
 
 <?= $this->section('modals') ?>
+<div class="modal" id="houseModal" role="dialog" aria-modal="true" aria-labelledby="houseT">
+  <form class="sheet" method="post" action="<?= esc($url . '/house', 'attr') ?>" style="max-width:400px">
+    <?= csrf_field() ?><input type="hidden" name="id" id="houseId">
+    <div class="sheet-head"><h2 id="houseT">Edit house</h2><button type="button" class="act" data-close aria-label="Close">✕</button></div>
+    <div class="form-grid" style="grid-template-columns:minmax(0,1fr) 70px">
+      <div class="field"><label for="houseName">Name</label><input id="houseName" name="name" maxlength="40" required></div>
+      <div class="field"><label for="houseColor">Colour</label><input id="houseColor" name="color" type="color" style="padding:4px;min-height:48px"></div>
+    </div>
+    <div class="sheet-foot"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-brand" type="submit">Save</button></div>
+  </form>
+</div>
 <div class="modal" id="subModal" role="dialog" aria-modal="true" aria-labelledby="subT">
   <form class="sheet" method="post" action="<?= esc($url . '/sub', 'attr') ?>" style="max-width:420px">
     <?= csrf_field() ?><input type="hidden" name="id" id="subId">
@@ -168,6 +208,8 @@ foreach (M::SIMPLE as $k => $l) { $tabs[$k] = [$l, $k === 'gender' ? 'user' : ($
   }
   show(); window.addEventListener('hashchange', show);
   document.addEventListener('click', function (e) {
+    var hb = e.target.closest('[data-house]');
+    if (hb) { var h = JSON.parse(hb.dataset.house); $('houseId').value = h.id; $('houseName').value = h.name; $('houseColor').value = h.color; $('houseT').textContent = 'Edit ' + h.name; openModal('houseModal'); return; }
     var b = e.target.closest('[data-rename]'); if (!b) return;
     if (b.dataset.rename === 'sub') {
       $('subId').value = b.dataset.id; $('subName').value = b.dataset.name; $('subCaste').value = b.dataset.caste; $('subT').textContent = 'Rename ' + b.dataset.name; openModal('subModal'); return;

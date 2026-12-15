@@ -56,11 +56,17 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->post('masters/sub', 'Masters::saveSub/$1');
     $routes->post('masters/sub/(:num)/delete', 'Masters::deleteSub/$1/$2');
     $routes->post('masters/ready', 'Masters::ready/$1');
+    $routes->post('masters/house', 'Masters::saveHouse/$1');
+    $routes->post('masters/house/(:num)/delete', 'Masters::deleteHouse/$1/$2');
     $routes->post('masters/quick', 'Masters::quick/$1');
     $routes->post('masters/list', 'Masters::saveMaster/$1');
     $routes->post('masters/list/(:num)/delete', 'Masters::deleteMaster/$1/$2');
     $routes->get('students', 'Students::index/$1');
     $routes->get('students/list', 'Students::list/$1');
+    $routes->get('students/caste', 'BulkStudents::caste/$1');                                      // class-wise religion / category / caste
+    $routes->get('students/houses', 'Houses::index/$1');                                           // house assign with auto-share
+    $routes->get('students/houses/data', 'Houses::data/$1');
+    $routes->post('students/houses', 'Houses::save/$1');
     $routes->get('students/bulk', 'BulkStudents::index/$1');                                      // class-wise spreadsheet editing
     $routes->get('students/bulk/data', 'BulkStudents::data/$1');
     $routes->post('students/bulk', 'BulkStudents::save/$1');

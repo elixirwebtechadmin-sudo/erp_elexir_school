@@ -51,6 +51,7 @@ A multi-school ERP on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**. It h
 - **Configuration → Student Masters:** the school's own lists for the student form
   - **Caste & Sub-caste:** add castes; add sub-castes (one or many at once) under a caste or **without a caste**; rename (updates students too), move, remove; "Add common castes"
   - **Religion, Category, Gender:** add, rename (updates students), delete when no student uses it
+  - **Houses:** name and colour; used by House Assign, the bulk grid and the student form
 - **Student Mgmt → Add Student:** full registration form, in sections:
   - student type: **New student** (admission no. generated automatically) or **Old student** (already studying: type their existing admission no. and original admission date)
   - personal info with **photo and crop**, Aadhaar (stored only as a secure code + last 4 digits), religion, category, caste and sub-caste (**search, or add a new one on the spot**), blood group, mother tongue, address
@@ -59,7 +60,9 @@ A multi-school ERP on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**. It h
 - **Student Mgmt → View Students:** server-side list with status tabs (All, Active, Disabled, TC issued), **Fee defaulters** filter, fee due column, CSV export; row actions: edit, print profile, enable / disable, TC & certificates
   - student page: all details, **Edit**, **Disable / Enable** (switches the student login off/on, records kept), **Print profile**
   - **Certificates** with serial numbers, reprint and cancel, printed on the school letterhead (A4): **Transfer Certificate** (marks the student as left and switches the login off; cancelling brings them back), **Bonafide**, **Travel NOC**, **Fee Defaulter Notice** (overdue fee heads worked out automatically)
-- **Student Mgmt → Bulk Update:** a whole class or section in a spreadsheet-like grid: type, **paste a block from Excel / Google Sheets**, "Fill" a whole column, Enter / arrows to move, download for Excel; changed cells are highlighted, problems are shown in red and nothing is saved until all are fixed
+- **Student Mgmt → Bulk Update:** columns: name, **section** (move students between sections), roll, admission no., username, gender, date of birth, **house**, **Aadhaar** (type 12 digits to replace; only the last 4 are shown), father’s and mother’s name and number, address, religion, category, caste, sub-caste and more. A whole class or section in a spreadsheet-like grid: type, **paste a block from Excel / Google Sheets**, "Fill" a whole column, Enter / arrows to move, download for Excel; changed cells are highlighted, problems are shown in red and nothing is saved until all are fixed
+- **Student Mgmt → Caste / Category:** the same grid with only religion, category, caste, sub-caste, APL/BPL and nationality, class by class
+- **Student Mgmt → House Assign:** pick a class or all classes; live counts per house; **Auto assign equally** (balanced by class and gender, for students without a house or everyone); change any student by hand; save. Houses (name and colour) are set up in Student Masters → Houses
 - **Sidebar:** only modules that work are shown; the rest appear as they are built
 - **How admissions flow:**
   - **Admission Mgmt → Admission Form** (staff) and the parents’ link save into the **admission applications table** only (pending)
