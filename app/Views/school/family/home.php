@@ -25,7 +25,11 @@ $feePct = $fee['total'] > 0 ? round($fee['paid'] / $fee['total'] * 100) : 0;
   <a class="kpi green" href="<?= esc($base . '/attendance', 'attr') ?>"><div class="stat-icon"><?= ic('check') ?></div><div class="t"><b><?= $pct !== null ? $pct . '%' : '—' ?></b><small>Attendance</small></div></a>
   <a class="kpi orange" href="<?= esc($base . '/fees', 'attr') ?>"><div class="stat-icon"><?= ic('rupee') ?></div><div class="t"><b><?= inr($fee['due']) ?></b><small>Fees due<?= $fee['next_due'] ? ' · ' . d_fmt($fee['next_due'], 'd M') : '' ?></small></div></a>
   <a class="kpi purple" href="<?= esc($base . '/results', 'attr') ?>"><div class="stat-icon"><?= ic('trophy') ?></div><div class="t"><b><?= $results ? $results[0]['pct'] . '%' : '—' ?></b><small><?= $results ? esc($results[0]['exam']) . ' score' : 'No results yet' ?></small></div></a>
+  <?php if (! empty($buses)): $bus = $buses[0]; $age = $bus['age'] !== null ? (int) $bus['age'] : null; ?>
+  <a class="kpi blue" href="<?= esc($base . '/transport', 'attr') ?>"><div class="stat-icon"><?= ic('bus') ?></div><div class="t"><b>Bus <?= esc($bus['bus_no'] ?: $bus['reg_no']) ?></b><small><?= $age === null ? 'Location not shared yet' : 'Seen ' . ($age < 60 ? 'just now' : ($age < 3600 ? floor($age / 60) . ' min ago' : ($age < 86400 ? floor($age / 3600) . ' h ago' : floor($age / 86400) . ' days ago'))) ?></small></div></a>
+  <?php else: ?>
   <a class="kpi blue" href="<?= esc($base . '/m/homework', 'attr') ?>"><div class="stat-icon"><?= ic('book') ?></div><div class="t"><b>Soon</b><small>Homework</small></div></a>
+  <?php endif ?>
 </section>
 
 <section class="grid g-main">

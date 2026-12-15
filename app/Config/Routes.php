@@ -179,6 +179,8 @@ $routes->group('s/(:segment)/parent', ['namespace' => 'App\Controllers\Family', 
     $routes->get('attendance', 'Pages::attendance/$1');
     $routes->get('results', 'Pages::results/$1');
     $routes->get('fees', 'Pages::fees/$1');
+    $routes->get('transport', 'Pages::transport/$1');
+    $routes->get('transport/live', 'Pages::transportLive/$1');
     $routes->get('profile', 'Pages::profile/$1');
     $routes->post('profile', 'Pages::password/$1');
     $routes->get('m/(:segment)', 'Pages::soon/$1/$2');

@@ -68,6 +68,18 @@ abstract class BaseFamily extends BaseController
         ]);
     }
 
+    /** The child's buses (pickup and drop) with their last location; only these, never other buses */
+    protected function childBuses(): array
+    {
+        if (! $this->enrollment) {
+            return [];
+        }
+
+        return $this->db->query('SELECT DISTINCT v.id, v.reg_no, v.bus_no, v.gps_url, v.latitude, v.longitude, v.speed_kmph, TIMESTAMPDIFF(SECOND, v.location_at, NOW()) age
+            FROM student_transport t JOIN bus_trips b ON b.id IN (t.pickup_trip_id, t.drop_trip_id) JOIN vehicles v ON v.id = b.vehicle_id
+            WHERE t.enrollment_id = ? AND t.status = 1 AND v.status = "Active"', [$this->enrollment['id']])->getResultArray();
+    }
+
     /** Attendance counts for the child's enrollment */
     protected function attendanceSummary(): array
     {

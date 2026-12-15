@@ -12,7 +12,7 @@ class Home extends BaseFamily
                 FROM exam_results r JOIN exams x ON x.id = r.exam_id WHERE r.enrollment_id = ? GROUP BY x.id ORDER BY x.starts_on DESC', [$this->enrollment['id']])->getResultArray();
         }
 
-        return $this->render('home', ['title' => 'Dashboard', 'page' => 'dashboard', 'att' => $this->attendanceSummary(), 'fee' => $this->feeSummary(), 'results' => $results]);
+        return $this->render('home', ['title' => 'Dashboard', 'page' => 'dashboard', 'att' => $this->attendanceSummary(), 'fee' => $this->feeSummary(), 'results' => $results, 'buses' => $this->childBuses()]);
     }
 
     /** Switch the child shown (only children linked to this login) */

@@ -44,6 +44,38 @@ class Pages extends BaseFamily
         return $this->render('fees', ['title' => 'Fees & Payments', 'page' => 'fees', 'fee' => $this->feeSummary(), 'lines' => $lines, 'payments' => $payments]);
     }
 
+    /** The child's bus: area, months, pickup / drop trips with stops, driver, live location, transport fees */
+    public function transport(string $slug)
+    {
+        $t = $trips = $lines = [];
+        if ($this->enrollment) {
+            $t = $this->db->query('SELECT t.*, a.name area_name, a.latitude area_lat, a.longitude area_lng FROM student_transport t LEFT JOIN transport_areas a ON a.id = t.area_id
+                WHERE t.enrollment_id = ?', [$this->enrollment['id']])->getRowArray() ?? [];
+            foreach (['pickup_trip_id' => 'pickup', 'drop_trip_id' => 'drop'] as $k => $dir) {
+                if (empty($t[$k])) {
+                    continue;
+                }
+                $trip = $this->db->query('SELECT b.id, b.name, b.start_time, v.id bus_id, v.reg_no, v.bus_no, v.type, v.driver_name, v.driver_phone, v.helper_name, v.helper_phone
+                    FROM bus_trips b JOIN vehicles v ON v.id = b.vehicle_id WHERE b.id = ? AND b.school_id = ?', [$t[$k], $this->school['id']])->getRowArray();
+                if ($trip) {
+                    $trip['stops'] = $this->db->query('SELECT s.area_id, s.stop_time, a.name FROM bus_trip_stops s JOIN transport_areas a ON a.id = s.area_id WHERE s.trip_id = ? ORDER BY s.sort_order, s.stop_time', [$trip['id']])->getResultArray();
+                    $trips[$dir] = $trip;
+                }
+            }
+            $lines = $this->db->query('SELECT f.month_no, f.due_on, f.amount, f.concession, f.paid + f.discount paid, f.amount - f.concession - f.paid - f.discount due, a.name area_name
+                FROM student_fees f JOIN fee_heads h ON h.id = f.fee_head_id AND h.is_transport = 1 LEFT JOIN transport_areas a ON a.id = f.transport_area_id
+                WHERE f.enrollment_id = ? ORDER BY f.due_on', [$this->enrollment['id']])->getResultArray();
+        }
+
+        return $this->render('transport', ['title' => 'Transport', 'page' => 'transport', 't' => $t, 'trips' => $trips, 'lines' => $lines, 'buses' => $this->childBuses()]);
+    }
+
+    /** JSON: last location of the child's own buses only */
+    public function transportLive(string $slug)
+    {
+        return $this->response->setJSON(['buses' => $this->childBuses()]);
+    }
+
     public function profile(string $slug)
     {
         $parents = [];

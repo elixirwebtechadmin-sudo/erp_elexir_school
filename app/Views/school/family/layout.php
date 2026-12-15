@@ -27,7 +27,7 @@ $icons = [
 $nav = [
     'Main'   => [['dashboard', '', 'home', 'Dashboard'], ['attendance', 'attendance', 'check', 'Attendance'], ['fees', 'fees', 'card', 'Fees & Payments'],
         ['homework', 'm/homework', 'book', 'Homework'], ['results', 'results', 'chart', 'Exams & Results'], ['timetable', 'm/timetable', 'clock', 'Timetable']],
-    'School' => [['notices', 'm/notices', 'mega', 'Notices & Events'], ['transport', 'm/transport', 'bus', 'Transport'], ['messages', 'm/messages', 'chat', 'Messages'], ['profile', 'profile', 'user', 'Profile & Settings']],
+    'School' => [['notices', 'm/notices', 'mega', 'Notices & Events'], ['transport', 'transport', 'bus', 'Transport'], ['messages', 'm/messages', 'chat', 'Messages'], ['profile', 'profile', 'user', 'Profile & Settings']],
 ];
 $colors = ['blue', 'orange', 'green', 'purple', 'red'];
 $page ??= '';
