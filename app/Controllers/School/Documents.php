@@ -22,11 +22,11 @@ class Documents extends BaseSchool
     public static function dues(int $enrollmentId): array
     {
         $db    = db_connect();
-        $heads = $db->query('SELECT h.name, SUM(f.amount - f.concession) amount, MAX(f.due_on) last_due FROM student_fees f JOIN fee_heads h ON h.id = f.fee_head_id
-            WHERE f.enrollment_id = ? AND f.due_on <= CURDATE() GROUP BY h.id, h.name ORDER BY h.name', [$enrollmentId])->getResultArray();
-        $billed = array_sum(array_column($heads, 'amount'));
-        $paid   = (float) ($db->query('SELECT COALESCE(SUM(amount), 0) n FROM fee_payments WHERE enrollment_id = ?', [$enrollmentId])->getRow()->n);
-
+        $heads = $db->query('SELECT h.name, SUM(f.amount - f.concession - f.paid - f.discount) amount, MAX(f.due_on) last_due FROM student_fees f JOIN fee_heads h ON h.id = f.fee_head_id
+            WHERE f.enrollment_id = ? AND f.due_on <= CURDATE() GROUP BY h.id, h.name HAVING amount > 0 ORDER BY h.sort_order, h.name', [$enrollmentId])->getResultArray();
+        $t      = $db->query('SELECT COALESCE(SUM(amount - concession), 0) billed, COALESCE(SUM(paid + discount), 0) paid FROM student_fees WHERE enrollment_id = ? AND due_on <= CURDATE()', [$enrollmentId])->getRowArray();
+        $billed = (float) $t['billed'];
+        $paid   = (float) $t['paid'];
         return ['heads' => $heads, 'billed' => $billed, 'paid' => $paid, 'due' => max(0, round($billed - $paid, 2))];
     }
 

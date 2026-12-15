@@ -58,7 +58,7 @@ class Students extends BaseSA
         }
         $enrollments = $this->db->query('SELECT e.*, c.name class_name, sec.name section, a.label session,
                 (SELECT COALESCE(SUM(amount - concession), 0) FROM student_fees f WHERE f.enrollment_id = e.id) fee_total,
-                (SELECT COALESCE(SUM(amount), 0) FROM fee_payments p WHERE p.enrollment_id = e.id) fee_paid,
+                (SELECT COALESCE(SUM(paid + discount), 0) FROM student_fees f WHERE f.enrollment_id = e.id) fee_paid,
                 (SELECT ROUND(AVG(marks_obtained / max_marks * 100), 1) FROM exam_results r WHERE r.enrollment_id = e.id) result_pct
             FROM student_enrollments e JOIN classes c ON c.id = e.class_id JOIN sections sec ON sec.id = e.section_id JOIN academic_sessions a ON a.id = e.session_id
             WHERE e.student_id = ? ORDER BY a.start_year DESC', [$id])->getResultArray();

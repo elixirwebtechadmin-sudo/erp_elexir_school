@@ -50,6 +50,34 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->post('admission/sibling/find', 'Admission::findParent/$1');
     $routes->post('admission/sibling', 'Admission::createSibling/$1');
     $routes->get('admission/done', 'Admission::done/$1');
+    $routes->get('fees/heads', 'FeeSetup::headsPage/$1');                                          // fee management: setup
+    $routes->post('fees/heads', 'FeeSetup::saveHead/$1');
+    $routes->post('fees/heads/(:num)/delete', 'FeeSetup::deleteHead/$1/$2');
+    $routes->get('fees/structure', 'FeeSetup::structure/$1');
+    $routes->post('fees/structure', 'FeeSetup::saveStructure/$1');
+    $routes->post('fees/structure/copy', 'FeeSetup::copyStructure/$1');
+    $routes->get('fees/months', 'FeeSetup::months/$1');
+    $routes->post('fees/months', 'FeeSetup::saveMonths/$1');
+    $routes->get('fees/concession-types', 'FeeSetup::concessionTypes/$1');
+    $routes->post('fees/concession-types', 'FeeSetup::saveConcessionType/$1');
+    $routes->post('fees/concession-types/(:num)/delete', 'FeeSetup::deleteConcessionType/$1/$2');
+    $routes->post('fees/apply', 'FeeSetup::apply/$1');
+    $routes->get('fees/collect', 'FeeCollect::index/$1');                                          // fee management: collection
+    $routes->get('fees/collect/list', 'FeeCollect::list/$1');
+    $routes->get('fees/student/(:num)', 'FeeCollect::student/$1/$2');
+    $routes->post('fees/student/(:num)/pay', 'FeeCollect::pay/$1/$2');
+    $routes->post('fees/student/(:num)/heads', 'FeeCollect::saveHeads/$1/$2');
+    $routes->post('fees/student/(:num)/options', 'FeeCollect::options/$1/$2');
+    $routes->post('fees/student/(:num)/regenerate', 'FeeCollect::regenerate/$1/$2');
+    $routes->get('fees/receipt/(:num)', 'FeeCollect::receipt/$1/$2');
+    $routes->post('fees/receipt/(:num)/cancel', 'FeeCollect::cancel/$1/$2');
+    $routes->get('fees/concession', 'FeeReports::concessionStudents/$1');                          // fee management: reports
+    $routes->get('fees/concession/list', 'FeeReports::concessionStudentsList/$1');
+    $routes->get('fees/concession-report', 'FeeReports::concessionReport/$1');
+    $routes->get('fees/concession-report/list', 'FeeReports::concessionReportList/$1');
+    $routes->get('fees/receipts', 'FeeReports::receipts/$1');
+    $routes->get('fees/receipts/list', 'FeeReports::receiptsList/$1');
+    $routes->get('fees/receipts/totals', 'FeeReports::receiptsTotals/$1');
     $routes->get('staff', 'Staff::index/$1');                                                      // staff management
     $routes->get('staff/disabled', 'Staff::disabled/$1');
     $routes->get('staff/list', 'Staff::list/$1');

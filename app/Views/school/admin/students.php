@@ -39,7 +39,7 @@
 <script>
 (function () {
   var U = EwtUI, esc = U.escape, base = <?= json_encode($base . '/students/') ?>, root = <?= json_encode(base_url()) ?>, $ = function (s) { return document.querySelector(s); };
-  var st = '', def = '';
+  var st = '', def = /[?&]defaulters=1/.test(location.search) ? '1' : '';
   var pill = { Active: ['green', 'Active'], Inactive: ['orange', 'Disabled'], Left: ['red', 'TC issued'], Alumni: ['blue', 'Alumni'] };
   var svg = {
     edit: '<svg class="ico" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
@@ -74,6 +74,7 @@
     b.onclick = function () { st = b.dataset.st; document.querySelectorAll('[data-st]').forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); }); dt.reload(); };
   });
   var db = $('[data-def]'); db.onclick = function () { def = def ? '' : '1'; db.classList.toggle('on', !!def); db.setAttribute('aria-pressed', !!def); dt.reload(); };
+  if (def) { db.classList.add('on'); db.setAttribute('aria-pressed', true); }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-status]'); if (!b) return;
     var on = b.dataset.status === '1';

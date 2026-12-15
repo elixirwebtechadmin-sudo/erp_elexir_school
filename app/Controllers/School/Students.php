@@ -27,8 +27,7 @@ class Students extends BaseSchool
     }
 
     /** Overdue fee of an enrollment as a SQL expression (dues up to today minus everything paid) */
-    public const DUE_SQL = '(COALESCE((SELECT SUM(f.amount - f.concession) FROM student_fees f WHERE f.enrollment_id = e.id AND f.due_on <= CURDATE()), 0)
-        - COALESCE((SELECT SUM(p.amount) FROM fee_payments p WHERE p.enrollment_id = e.id), 0))';
+    public const DUE_SQL = '(SELECT COALESCE(SUM(f.amount - f.concession - f.paid - f.discount), 0) FROM student_fees f WHERE f.enrollment_id = e.id AND f.due_on <= CURDATE())';
 
     /** JSON / CSV, server-side, this school only */
     protected function listBuilder(int $sid, int $ses)

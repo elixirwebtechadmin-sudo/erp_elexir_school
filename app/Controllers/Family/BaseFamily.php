@@ -89,19 +89,10 @@ abstract class BaseFamily extends BaseController
         if (! $this->enrollment) {
             return ['total' => 0, 'paid' => 0, 'due' => 0, 'next_due' => null];
         }
-        $f = $this->db->query('SELECT COALESCE(SUM(amount - concession), 0) total, MIN(due_on) first_due FROM student_fees WHERE enrollment_id = ?', [$this->enrollment['id']])->getRowArray();
-        $p = (float) $this->db->query('SELECT COALESCE(SUM(amount), 0) paid FROM fee_payments WHERE enrollment_id = ?', [$this->enrollment['id']])->getRow()->paid;
-        // the first instalment not yet covered by payments
-        $next = null;
-        $run  = 0.0;
-        foreach ($this->db->query('SELECT due_on, SUM(amount - concession) amt FROM student_fees WHERE enrollment_id = ? GROUP BY due_on ORDER BY due_on', [$this->enrollment['id']])->getResultArray() as $r) {
-            $run += (float) $r['amt'];
-            if ($run > $p) {
-                $next = $r['due_on'];
-                break;
-            }
-        }
-
+        $f = $this->db->query('SELECT COALESCE(SUM(amount - concession), 0) total, COALESCE(SUM(paid + discount), 0) paid FROM student_fees WHERE enrollment_id = ?', [$this->enrollment['id']])->getRowArray();
+        $p = (float) $f['paid'];
+        // the first month not fully paid
+        $next = $this->db->query('SELECT MIN(due_on) d FROM student_fees WHERE enrollment_id = ? AND amount - concession - paid - discount > 0', [$this->enrollment['id']])->getRow()->d ?? null;
         return ['total' => (float) $f['total'], 'paid' => $p, 'due' => max(0, (float) $f['total'] - $p), 'next_due' => $next];
     }
 }

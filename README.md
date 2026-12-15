@@ -68,6 +68,19 @@ A multi-school ERP on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**. It h
   - **All Staff:** every column (staff ID, name, gender, department, designation, qualification, address, phone, WhatsApp, email, DOB, DOJ, blood group, spouse, bank, IFSC, bank name, Aadhaar (last 4), PAN, mode of payment, employee category, UAN, salary start month, relieving date, signature); filters by designation and category; Copy / Excel / CSV / Print; edit and disable
   - **Disabled Staff:** a separate list of staff whose login is off (with the reason); enable brings them back
   - **Designations:** the school's own list (starts with 21 common ones); add, rename (updates staff), delete when unused
+- **Fee Management:**
+  - **Fee Heads:** e.g. Tuition, Admission, Annual, Hostel; tick who pays each one: **Old students**, **New admission students**, **Hostel students only** (an Old-type student is always old; otherwise a student is new only in their first session)
+  - **Fee Structure:** a spreadsheet-like grid of fee heads × classes per session (Fill row, Enter moves down, totals per class); **copy from another session**
+  - **Fee Months:** for each class, tick which heads are billed in which month (months come from Session months, with their due date, fine and full-collection flag); save for several classes at once. Each tick bills the head's structure amount in that month
+  - **Concession Types:** e.g. STAFF KID, SIBLING, FULL; % off each fee head, and whether it also applies in the full-collection month
+  - **Update student bills:** rebuilds bills from the setup, 300 students at a time (safe for large schools). Paid months and fees changed for one student are kept
+  - **Student Concession:** class-wise list; Concession Yes / No and the type, saved straight away
+  - **Collect Fee:** search by name, admission no. or phone. The student's bill shows tiles (year's fee, concession, paid, due today, left), a month-by-month strip (paid / part paid / due / upcoming), and a **pay up to month** screen. Per line you can enter the paying amount (part payments) and a discount. The late fine is suggested from Session months and can be edited. Also adjustment, payment mode (Cash, UPI, Cheque, Bank Transfer, Card, DD) with the reference number, date and note
+  - **Change this student's fees:** amount, concession and remarks per head, kept when the structure is applied again ("Back to class fee" undoes it); concession and hostel can be switched on the bill page
+  - **Receipts:** numbered `SPS/R/2627/00001`, printed on A4 as **parent copy + school copy** with amount in words and the balance left; **cancel** with a reason puts the amount back as due (cancelled receipts stay, marked)
+  - **Concession Report:** totals per concession type, and a student list with type, total fee, concession and remarks (CSV / print)
+  - **Fee Receipts:** receipts for a date range, collection by payment mode, filters for mode and status
+  - **Fee Due List:** View Students with the Fee defaulters filter on
 - **Sidebar:** only modules that work are shown; the rest appear as they are built
 - **How admissions flow:**
   - **Admission Mgmt → Admission Form** (staff) and the parents’ link save into the **admission applications table** only (pending)
@@ -98,7 +111,7 @@ A multi-school ERP on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**. It h
 - **Dashboard:** attendance, fees due, latest result, school contact.
 - **Attendance:** calendar view.
 - **Exams & results.**
-- **Fees & payments.**
+- **Fees & payments:** month-wise dues and receipts from the school's fee setup.
 - **Profile:** change password.
 - A parent switches between their children from the sidebar.
 - Homework, timetable, notices, transport and messages show "coming soon".
