@@ -65,7 +65,7 @@ class Fees
         $yearly = [];   // head id => [amount, concession]
         foreach ($heads as $h) {
             $hid     = (int) $h['id'];
-            $applies = ($new ? $h['for_new'] : $h['for_old']) && (! $h['hostel_only'] || $enr['hostel']);
+            $applies = ($new ? $h['for_new'] : $h['for_old']) && (! $h['hostel_only'] || $enr['hostel'] || $enr['hostel_to']);   // after leaving, kept till hostel_to
             if (isset($custom[$hid])) {
                 $yearly[$hid] = [(float) $custom[$hid]['amount'], (float) $custom[$hid]['concession']];
                 continue;
@@ -84,6 +84,11 @@ class Fees
         foreach ($this->db->table('fee_head_months')->where(['session_id' => $ses, 'class_id' => $enr['class_id']])->get()->getResultArray() as $a) {
             $assign[(int) $a['month_no']][] = (int) $a['fee_head_id'];
         }
+        // hostel heads are billed only for the months in hostel: from hostel_from, till hostel_to (empty = session start / end)
+        $pos      = array_column($months, 'position', 'month_no');
+        $hostelId = array_map('intval', array_column(array_filter($heads, static fn ($h) => $h['hostel_only']), 'id'));
+        $hFrom    = $enr['hostel_from'] && isset($pos[$enr['hostel_from']]) ? $pos[$enr['hostel_from']] : -1;
+        $hTo      = $enr['hostel_to'] && isset($pos[$enr['hostel_to']]) ? $pos[$enr['hostel_to']] : 99;
         $keep = [];
         foreach ($months as $m) {
             if (! $m['fees_collection']) {
@@ -92,6 +97,9 @@ class Fees
             foreach ($assign[(int) $m['month_no']] ?? [] as $hid) {
                 [$amount, $conc] = $yearly[$hid] ?? [0, 0];
                 if ($amount <= 0) {
+                    continue;
+                }
+                if (in_array($hid, $hostelId, true) && ($m['position'] < $hFrom || $m['position'] > $hTo)) {
                     continue;
                 }
                 if ($m['full_collection'] && $ct && ! $ct['apply_full_month']) {

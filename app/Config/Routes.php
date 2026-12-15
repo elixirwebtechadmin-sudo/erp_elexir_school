@@ -58,6 +58,24 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->get('config/subject-teachers', 'Teachers::subjectTeachers/$1');
     $routes->post('config/subject-teachers', 'Teachers::saveSubjectTeachers/$1');
     $routes->post('config/teachers/copy', 'Teachers::copy/$1');
+    $routes->get('hostel/buildings', 'Hostel::buildings/$1');                                     // hostel mgmt
+    $routes->post('hostel/buildings', 'Hostel::saveBuilding/$1');
+    $routes->post('hostel/buildings/(:num)/delete', 'Hostel::deleteBuilding/$1/$2');
+    $routes->get('hostel/rooms', 'Hostel::rooms/$1');
+    $routes->post('hostel/rooms', 'Hostel::saveRoom/$1');
+    $routes->post('hostel/rooms/bulk', 'Hostel::bulkRooms/$1');
+    $routes->post('hostel/rooms/(:num)/delete', 'Hostel::deleteRoom/$1/$2');
+    $routes->post('hostel/beds/(:num)/toggle', 'Hostel::toggleBed/$1/$2');
+    $routes->get('hostel/beds/free', 'Hostel::freeBeds/$1');
+    $routes->get('hostel/allocate', 'Hostel::allocate/$1');
+    $routes->post('hostel/allocate', 'Hostel::assign/$1');
+    $routes->get('hostel/allocate/students', 'Hostel::searchStudents/$1');
+    $routes->get('hostel/allocate/fees', 'Hostel::feePreview/$1');
+    $routes->post('hostel/allocations/(:num)/vacate', 'Hostel::vacate/$1/$2');
+    $routes->post('hostel/allocations/(:num)/shift', 'Hostel::shift/$1/$2');
+    $routes->get('hostel/students', 'Hostel::students/$1');
+    $routes->get('hostel/students/list', 'Hostel::studentsList/$1');
+    $routes->get('hostel/fees', 'Hostel::fees/$1');
     $routes->get('transport/fee-head', 'TransportSetup::feeHead/$1');                              // transport mgmt: setup
     $routes->post('transport/fee-head', 'TransportSetup::saveFeeHead/$1');
     $routes->get('transport/areas', 'TransportSetup::areas/$1');

@@ -226,7 +226,12 @@ class FeeCollect extends BaseSchool
             $this->db->table('student_enrollments')->where('id', $id)->update($set);
         }
         if (($v = $this->request->getPost('hostel')) !== null) {
-            $this->db->table('students')->where('id', $e['student_id'])->update(['hostel' => (int) (bool) $v]);
+            $v = (int) (bool) $v;
+            if (! $v && $this->db->table('hostel_allocations')->where(['student_id' => $e['student_id'], 'status' => 'Active'])->countAllResults()) {
+                return $this->reply(false, $e['name'] . ' has a hostel bed. Vacate the bed in Hostel Mgmt → Allocate Beds; it asks till which month to keep hostel fees.');
+            }
+            $this->db->table('students')->where('id', $e['student_id'])->update(['hostel' => $v]);
+            $this->db->table('student_enrollments')->where('id', $id)->update(['hostel_to' => null] + ($v ? [] : ['hostel_from' => null]));
         }
         $this->fees()->generate($id);
         $x = $this->enrollment($id);
