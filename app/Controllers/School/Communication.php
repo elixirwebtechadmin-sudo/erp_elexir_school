@@ -69,7 +69,27 @@ class Communication extends BaseSchool
 
         return $this->render('comm_compose', ['title' => Messaging::TYPES[$ctx][1] . ' · Compose', 'page' => $this->pageKey($ctx, 'comm-compose'), 'tabs' => $this->tabs($ctx, 'compose'), 'type' => isset(Messaging::TYPES[$type]) ? $type : 'circular', 'sections' => $sections,
             'schoolCount' => count(Messaging::recipients($this->sid(), $this->ses(), 'school', [])),
+            'groups' => in_array($ctx, Messaging::GROUP_TYPES, true) ? $this->groupOptions() : null,
             'subjects' => $this->db->table('subjects')->select('id, name')->where('school_id', $this->sid())->orderBy('name')->get()->getResultArray(), 'unread' => $this->unreadReplies()]);
+    }
+
+    /** Counts for each student group, and the buses and trips with their students */
+    protected function groupOptions(): array
+    {
+        $count = fn (string $g, int $id = 0) => count(Messaging::recipients($this->sid(), $this->ses(), 'group', [$g, $id]));
+        $out   = ['counts' => [], 'buses' => [], 'trips' => []];
+        foreach (['new', 'hostel', 'hostel_new', 'transport', 'transport_new'] as $g) {
+            $out['counts'][$g] = $count($g);
+        }
+        foreach ($this->db->query('SELECT v.id, v.bus_no, v.reg_no FROM vehicles v WHERE v.school_id = ? AND v.status = "Active" ORDER BY v.bus_no + 0, v.bus_no', [$this->sid()])->getResultArray() as $v) {
+            $out['buses'][] = $v + ['n' => $count('bus', (int) $v['id'])];
+        }
+        foreach ($this->db->query('SELECT b.id, b.name, b.direction, b.start_time, v.bus_no, v.reg_no FROM bus_trips b JOIN vehicles v ON v.id = b.vehicle_id
+                WHERE b.school_id = ? AND b.session_id = ? AND b.is_active = 1 ORDER BY v.bus_no + 0, b.direction, b.start_time', [$this->sid(), $this->ses()])->getResultArray() as $t) {
+            $out['trips'][] = $t + ['n' => $count('trip', (int) $t['id'])];
+        }
+
+        return $out;
     }
 
     /** JSON: students to pick by name / admission no. */
@@ -106,14 +126,38 @@ class Communication extends BaseSchool
         if (strlen($body) > 500000) {
             return $back()->with('error', 'The message is too long.');
         }
-        $aud = in_array($p['audience'] ?? '', ['school', 'sections', 'students'], true) ? $p['audience'] : '';
+        $aud = in_array($p['audience'] ?? '', ['school', 'sections', 'students', 'group'], true) ? $p['audience'] : '';
         $ids = $aud === 'sections' ? (array) ($p['sections'] ?? []) : array_filter(explode(',', (string) ($p['students'] ?? '')));
+        if ($aud === 'group') {
+            $g  = (string) ($p['group'] ?? '');
+            $gid = $g === 'bus' ? (int) ($p['bus_id'] ?? 0) : ($g === 'trip' ? (int) ($p['trip_id'] ?? 0) : 0);
+            if (! in_array($type, Messaging::GROUP_TYPES, true) || ! isset(Messaging::GROUPS[$g])) {
+                return $back()->with('error', 'Choose a student group.');
+            }
+            $gLabel = Messaging::GROUPS[$g];
+            if ($g === 'bus') {
+                $v = $this->db->table('vehicles')->where(['id' => $gid, 'school_id' => $this->sid()])->get()->getRowArray();
+                if (! $v) {
+                    return $back()->with('error', 'Choose the bus.');
+                }
+                $gLabel = 'Bus ' . ($v['bus_no'] ?: $v['reg_no']) . ' students (all trips)';
+            } elseif ($g === 'trip') {
+                $tr = $this->db->query('SELECT b.name, b.direction, v.bus_no, v.reg_no FROM bus_trips b JOIN vehicles v ON v.id = b.vehicle_id WHERE b.id = ? AND b.school_id = ?', [$gid, $this->sid()])->getRowArray();
+                if (! $tr) {
+                    return $back()->with('error', 'Choose the trip.');
+                }
+                $gLabel = 'Bus ' . ($tr['bus_no'] ?: $tr['reg_no']) . ' · ' . $tr['name'] . ' (' . $tr['direction'] . ') students';
+            }
+            $ids = [$g, $gid];
+        }
         $to  = $aud ? Messaging::recipients($this->sid(), $this->ses(), $aud, $ids) : [];
         if (! $to) {
-            return $back()->with('error', 'Choose who it goes to: the whole school, sections, or students. (Only active students of this session receive it.)');
+            return $back()->with('error', $aud === 'group' ? 'No active students are in that group right now.' : 'Choose who it goes to: the whole school, sections, or students. (Only active students of this session receive it.)');
         }
         // a short "to" label for lists
-        if ($aud === 'school') {
+        if ($aud === 'group') {
+            $label = $gLabel;
+        } elseif ($aud === 'school') {
             $label = 'Whole school';
         } elseif ($aud === 'sections') {
             $names = array_column($this->db->query('SELECT CONCAT(c.name, "-", sec.name) n FROM sections sec JOIN classes c ON c.id = sec.class_id WHERE sec.id IN ? AND c.school_id = ? ORDER BY c.sort_order, sec.name',

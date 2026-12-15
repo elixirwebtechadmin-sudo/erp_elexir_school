@@ -276,14 +276,56 @@ class Messaging
         }
     }
 
+    /** Student groups a notice / circular can go to (key => label) */
+    public const GROUPS = [
+        'new'           => 'New students',
+        'hostel'        => 'Hostel students',
+        'hostel_new'    => 'New hostel students',
+        'transport'     => 'All bus students',
+        'transport_new' => 'New transport students',
+        'bus'           => 'Students of one bus',
+        'trip'          => 'Students of one trip',
+    ];
+
+    /** Types that can use student groups */
+    public const GROUP_TYPES = ['notice', 'circular'];
+
+    /** SQL conditions on enrollment `e` / student `st` for a group (null = unknown group) */
+    public static function groupWhere(string $group, int $id = 0): ?string
+    {
+        $new = '(st.admission_type = "New" AND NOT EXISTS (SELECT 1 FROM student_enrollments e0 JOIN academic_sessions a0 ON a0.id = e0.session_id
+                 JOIN academic_sessions ac ON ac.id = e.session_id WHERE e0.student_id = e.student_id AND a0.start_year < ac.start_year))';
+        $hostel = '(st.hostel = 1 OR EXISTS (SELECT 1 FROM hostel_allocations h WHERE h.student_id = st.id AND h.status = "Active"))';
+        $tr     = 'EXISTS (SELECT 1 FROM student_transport t WHERE t.enrollment_id = e.id AND t.status = 1%s)';
+
+        return match ($group) {
+            'new'           => $new,
+            'hostel'        => $hostel,
+            'hostel_new'    => $hostel . ' AND ' . $new,
+            'transport'     => sprintf($tr, ''),
+            'transport_new' => sprintf($tr, '') . ' AND ' . $new,
+            'bus'           => $id ? sprintf($tr, ' AND (SELECT COUNT(*) FROM bus_trips b WHERE b.id IN (t.pickup_trip_id, t.drop_trip_id) AND b.vehicle_id = ' . $id . ') > 0') : null,
+            'trip'          => $id ? sprintf($tr, ' AND ' . $id . ' IN (t.pickup_trip_id, t.drop_trip_id)') : null,
+            default         => null,
+        };
+    }
+
     /**
      * Active students of the session a message goes to.
-     * $audience: school | sections (ids = section ids) | students (ids = enrollment ids)
+     * $audience: school | sections (ids = section ids) | students (ids = enrollment ids) | group (ids = [group key, bus / trip id])
      */
     public static function recipients(int $schoolId, int $sessionId, string $audience, array $ids): array
     {
         $b = db_connect()->table('student_enrollments e')->select('e.id enrollment_id, e.student_id')->join('students st', 'st.id = e.student_id')
             ->where(['e.school_id' => $schoolId, 'e.session_id' => $sessionId, 'st.status' => 'Active']);
+        if ($audience === 'group') {
+            $w = self::groupWhere((string) ($ids[0] ?? ''), (int) ($ids[1] ?? 0));
+            if ($w === null) {
+                return [];
+            }
+
+            return $b->where($w, null, false)->get()->getResultArray();
+        }
         $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
         if ($audience === 'sections') {
             if (! $ids) {

@@ -53,6 +53,12 @@ $hints = ['circular' => 'A formal letter to families, e.g. a fee notice, holiday
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chips span{display:inline-flex;gap:6px;align-items:center;font-size:12.5px;padding:4px 6px 4px 10px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line);max-width:100%}
 .chips button{border:0;background:none;cursor:pointer;color:var(--muted);font-size:14px;line-height:1;padding:0 4px}
+.grpbox{border:1px solid var(--line);border-radius:12px;padding:6px;display:grid;gap:4px}
+.gopt{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;cursor:pointer;font-size:13px;font-weight:600;min-width:0}
+.gopt:hover{background:var(--surface-2)}.gopt:has(input:checked){background:color-mix(in srgb,var(--school) 10%,var(--surface));color:var(--school)}
+.gopt input{accent-color:var(--school);margin:0;flex:0 0 auto}.gopt .ico{width:16px;height:16px;flex:0 0 auto;opacity:.8}
+.gopt span{flex:1;min-width:0}.gopt em{font-style:normal;font-size:11.5px;font-weight:800;padding:1px 8px;border-radius:99px;background:var(--surface-2);color:var(--muted)}
+.gsub{padding:0 6px 6px 36px;display:none}.gsub select{min-height:38px;font-size:13px;min-width:0;text-overflow:ellipsis}
 .sumbox{border-radius:16px;padding:14px;background:color-mix(in srgb,var(--school) 9%,var(--surface));border:1px solid color-mix(in srgb,var(--school) 30%,transparent)}
 .sumbox b{font-size:28px;display:block;color:var(--school);line-height:1.1}.sumbox small{font-size:12.5px;color:var(--muted)}
 .sw{display:flex;gap:10px;align-items:center;cursor:pointer;font-size:13.5px;font-weight:600}
@@ -138,6 +144,17 @@ $hints = ['circular' => 'A formal letter to families, e.g. a fee notice, holiday
           <div class="chips" id="chips"></div>
           <input type="hidden" name="students" id="cStu"><input type="hidden" name="student_chips" id="cChips">
         </div>
+        <?php if ($groups): $og = old('group', null, false) ?: 'new'; $gi = ['new' => 'cap', 'hostel' => 'bed', 'hostel_new' => 'bed', 'transport' => 'bus', 'transport_new' => 'bus', 'bus' => 'bus', 'trip' => 'clock']; ?>
+        <label class="aud-opt"><input type="radio" name="audience" value="group"<?= $oldAud === 'group' ? ' checked' : '' ?>><div><b>Student groups</b><small>New students, hostel, transport, one bus or one trip</small></div></label>
+        <div id="audGrp" class="grpbox">
+          <?php foreach (Messaging::GROUPS as $k => $lab): $n = $groups['counts'][$k] ?? null; ?>
+            <label class="gopt"><input type="radio" name="group" value="<?= $k ?>" data-n="<?= (int) $n ?>"<?= $og === $k ? ' checked' : '' ?>><?= ic($gi[$k]) ?><span><?= esc($lab) ?></span><?php if ($n !== null): ?><em><?= $n ?></em><?php endif ?></label>
+            <?php if ($k === 'bus'): ?><div class="gsub" data-for="bus"><?php if ($groups['buses']): ?><select class="cx-in" name="bus_id" id="gBus" aria-label="Bus"><?php foreach ($groups['buses'] as $v): ?><option value="<?= $v['id'] ?>" data-n="<?= $v['n'] ?>"<?= (string) old('bus_id', null, false) === (string) $v['id'] ? ' selected' : '' ?>>Bus <?= esc($v['bus_no'] ?: $v['reg_no']) ?> · <?= esc($v['reg_no']) ?> — <?= $v['n'] ?> students</option><?php endforeach ?></select><?php else: ?><p class="small muted">No active buses yet. Add them in Transport Mgmt → Buses.</p><?php endif ?></div><?php endif ?>
+            <?php if ($k === 'trip'): ?><div class="gsub" data-for="trip"><?php if ($groups['trips']): ?><select class="cx-in" name="trip_id" id="gTrip" aria-label="Trip"><?php foreach ($groups['trips'] as $t): ?><option value="<?= $t['id'] ?>" data-n="<?= $t['n'] ?>"<?= (string) old('trip_id', null, false) === (string) $t['id'] ? ' selected' : '' ?>>Bus <?= esc($t['bus_no'] ?: $t['reg_no']) ?> · <?= esc($t['name']) ?> (<?= $t['direction'] === 'pickup' ? 'Pickup' : 'Drop' ?><?= $t['start_time'] ? ' ' . date('h:i A', strtotime($t['start_time'])) : '' ?>) — <?= $t['n'] ?> students</option><?php endforeach ?></select><?php else: ?><p class="small muted">No trips this session yet. Add them in Transport Mgmt → Bus Trips.</p><?php endif ?></div><?php endif ?>
+          <?php endforeach ?>
+          <p class="small muted" style="margin:6px 2px 0">“New” means admitted as a new student this session.</p>
+        </div>
+        <?php endif ?>
       </div>
     </section>
     <section class="card" style="display:grid;gap:12px">
@@ -262,17 +279,22 @@ $hints = ['circular' => 'A formal letter to families, e.g. a fee notice, holiday
   /* ---------- audience ---------- */
   var chips = <?= json_encode(array_values(array_filter($oldChips, static fn ($c) => is_array($c) && isset($c['id'], $c['label'])))) ?>;
   var aud = function () { return (f.querySelector('input[name=audience]:checked') || {}).value; };
-  var total = function () { var a = aud(); if (a === 'school') return schoolN; if (a === 'students') return chips.length;
+  var grp = function () { return (f.querySelector('input[name=group]:checked') || {}).value; };
+  var grpN = function () { var g = grp(); if (g === 'bus' || g === 'trip') { var sel = $(g === 'bus' ? '#gBus' : '#gTrip'); return sel && sel.selectedOptions[0] ? +sel.selectedOptions[0].dataset.n : 0; }
+    var r = f.querySelector('input[name=group]:checked'); return r ? +r.dataset.n : 0; };
+  var total = function () { var a = aud(); if (a === 'school') return schoolN; if (a === 'students') return chips.length; if (a === 'group') return grpN();
     return $$('#audSec input[name="sections[]"]:checked').reduce(function (s, c) { return s + (+c.dataset.n); }, 0); };
   var summary = function () { var a = aud(), n = total();
     $('#audSec').style.display = a === 'sections' ? '' : 'none'; $('#audStu').style.display = a === 'students' ? '' : 'none';
+    if ($('#audGrp')) { $('#audGrp').style.display = a === 'group' ? '' : 'none'; $$('.gsub').forEach(function (d) { d.style.display = d.dataset.for === grp() ? 'block' : 'none'; }); }
     $('#sumN').textContent = n.toLocaleString('en-IN');
     var secs = $$('#audSec input[name="sections[]"]:checked').length;
-    $('#sumT').textContent = (n === 1 ? 'student' : 'students') + (a === 'school' ? ' · whole school' : a === 'sections' ? ' · ' + secs + ' section' + (secs === 1 ? '' : 's') : ' · chosen one by one');
+    $('#sumT').textContent = (n === 1 ? 'student' : 'students') + (a === 'school' ? ' · whole school' : a === 'sections' ? ' · ' + secs + ' section' + (secs === 1 ? '' : 's') : a === 'group' ? ' · ' + ((f.querySelector('input[name=group]:checked') || {}).parentNode || { textContent: '' }).textContent.replace(/\d+$/, '').trim().toLowerCase() : ' · chosen one by one');
     $$('.clsAll').forEach(function (c) { var all = $$('#audSec input[data-c="' + c.dataset.c + '"][name="sections[]"]'), on = all.filter(function (x) { return x.checked; }).length; c.checked = on === all.length && on > 0; c.indeterminate = on > 0 && on < all.length; });
     $('#cStu').value = chips.map(function (c) { return c.id; }).join(','); $('#cChips').value = JSON.stringify(chips);
     $('#chips').innerHTML = chips.map(function (c, i) { return '<span>' + esc(c.label) + '<button type="button" data-x="' + i + '" aria-label="Remove ' + esc(c.label) + '">✕</button></span>'; }).join(''); };
   $$('input[name=audience]').forEach(function (r) { r.addEventListener('change', summary); });
+  if ($('#audGrp')) $('#audGrp').addEventListener('change', summary);
   $('#audSec').addEventListener('change', function (e) { if (e.target.classList.contains('clsAll')) $$('#audSec input[data-c="' + e.target.dataset.c + '"][name="sections[]"]').forEach(function (x) { x.checked = e.target.checked; }); summary(); });
   $('#chips').addEventListener('click', function (e) { var b = e.target.closest('[data-x]'); if (b) { chips.splice(+b.dataset.x, 1); summary(); } });
   var sq = $('#sq'), res = $('#sqRes'), timer;
@@ -297,7 +319,7 @@ $hints = ['circular' => 'A formal letter to families, e.g. a fee notice, holiday
     var box = document.createElement('div'); box.innerHTML = ed.innerHTML; clean(box); linkify(box);
     var html = box.innerHTML.trim(), text = (box.textContent || '').trim();
     var t = type(), n = total(), title = $('#cTitle').value.trim();
-    var err = !title ? 'Write a title.' : !text && !picked.length ? 'Write the message or attach a file.' : !n ? (aud() === 'sections' ? 'Tick at least one section.' : aud() === 'students' ? 'Add at least one student.' : 'No active students to send to.') : '';
+    var err = !title ? 'Write a title.' : !text && !picked.length ? 'Write the message or attach a file.' : !n ? (aud() === 'sections' ? 'Tick at least one section.' : aud() === 'students' ? 'Add at least one student.' : aud() === 'group' ? 'No active students are in that group right now.' : 'No active students to send to.') : '';
     if (err) { U.notify.error(err); if (!title) $('#cTitle').focus(); return; }
     $('#cBody').value = text ? html : '';
     var label = typeName;
