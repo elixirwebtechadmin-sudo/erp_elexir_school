@@ -41,6 +41,14 @@ $init  = implode('', array_map(static fn ($w) => mb_substr($w, 0, 1), array_slic
 .mc.due{background:color-mix(in srgb,var(--c-red) 8%,var(--surface));border-color:color-mix(in srgb,var(--c-red) 35%,transparent)}.mc.due .st{color:var(--c-red)}
 .mc.part .st{color:var(--c-amber)}.mc.next .st{color:var(--muted)}.mc.none{opacity:.5;cursor:default}
 .mc.sel-on{outline:2px solid var(--school);outline-offset:1px}
+.recv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,220px);gap:6px 14px;align-items:center;padding:12px 14px;margin-bottom:12px;border-radius:14px;background:color-mix(in srgb,var(--c-green) 8%,var(--surface));border:1.5px solid color-mix(in srgb,var(--c-green) 35%,transparent)}
+.recv label{display:grid;gap:2px;font-size:14px;min-width:0}.recv label small{font-size:12px;color:var(--muted);font-weight:500}
+.recv-in{display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);padding:0 12px;min-width:0}
+.recv-in:focus-within{border-color:var(--c-green);box-shadow:0 0 0 3px color-mix(in srgb,var(--c-green) 18%,transparent)}
+.recv-in span{font-weight:800;color:var(--muted);font-size:18px}
+.recv-in input{border:0!important;outline:0;background:transparent;font:inherit;font-size:22px;font-weight:800;min-height:48px;width:100%;min-width:0;padding:0!important;box-shadow:none!important;color:var(--ink)}
+.recv-msg{grid-column:1/-1;font-size:12.5px;color:var(--muted)}.recv-msg:empty{display:none}.recv-msg b{color:var(--ink)}.recv-msg.warn{color:#B85C00}
+@media(max-width:560px){.recv{grid-template-columns:1fr}}
 .paygrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
 @media(max-width:1100px){.paygrid{grid-template-columns:minmax(0,1fr)}}
 .lines{width:100%;border-collapse:collapse;font-size:13px}
@@ -144,6 +152,11 @@ $init  = implode('', array_map(static fn ($w) => mb_substr($w, 0, 1), array_slic
     <?= csrf_field() ?>
     <div class="paygrid">
       <div>
+        <div class="recv">
+          <label for="recv"><b>Amount received</b><small>Type what the parent is paying; it fills the oldest dues first</small></label>
+          <div class="recv-in"><span>₹</span><input type="number" id="recv" min="0" step="1" inputmode="decimal" placeholder="e.g. 3000" autocomplete="off"></div>
+          <div class="recv-msg" id="recvMsg" aria-live="polite"></div>
+        </div>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
           <label class="small muted" for="upto">Pay up to</label>
           <select id="upto" class="sel"><?php foreach ($months as $m): if (! isset($byM[$m['month_no']]) || (float) $byM[$m['month_no']]['due'] <= 0) { continue; } ?><option value="<?= $m['month_no'] ?>" <?= (int) $m['month_no'] === $upto ? 'selected' : '' ?>><?= $mn[$m['month_no']] ?> <?= $m['year'] ?></option><?php endforeach ?></select>
@@ -238,7 +251,7 @@ $init  = implode('', array_map(static fn ($w) => mb_substr($w, 0, 1), array_slic
   var f = $('#payForm'); if (!f) { document.querySelectorAll('.mc[data-upto]').forEach(function (c) { c.disabled = true; }); return; }
   var body = $('#lineBody'), fineTouched = false;
 
-  var draw = function () {
+  var drawOnly = function () {
     var upto = pos[+$('#upto').value] ? pos[+$('#upto').value].pos : 99, html = '', last = 0;
     lines.filter(function (l) { return pos[l.m] && pos[l.m].pos <= upto; }).forEach(function (l) {
       if (l.m !== last) { last = l.m; html += '<tr class="mrow"><td colspan="6">' + MN[l.m] + ' ' + pos[l.m].y + '</td></tr>'; }
@@ -250,6 +263,7 @@ $init  = implode('', array_map(static fn ($w) => mb_substr($w, 0, 1), array_slic
     document.querySelectorAll('.mc[data-upto]').forEach(function (c) { var p = pos[+c.dataset.upto]; c.classList.toggle('sel-on', !!p && p.pos <= upto && !c.dataset.paid); });
     fineTouched = false; calc();
   };
+  var draw = function () { drawOnly(); if (recv && recv.value) allocate(); else if (recv) syncRecv(); };
   var suggestFine = function () {
     var d = $('#paidOn').value, ms = {}, fine = 0;
     body.querySelectorAll('input[data-m]').forEach(function (i) { if ((parseFloat(i.value) || 0) > 0) ms[i.dataset.m] = 1; });
@@ -269,12 +283,47 @@ $init  = implode('', array_map(static fn ($w) => mb_substr($w, 0, 1), array_slic
     $('#payBtn').disabled = bad || heads + disc <= 0 || net < 0;
     return { heads: heads, disc: disc, net: net, bad: bad };
   };
-  body.addEventListener('input', calc);
-  $('#fine').addEventListener('input', function () { fineTouched = true; $('#fineHint').textContent = ''; calc(); });
-  $('#adj').addEventListener('input', calc);
-  $('#paidOn').addEventListener('change', function () { fineTouched = false; calc(); });
+  /* ---- amount received: fill oldest dues first ---- */
+  var recv = $('#recv'), recvMsg = $('#recvMsg');
+  var fill = function (amt) {
+    var inputs = [].slice.call(body.querySelectorAll('input[data-due]')), left = amt;
+    inputs.forEach(function (i) { var due = +i.dataset.due, take = Math.min(due, Math.max(0, left)); take = Math.round(take * 100) / 100; i.value = take; left = Math.round((left - take) * 100) / 100; });
+    body.querySelectorAll('input[data-disc]').forEach(function (i) { i.value = 0; });
+    return left;
+  };
+  var allocate = function () {
+    var amt = Math.round((parseFloat(recv.value) || 0) * 100) / 100; recvMsg.className = 'recv-msg';
+    if (!(amt > 0)) { recvMsg.textContent = ''; return; }
+    // move "Pay up to" forward when the amount covers later months
+    var all = lines.slice().sort(function (a, b) { return pos[a.m].pos - pos[b.m].pos; }), cum = 0, need = null;
+    for (var k = 0; k < all.length; k++) { cum += all[k].due; if (cum >= amt - 0.001) { need = all[k].m; break; } }
+    var target = need !== null ? need : (all.length ? all[all.length - 1].m : null), cur = pos[+$('#upto').value];
+    if (target !== null && (!cur || pos[target].pos > cur.pos || need !== null) && $('#upto').querySelector('option[value="' + target + '"]')) { if (+$('#upto').value !== target) { $('#upto').value = target; drawOnly(); } }
+    // fees get the amount less the late fine (plus any adjustment); the fine follows the months paid, so settle it in a few rounds
+    var adj = parseFloat($('#adj').value) || 0, fine = fineTouched ? (parseFloat($('#fine').value) || 0) : 0, left = 0;
+    for (var r = 0; r < 4; r++) { left = fill(Math.max(0, amt - fine + adj)); if (fineTouched) break; var nf = suggestFine(); if (Math.abs(nf - fine) < 0.01) break; fine = nf; }
+    if (!fineTouched) { $('#fine').value = fine; $('#fineHint').textContent = fine ? '(suggested)' : ''; }
+    var t = calc(true);
+    var paidFull = 0, part = null;
+    body.querySelectorAll('input[data-due]').forEach(function (i) { var v = parseFloat(i.value) || 0, d = +i.dataset.due; if (v >= d - 0.001 && v > 0) paidFull++; else if (v > 0) part = i; });
+    var bits = [];
+    if (paidFull) bits.push(paidFull + ' fee line' + (paidFull === 1 ? '' : 's') + ' paid in full');
+    if (part) bits.push(part.getAttribute('aria-label').replace('Paying for ', '') + ' part paid ' + money(parseFloat(part.value)) + ' of ' + money(+part.dataset.due));
+    if (fine) bits.push('includes ' + money(fine) + ' late fine');
+    var text = bits.join(' · ');
+    if (left > 0.001) { recvMsg.classList.add('warn'); text += (text ? '. ' : '') + money(left) + ' is more than everything due, so only ' + money(t.net) + ' will be collected.'; }
+    else if (amt < fine) { recvMsg.classList.add('warn'); text = 'The amount is less than the late fine (' + money(fine) + '). Lower the fine or take more.'; }
+    recvMsg.innerHTML = esc(text).replace(/(₹[\d,\.]+)/g, '<b>$1</b>');
+  };
+  recv.addEventListener('input', allocate);
+  body.addEventListener('input', function () { calc(); syncRecv(); });
+  $('#fine').addEventListener('input', function () { fineTouched = true; $('#fineHint').textContent = ''; if (recv.value) allocate(); else calc(); });
+  $('#adj').addEventListener('input', function () { if (recv.value) allocate(); else calc(); });
+  // when amounts are typed line by line, show their total in "Amount received"
+  var syncRecv = function () { var t = calc(true); recv.value = t.net > 0 ? Math.round(t.net * 100) / 100 : ''; recvMsg.textContent = ''; };
+  $('#paidOn').addEventListener('change', function () { fineTouched = false; if (recv.value) allocate(); else calc(); });
   $('#upto').addEventListener('change', draw);
-  $('#fullBtn').onclick = function () { body.querySelectorAll('input[data-due]').forEach(function (i) { i.value = i.dataset.due; }); body.querySelectorAll('input[data-disc]').forEach(function (i) { i.value = 0; }); calc(); };
+  $('#fullBtn').onclick = function () { body.querySelectorAll('input[data-due]').forEach(function (i) { i.value = i.dataset.due; }); body.querySelectorAll('input[data-disc]').forEach(function (i) { i.value = 0; }); calc(); syncRecv(); };
   document.querySelectorAll('.mc[data-upto]').forEach(function (c) { c.onclick = function () { if (c.dataset.paid) return; var o = $('#upto').querySelector('option[value="' + c.dataset.upto + '"]'); if (!o) return; $('#upto').value = c.dataset.upto; draw(); $('#paySec').scrollIntoView({ behavior: 'smooth', block: 'start' }); }; });
   var refLbl = { Cheque: 'Cheque no.', 'Bank Transfer': 'Transaction / UTR no.', UPI: 'UPI transaction ID', DD: 'DD no.', Card: 'Card transaction no. (optional)' };
   f.addEventListener('change', function (e) { if (e.target.name !== 'mode') return; var m = e.target.value; $('#refBox').style.display = m === 'Cash' ? 'none' : ''; $('#refLbl').textContent = refLbl[m] || 'Reference no.'; $('#ref').required = ['Cheque', 'Bank Transfer', 'UPI', 'DD'].indexOf(m) > -1; });
