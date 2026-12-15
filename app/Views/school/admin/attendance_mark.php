@@ -17,9 +17,6 @@ $prev   = date('Y-m-d', strtotime($date . ' -1 day'));
 $next   = date('Y-m-d', strtotime($date . ' +1 day'));
 ?>
 <style>
-.ttabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
-.ttabs a{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:7px 14px;font-size:13px;font-weight:600;color:var(--muted)}
-.ttabs a.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 .am{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}@media(max-width:1100px){.am{grid-template-columns:minmax(0,1fr)}}
 .am>*{min-width:0}
 .pick{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:14px}
@@ -78,7 +75,6 @@ tr.unsaved td:first-child{box-shadow:inset 3px 0 0 var(--c-amber)}
   <div><h1><?= $cfg['label'] ?> attendance</h1><p><?= ['class' => 'Mark each section’s attendance for the day. Everyone starts as Present; change only the absent ones and save.', 'bus' => 'Mark who boarded the bus, for each trip (pickup to school, drop home).', 'hostel' => 'Hostel roll call for each building: present, absent, or on leave (gone home / out pass).'][$type] ?></p></div>
   <div class="page-actions"><a class="btn btn-ghost" href="<?= esc($base . '/attendance/report/daily?type=' . $type . ($dim ? '&dim=' . $dim : ''), 'attr') ?>"><?= ic('report') ?>Reports</a></div>
 </section>
-<nav class="ttabs" aria-label="Attendance type"><?php foreach (Attendance::TYPES as $k => $c): ?><a class="<?= $k === $type ? 'on' : '' ?>" href="?type=<?= $k ?>&date=<?= $date ?>"><?= $c['label'] ?> attendance</a><?php endforeach ?></nav>
 <div class="am">
 <section class="card blue">
   <form method="get" class="pick" id="pickF">

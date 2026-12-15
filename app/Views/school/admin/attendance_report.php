@@ -14,12 +14,6 @@ $classes = [];
 foreach ($sections as $s) { $classes[$s['class_id']] = $s['class_name']; }
 ?>
 <style>
-.ttabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.ttabs a{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:7px 14px;font-size:13px;font-weight:600;color:var(--muted)}
-.ttabs a.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
-.vtabs{display:flex;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;width:max-content;max-width:100%;margin-bottom:14px;background:var(--surface)}
-.vtabs a{padding:9px 16px;font-size:13px;font-weight:700;color:var(--muted);border-left:1px solid var(--line)}.vtabs a:first-child{border-left:0}
-.vtabs a.on{background:var(--school);color:#fff}
 .fl{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:14px}
 .fl label{display:grid;gap:4px;font-size:11.5px;color:var(--muted);font-weight:600}
 .dd{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--surface);color:var(--ink);font:inherit;font-size:13.5px;max-width:100%}
@@ -46,14 +40,11 @@ foreach ($sections as $s) { $classes[$s['class_id']] = $s['class_name']; }
 .pill{font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;color:#fff}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-bottom:8px}
 .tools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
-@media print{.ttabs,.vtabs,.fl,.tools,.page-actions{display:none!important}.gwrap{max-height:none;overflow:visible;border:0}}
-</style>
+@media print{</style>
 <section class="page-head">
   <div><h1><?= $views[$view] ?> <?= strtolower($cfg['label']) ?> attendance</h1><p>Attendance % = Present ÷ (Present + Absent<?= isset($st['L']) ? ' + Leave' : '' ?>)<?= isset($st['H']) ? '; holidays don’t count' : '' ?>. <?= $first ? 'Session: ' . date('d M Y', strtotime($first)) . ' – ' . date('d M Y', strtotime($last)) . '.' : '' ?></p></div>
   <div class="page-actions"><a class="btn btn-brand" href="<?= esc($base . '/attendance/mark?type=' . $type . ($dim ? '&dim=' . $dim : ''), 'attr') ?>"><?= ic('check') ?>Mark <?= strtolower($cfg['label']) ?> attendance</a></div>
 </section>
-<nav class="ttabs" aria-label="Attendance type"><?php foreach (Attendance::TYPES as $k => $c): ?><a class="<?= $k === $type ? 'on' : '' ?>" href="<?= esc($base . '/attendance/report/' . $view . '?type=' . $k, 'attr') ?>"><?= $c['label'] ?></a><?php endforeach ?></nav>
-<nav class="vtabs" aria-label="Report"><?php foreach ($views as $k => $l): ?><a class="<?= $k === $view ? 'on' : '' ?>" href="<?= esc($base . '/attendance/report/' . $k . '?' . http_build_query(['type' => $type] + $keep), 'attr') ?>"><?= $l ?></a><?php endforeach ?></nav>
 <section class="card blue">
   <form method="get" class="fl" id="fl">
     <input type="hidden" name="type" value="<?= $type ?>">

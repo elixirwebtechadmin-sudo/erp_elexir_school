@@ -325,7 +325,7 @@ class Attendance extends BaseSchool
         $dim  = $this->dim($type);
         $f    = $this->f();
         $data = ['title' => ['daily' => 'Daily', 'monthly' => 'Monthly', 'yearly' => 'Yearly', 'range' => 'From–to'][$view] . ' ' . strtolower(self::TYPES[$type]['label']) . ' attendance',
-            'page' => $type === 'class' ? 'att-' . $view : 'att-' . $type . '-report', 'view' => $view, 'type' => $type, 'cfg' => self::TYPES[$type], 'dim' => $dim, 'f' => $f] + $this->lookups();
+            'page' => $type === 'class' ? 'att-' . $view : 'att-' . $type . '-' . $view, 'view' => $view, 'type' => $type, 'cfg' => self::TYPES[$type], 'dim' => $dim, 'f' => $f] + $this->lookups();
         $needGroup = $type === 'class' ? ($f['section'] || $f['class']) : true;
         if ($view === 'daily') {
             $data['date']    = $this->date($this->request->getGet('date'));
