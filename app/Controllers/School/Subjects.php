@@ -206,6 +206,11 @@ class Subjects extends BaseSchool
         $this->db->transStart();
         foreach ($valid as $sec) {
             $this->db->table('section_subjects')->where(['session_id' => $ses, 'section_id' => $sec['id']])->delete();
+            $gone = $this->db->table('subject_teachers')->where(['session_id' => $ses, 'section_id' => $sec['id']]);   // teachers of subjects no longer taught there
+            if ($subjects) {
+                $gone->whereNotIn('subject_id', $subjects);
+            }
+            $gone->delete();
             if ($subjects) {
                 $this->db->table('section_subjects')->insertBatch(array_map(static fn ($sub) => ['school_id' => $sid, 'session_id' => $ses, 'section_id' => $sec['id'], 'subject_id' => $sub], $subjects));
             }

@@ -50,6 +50,11 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->post('admission/sibling/find', 'Admission::findParent/$1');
     $routes->post('admission/sibling', 'Admission::createSibling/$1');
     $routes->get('admission/done', 'Admission::done/$1');
+    $routes->get('config/class-teachers', 'Teachers::classTeachers/$1');                           // class teacher & subject teachers per session
+    $routes->post('config/class-teachers', 'Teachers::saveClassTeachers/$1');
+    $routes->get('config/subject-teachers', 'Teachers::subjectTeachers/$1');
+    $routes->post('config/subject-teachers', 'Teachers::saveSubjectTeachers/$1');
+    $routes->post('config/teachers/copy', 'Teachers::copy/$1');
     $routes->get('fees/heads', 'FeeSetup::headsPage/$1');                                          // fee management: setup
     $routes->post('fees/heads', 'FeeSetup::saveHead/$1');
     $routes->post('fees/heads/(:num)/delete', 'FeeSetup::deleteHead/$1/$2');
