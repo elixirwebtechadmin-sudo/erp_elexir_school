@@ -14,9 +14,9 @@
 .rep{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface-2);margin-bottom:8px}.rep .w{font-size:12px;color:var(--muted);margin-bottom:4px}.rep p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 <section class="page-head">
-  <div><h1>Inbox</h1><p>Replies from parents and students to your assignments, homework and messages. Unread ones are bold and on top; opening one marks it read.</p></div>
-  <div class="page-actions"><a class="btn btn-brand" href="<?= esc($base . '/comm/compose', 'attr') ?>"><?= ic('send') ?>Compose</a></div>
+  <div><h1><?= esc($title) ?></h1><p>Replies from parents and students<?= $type ? ' to your ' . esc(strtolower(Messaging::TYPES[$type][1])) : ' to your assignments, homework and messages' ?>. Unread ones are bold and on top; opening one marks it read.</p></div>
 </section>
+<?= view('school/admin/_comm_tabs', ['tabs' => $tabs, 'base' => $base]) ?>
 <section class="card">
   <div class="tf" id="filters"><label><input type="checkbox" id="fUnread"<?= $unread ? ' checked' : '' ?>> Only unread <span class="muted" id="uN">(<?= $unread ?>)</span></label></div>
   <div id="iTable"></div>
@@ -37,7 +37,7 @@
   var dt = new U.DataTable('#iTable', { title: 'Inbox', filename: 'replies', pageSize: 25, pageSizes: [25, 50, 100], toolbar: $('#filters'), searchPlaceholder: 'Search student, message or reply…',
     emptyText: 'No replies here. Turn on “Families can reply” when you send, and replies will arrive here.',
     onRowClick: function (r) { show(r); },
-    server: { url: base + 'inbox/data', params: function () { return { unread: $('#fUnread').checked ? 1 : 0 }; } },
+    server: { url: base + 'inbox/data', params: function () { return { unread: $('#fUnread').checked ? 1 : 0, type: <?= json_encode($type ?? '') ?> }; } },
     columns: [
       { key: 'name', label: 'From', primary: true, render: function (r) { return (r.read_at ? '' : '<span class="ib-dot" aria-label="Unread"></span>') + '<span class="ib-t">' + esc(r.name) + '</span><div class="small muted">' + esc(r.class_name + '-' + r.section) + (r.by_name ? ' · ' + esc(r.by_name) : '') + '</div>'; }, exportValue: function (r) { return r.name; } },
       { key: 'body', label: 'Reply', sortable: false, render: function (r) { return '<div class="ib-x">' + (r.body ? esc(r.body) : '<i>File only</i>') + '</div>' + (+r.files ? '<div class="small muted">📎 ' + r.files + ' file' + (+r.files === 1 ? '' : 's') + '</div>' : ''); }, exportValue: function (r) { return r.body; } },

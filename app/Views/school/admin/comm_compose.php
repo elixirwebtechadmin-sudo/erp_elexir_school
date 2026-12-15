@@ -75,9 +75,9 @@ $hints = ['circular' => 'A formal letter to families, e.g. a fee notice, holiday
 .drop b{color:var(--school)}
 </style>
 <section class="page-head">
-  <div><h1>Compose</h1><p>Send a circular, notice, assignment, homework, diary note or message. It goes to the active students of <?= esc($session['label'] ?? 'this session') ?> you choose, and you can see who has opened it.</p></div>
-  <div class="page-actions"><a class="btn btn-ghost" href="<?= esc($base . '/comm/inbox', 'attr') ?>"><?= ic('inbox') ?>Inbox<?= $unread ? ' (' . $unread . ')' : '' ?></a></div>
+  <div><h1><?= $tabs['type'] ? 'New ' . strtolower(Messaging::TYPES[$tabs['type']][0]) : 'Compose' ?></h1><p>Send a circular, notice, assignment, homework, diary note or message. It goes to the active students of <?= esc($session['label'] ?? 'this session') ?> you choose, and you can see who has opened it.</p></div>
 </section>
+<?= view('school/admin/_comm_tabs', ['tabs' => $tabs, 'base' => $base]) ?>
 <form method="post" action="<?= esc($base . '/comm/send', 'attr') ?>" enctype="multipart/form-data" id="cForm" novalidate>
 <?= csrf_field() ?>
 <div class="cx">

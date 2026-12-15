@@ -27,11 +27,36 @@ class Communication extends BaseSchool
         return (int) $this->db->query('SELECT COUNT(*) n FROM message_replies r JOIN messages m ON m.id = r.message_id WHERE m.school_id = ? AND r.read_at IS NULL AND m.status = "Sent"', [$this->sid()])->getRow()->n;
     }
 
+    /** The type a page is working in (from ?type=), or null for "all" */
+    protected function ctx(): ?string
+    {
+        $t = (string) $this->request->getGet('type');
+
+        return isset(Messaging::TYPES[$t]) ? $t : null;
+    }
+
+    /** Counts shown on the Compose / Sent / Inbox / Trash buttons, for one type or all */
+    protected function tabs(?string $type, string $on): array
+    {
+        $w = $type ? ' AND m.type = ' . $this->db->escape($type) : '';
+        $r = $this->db->query('SELECT SUM(m.status = "Sent") sent, SUM(m.status = "Trash") trash FROM messages m WHERE m.school_id = ?' . $w, [$this->sid()])->getRowArray();
+        $u = $this->db->query('SELECT COUNT(*) n FROM message_replies x JOIN messages m ON m.id = x.message_id WHERE m.school_id = ? AND m.status = "Sent" AND x.read_at IS NULL' . $w, [$this->sid()])->getRow()->n;
+
+        return ['type' => $type, 'on' => $on, 'sent' => (int) $r['sent'], 'trash' => (int) $r['trash'], 'unread' => (int) $u];
+    }
+
+    /** Menu item to light up: the type's own item when working inside a type */
+    protected function pageKey(?string $type, string $fallback): string
+    {
+        return $type ? 'comm-' . $type : $fallback;
+    }
+
     /* ------------------------------------------------------------------ compose & send */
 
     public function compose(string $slug)
     {
         $type = (string) $this->request->getGet('type');
+        $ctx  = $this->ctx();
         $sections = $this->db->query('SELECT sec.id, sec.name, c.id class_id, c.name class_name,
                 (SELECT COUNT(*) FROM student_enrollments e JOIN students st ON st.id = e.student_id AND st.status = "Active" WHERE e.section_id = sec.id AND e.session_id = ?) students
             FROM sections sec JOIN classes c ON c.id = sec.class_id
@@ -39,7 +64,7 @@ class Communication extends BaseSchool
             JOIN session_sections x ON x.section_id = sec.id AND x.session_id = ? AND x.is_active = 1
             WHERE c.school_id = ? ORDER BY c.sort_order, c.id, sec.name', [$this->ses(), $this->ses(), $this->ses(), $this->sid()])->getResultArray();
 
-        return $this->render('comm_compose', ['title' => 'Compose', 'page' => 'comm-compose', 'type' => isset(Messaging::TYPES[$type]) ? $type : 'circular', 'sections' => $sections,
+        return $this->render('comm_compose', ['title' => 'Compose', 'page' => $this->pageKey($ctx, 'comm-compose'), 'tabs' => $this->tabs($ctx, 'compose'), 'type' => isset(Messaging::TYPES[$type]) ? $type : 'circular', 'sections' => $sections,
             'schoolCount' => count(Messaging::recipients($this->sid(), $this->ses(), 'school', [])),
             'subjects' => $this->db->table('subjects')->select('id, name')->where('school_id', $this->sid())->orderBy('name')->get()->getResultArray(), 'unread' => $this->unreadReplies()]);
     }
@@ -135,12 +160,16 @@ class Communication extends BaseSchool
     {
         $type = isset(Messaging::TYPES[$type]) ? $type : 'all';
 
-        return $this->render('comm_list', ['title' => $type === 'all' ? 'Sent' : Messaging::TYPES[$type][1], 'page' => 'comm-' . $type, 'type' => $type, 'trash' => false, 'unread' => $this->unreadReplies()]);
+        $ctx  = $type === 'all' ? null : $type;
+
+        return $this->render('comm_list', ['title' => $type === 'all' ? 'Sent' : Messaging::TYPES[$type][1], 'page' => 'comm-' . $type, 'type' => $type, 'trash' => false, 'unread' => $this->unreadReplies(), 'tabs' => $this->tabs($ctx, 'sent')]);
     }
 
     public function trash(string $slug)
     {
-        return $this->render('comm_list', ['title' => 'Trash', 'page' => 'comm-trash', 'type' => 'all', 'trash' => true, 'unread' => $this->unreadReplies()]);
+        $ctx = $this->ctx();
+
+        return $this->render('comm_list', ['title' => $ctx ? Messaging::TYPES[$ctx][1] . ' · Trash' : 'Trash', 'page' => $this->pageKey($ctx, 'comm-trash'), 'type' => $ctx ?? 'all', 'trash' => true, 'unread' => $this->unreadReplies(), 'tabs' => $this->tabs($ctx, 'trash')]);
     }
 
     public function listData(string $slug)
@@ -211,7 +240,7 @@ class Communication extends BaseSchool
             JOIN student_enrollments e ON e.id = r.enrollment_id JOIN classes c ON c.id = e.class_id JOIN sections sec ON sec.id = e.section_id
             WHERE r.message_id = ? GROUP BY c.id, sec.id, c.name, sec.name, c.sort_order ORDER BY c.sort_order, sec.name', [$id])->getResultArray();
 
-        return $this->render('comm_message', ['title' => $m['title'], 'page' => 'comm-' . $m['type'], 'm' => $m, 'stats' => $stats, 'bySection' => $bySection,
+        return $this->render('comm_message', ['title' => $m['title'], 'page' => 'comm-' . $m['type'], 'tabs' => $this->tabs($m['type'], 'sent'), 'm' => $m, 'stats' => $stats, 'bySection' => $bySection,
             'files' => $this->db->table('message_files')->where('message_id', $id)->where('reply_id IS NULL')->get()->getResultArray()]);
     }
 
@@ -264,7 +293,9 @@ class Communication extends BaseSchool
 
     public function inbox(string $slug)
     {
-        return $this->render('comm_inbox', ['title' => 'Inbox', 'page' => 'comm-inbox', 'unread' => $this->unreadReplies()]);
+        $ctx = $this->ctx();
+
+        return $this->render('comm_inbox', ['title' => $ctx ? Messaging::TYPES[$ctx][1] . ' · Inbox' : 'Inbox', 'page' => $this->pageKey($ctx, 'comm-inbox'), 'type' => $ctx, 'unread' => $this->tabs($ctx, 'inbox')['unread'], 'tabs' => $this->tabs($ctx, 'inbox')]);
     }
 
     public function inboxData(string $slug)
@@ -276,6 +307,9 @@ class Communication extends BaseSchool
             ->where(['m.school_id' => $this->sid(), 'm.status' => 'Sent']);
         if ($this->request->getGet('unread') === '1') {
             $b->where('x.read_at IS NULL');
+        }
+        if ($t = $this->ctx()) {
+            $b->where('m.type', $t);
         }
 
         return ServerTable::respond($b, ['search' => ['st.name', 'm.title', 'x.body'], 'sort' => ['created_at' => 'x.created_at', 'name' => 'st.name'], 'default' => ['x.read_at IS NULL DESC, x.created_at', 'DESC'],

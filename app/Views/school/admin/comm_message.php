@@ -31,10 +31,10 @@ $box = Messaging::TYPES[$m['type']];
 <section class="page-head">
   <div><h1><?= esc($box[0]) ?> tracking</h1><p>Who received it, who has seen it in their list, who opened it (and how many times), and who replied. Updates as families open it.</p></div>
   <div class="page-actions">
-    <a class="btn btn-ghost" href="<?= esc($base . '/comm/list/' . $m['type'], 'attr') ?>">← <?= esc($box[1]) ?></a>
     <a class="btn btn-ghost" href="?" title="Refresh numbers"><?= ic('refresh') ?>Refresh</a>
   </div>
 </section>
+<?= view('school/admin/_comm_tabs', ['tabs' => $tabs, 'base' => $base]) ?>
 <?php if ($m['status'] === 'Trash'): ?><div class="card" style="border-color:var(--c-red);color:var(--c-red);font-weight:600">This is in Trash. Families can’t see it until you restore it.</div><?php endif ?>
 <div class="tk" role="group" aria-label="Filter students by status">
   <button type="button" data-s="" class="on"><small>Students</small><b><?= number_format($t['total']) ?></b><i>received it</i></button>

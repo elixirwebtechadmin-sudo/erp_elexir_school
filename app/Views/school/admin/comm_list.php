@@ -17,10 +17,10 @@ $desc = $trash ? 'Messages you moved to trash. Families can’t see them. Restor
 </style>
 <section class="page-head">
   <div><h1><?= esc($title) ?></h1><p><?= $desc ?></p></div>
-  <div class="page-actions"><?php if (! $trash): ?><a class="btn btn-brand" href="<?= esc($base . '/comm/compose' . ($type !== 'all' ? '?type=' . $type : ''), 'attr') ?>"><?= ic('send') ?>New <?= $one ?></a><?php else: ?><a class="btn btn-ghost" href="<?= esc($base . '/comm/compose', 'attr') ?>"><?= ic('send') ?>Compose</a><?php endif ?></div>
 </section>
+<?= view('school/admin/_comm_tabs', ['tabs' => $tabs, 'base' => $base]) ?>
 <section class="card">
-  <?php if ($trash): ?><div class="tf" id="filters"><label class="small muted" style="display:grid;gap:4px;font-weight:600">Type<select id="fType"><option value="">All types</option><?php foreach (Messaging::TYPES as $k => [$o, $many]): ?><option value="<?= $k ?>"><?= $many ?></option><?php endforeach ?></select></label></div><?php endif ?>
+  <?php if ($trash && $type === 'all'): ?><div class="tf" id="filters"><label class="small muted" style="display:grid;gap:4px;font-weight:600">Type<select id="fType"><option value="">All types</option><?php foreach (Messaging::TYPES as $k => [$o, $many]): ?><option value="<?= $k ?>"><?= $many ?></option><?php endforeach ?></select></label></div><?php endif ?>
   <div id="mTable"></div>
 </section>
 <form method="post" id="bulkF" action="<?= esc($base . '/comm/bulk', 'attr') ?>" hidden><?= csrf_field() ?><input type="hidden" name="act"><input type="hidden" name="ids"></form>
@@ -50,7 +50,7 @@ $desc = $trash ? 'Messages you moved to trash. Families can’t see them. Restor
         : '<a class="act" href="' + base + 'message/' + r.id + '" title="View tracking" aria-label="View"><?= str_replace("'", "\\'", ic('eye', 'width:15px;height:15px')) ?></a> <button type="button" class="act" data-action="trash" title="Move to trash" aria-label="Move to trash" style="color:var(--c-red)"><?= str_replace("'", "\\'", ic('trash', 'width:15px;height:15px')) ?></button>'; } }
   ];
   var dt = new U.DataTable('#mTable', { title: <?= json_encode($title) ?>, filename: <?= json_encode('messages-' . ($trash ? 'trash' : $type)) ?>, pageSize: 25, pageSizes: [25, 50, 100],
-    searchPlaceholder: 'Search title, class or sender…', emptyText: trash ? 'Trash is empty.' : 'Nothing sent yet. Use “New <?= $one ?>” to send the first one.', selectable: true, toolbar: document.getElementById('filters'),
+    searchPlaceholder: 'Search title, class or sender…', emptyText: trash ? 'Trash is empty.' : 'Nothing sent yet. Use Compose above to send the first <?= $one ?>.', selectable: true, toolbar: document.getElementById('filters'),
     selectionActions: trash ? [{ label: 'Restore selected', onClick: function (s) { ask('restore', s); } }, { label: 'Delete selected forever', danger: true, onClick: function (s) { ask('purge', s); } }]
       : [{ label: 'Move selected to trash', danger: true, onClick: function (s) { ask('trash', s); } }],
     server: { url: base + 'data', params: function () { var t = document.getElementById('fType'); return { type: t ? t.value : <?= json_encode($type) ?>, trash: trash ? 1 : 0 }; } }, columns: cols });
