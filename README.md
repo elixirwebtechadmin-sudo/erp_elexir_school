@@ -166,6 +166,12 @@ A multi-school ERP on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**. It h
   - Aadhaar is kept as the last 4 digits plus a lookup code only
   - a "profile complete" meter
   - password change with show/hide and a strength meter
+- **Dashboard:** a “today at school” board (greeting, date, students on roll, birthdays, logins today, quick links, today's attendance % with a present / absent / not-marked bar), then:
+  - **Fees:** billed, paid and due till this month, whole-session due, collection rate, received today / this month / this session (carry-forward notes not counted), daily receipts for 30 days, receipts by fee head (today / month / session), monthly billing chart, top defaulters (open their fee page), class-wise table you can sort
+  - **Attendance:** any date with a day stepper, chips, class and section table (“only sections not marked”), 14-day trend
+  - **Logins today:** last sign-in per user, counts by staff / parents / students / admin, failed sign-in attempts
+  - **School calendar:** month grid with holidays, exams, fee due dates, circulars and notices, homework due, staff leave and birthdays; click a day, or see what's coming in the next 30 days
+  - Each panel loads separately and is cached for 2 minutes; class-wise fees and the calendar load only when scrolled to; Refresh fetches fresh figures (once a minute). Works in dark mode and on phones.
 - **Promotion → Student Promotion:** move students into the next session one section at a time. For each student choose Promote (next class), Detain (same class), Passed out or Left; the target class follows the choice and can be changed. Options:
   - carry unpaid fees forward as one **“Previous Due”** bill line in the new session's first fee month. The old session gets a carry-forward note (`/CF/` number, not a payment, not counted in collections, can't be cancelled from Fee Receipts), so nothing is counted twice; parents see the amount as “moved to next session”
   - make the new session's fee bills now, keep roll numbers when free, keep the fee concession

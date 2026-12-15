@@ -19,6 +19,7 @@ $routes->get('track/(:alphanum)/update', 'Track::get/$1');            // for GPS
 // School admin panel: /s/{slug}/admin
 $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', 'filter' => 'schoolauth:admin'], static function ($routes) {
     $routes->get('/', 'Dashboard::index/$1');
+    $routes->get('dashboard/data', 'Dashboard::data/$1');                                     // dashboard panels (JSON, cached 2 min)
     $routes->get('config', 'Configuration::index/$1');
     $routes->post('config/sessions/(:num)/(:alpha)', 'Configuration::session/$1/$2/$3');      // activate | deactivate | current
     $routes->post('config/classes', 'Configuration::addClass/$1');
