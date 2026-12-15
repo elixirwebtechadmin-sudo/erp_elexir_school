@@ -202,6 +202,17 @@ A multi-school ERP on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**. It h
 - **Timetable:** the child’s class timetable in use, a tab per day (today first, the current period highlighted) with times, teachers and breaks, and a whole-week view; a substitute teacher today or tomorrow is shown on that period.
 - **Library & E-Books:** books borrowed now with return dates (late days and fine so far), returned books, and the e-book shelf for the child’s class with covers; tap to read in the app (download only if the school allows it).
 
+### Super admin: extra services and school admin passwords
+
+- **Extra Services** (Platform menu): bill schools for anything beyond the ERP package, such as domain, hosting renewal, SSL, AMC, website or page design, custom work, training, SMS credits.
+  - **One-time bill:** any number of lines (service, description, period, qty, rate, GST 0/5/12/18/28%), a discount, a note, a bill date and a pay-by date
+  - **Subscription:** one service billed every month, quarter, half-year or year from a first bill date, with an optional end date. Each bill is made on its date (and missed periods are caught up), due 15 days later. Pause / resume (paused time is not billed), end, change the price or dates for future bills, or "bill the next period now"
+  - Printable tax invoice with your company details and GSTIN, numbered by financial year (EWT/SV/2627/0001); record payment (mode, UTR), remove payment, cancel with a reason (stays listed, not counted); WhatsApp reminder or thank-you to the school
+  - Totals for the financial year, due and overdue, renewals in the next 30 days, filters and CSV; overdue bills show a red count in the menu; each school's page lists its extra-service bills and subscriptions
+  - **Service list:** the services you sell with their usual price, GST and whether they repeat; picking one fills the bill line
+  - Team roles get the same access as for subscription receipts (change it in Users & Roles → "services"); bills are made by the daily `php spark receipts:generate` cron and on the first super admin page of the day
+- **Reset a school admin's password** from the school's page or Users & Roles → School admins: make a strong one or type one. It is shown once with Copy and WhatsApp buttons, can switch the login back on, and is never logged (the log and school history only say it was reset).
+
 ## Setup
 
 ```bash

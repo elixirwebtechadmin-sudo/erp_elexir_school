@@ -341,6 +341,7 @@ $routes->group('super-admin', ['namespace' => 'App\Controllers\SuperAdmin', 'fil
         $routes->post('(:num)/status', 'Schools::status/$1');
         $routes->post('(:num)/modules', 'Schools::modules/$1');
         $routes->post('(:num)/generate', 'Schools::generate/$1');
+        $routes->post('(:num)/admins/(:num)/password', 'Schools::adminPassword/$1/$2');   // reset a school admin's password (JSON; shown once)
     });
 
     $routes->group('sessions', ['filter' => 'saauth:sessions'], static function ($routes) {
@@ -348,6 +349,20 @@ $routes->group('super-admin', ['namespace' => 'App\Controllers\SuperAdmin', 'fil
         $routes->post('/', 'Sessions::create');
         $routes->post('(:num)/current', 'Sessions::makeCurrent/$1');
         $routes->post('(:num)/delete', 'Sessions::delete/$1');
+    });
+
+    $routes->group('services', ['filter' => 'saauth:services'], static function ($routes) {   // extra services: one-time bills and subscriptions
+        $routes->get('/', 'Services::index');
+        $routes->get('bills', 'Services::billsList');
+        $routes->get('subscriptions', 'Services::subsList');
+        $routes->get('new', 'Services::new');
+        $routes->post('/', 'Services::create');
+        $routes->get('bills/(:num)', 'Services::show/$1');
+        $routes->post('bills/(:num)/pay', 'Services::pay/$1');
+        $routes->post('bills/(:num)/unpay', 'Services::unpay/$1');
+        $routes->post('bills/(:num)/cancel', 'Services::cancel/$1');
+        $routes->post('subscriptions/(:num)/(:segment)', 'Services::subAction/$1/$2');
+        $routes->post('items', 'Services::saveItem');
     });
 
     $routes->group('receipts', ['filter' => 'saauth:receipts'], static function ($routes) {

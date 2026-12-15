@@ -263,7 +263,7 @@ class Schools extends BaseSA
             ->where('r.school_id', $id)->orderBy('r.period_start', 'DESC')->get()->getResultArray();
         $modules = $this->db->query('SELECT m.*, COALESCE(sm.mode, "default") mode, COALESCE(sm.enabled, 1) enabled FROM module_types m
             LEFT JOIN school_modules sm ON sm.module_id = m.id AND sm.school_id = ? ORDER BY m.built_in DESC, m.name', [$id])->getResultArray();
-        $admins = $this->db->table('users u')->select('u.*, r.name role')->join('roles r', 'r.id = u.role_id')->where('u.school_id', $id)
+        $admins = $this->db->table('users u')->select('u.id, u.name, u.email, u.username, u.status, u.last_login_at, r.name role, r.role_key')->join('roles r', 'r.id = u.role_id')->where('u.school_id', $id)
             ->whereIn('r.role_key', ['school_admin', 'teacher'])->get()->getResultArray();
         $history = $this->db->table('school_history h')->select('h.*, u.name by_name')->join('users u', 'u.id = h.created_by', 'left')
             ->where('h.school_id', $id)->orderBy('h.created_at', 'DESC')->orderBy('h.id', 'DESC')->limit(15)->get()->getResultArray();
@@ -271,11 +271,13 @@ class Schools extends BaseSA
             (SELECT COUNT(*) FROM guardians WHERE school_id = ?) parents,
             (SELECT COUNT(*) FROM guardians WHERE school_id = ? AND user_id IS NOT NULL) parent_logins,
             (SELECT COUNT(*) FROM classes WHERE school_id = ?) classes', [$id, $id, $id, $id])->getRowArray();
+        $sbills  = $this->db->query('SELECT b.*, (SELECT GROUP_CONCAT(l.description ORDER BY l.id SEPARATOR " · ") FROM service_bill_lines l WHERE l.bill_id = b.id) items FROM service_bills b WHERE b.school_id = ? ORDER BY b.issued_on DESC, b.id DESC LIMIT 20', [$id])->getResultArray();
+        $subs    = $this->db->table('service_subscriptions')->where('school_id', $id)->orderBy("FIELD(status, 'Active', 'Paused', 'Ended')", '', false)->orderBy('next_bill_on')->get()->getResultArray();
         $creator = $school['created_by'] ? $this->db->table('users')->select('name')->where('id', $school['created_by'])->get()->getRow()?->name : null;
 
         return $this->render('schools/show', [
             'title' => $school['name'], 'page' => 'schools', 'school' => $school, 'pkg' => $pkg, 'receipts' => $receipts, 'modules' => $modules,
-            'admins' => $admins, 'history' => $history, 'counts' => $counts, 'creator' => $creator,
+            'admins' => $admins, 'history' => $history, 'counts' => $counts, 'creator' => $creator, 'sbills' => $sbills, 'subs' => $subs,
             'preview' => $school['status'] === 'Active' ? $this->billing->preview($school, 3) : [],
         ]);
     }
@@ -349,5 +351,38 @@ class Schools extends BaseSA
         }
 
         return $s;
+    }
+
+    /**
+     * Reset a school admin's password: generated, or typed by the super admin.
+     * The new password goes back to this browser once (JSON) and is never logged or stored in plain text.
+     */
+    public function adminPassword(int $schoolId, int $userId)
+    {
+        $out = fn (array $j) => $this->response->setJSON($j + ['csrf' => csrf_hash()]);
+        if (! can('schools', 'edit')) {
+            return $out(['error' => 'Your role cannot reset school admin passwords.']);
+        }
+        $u = $this->db->table('users u')->select('u.*, s.name school, s.slug, s.whatsapp_no, s.phone school_phone')->join('roles r', 'r.id = u.role_id')->join('schools s', 's.id = u.school_id')
+            ->where(['u.id' => $userId, 'u.school_id' => $schoolId, 'r.role_key' => 'school_admin'])->get()->getRowArray();
+        if (! $u) {
+            return $out(['error' => 'School admin not found.']);
+        }
+        $mode = (string) $this->request->getPost('mode');
+        if ($mode === 'custom') {
+            $pw = (string) $this->request->getPost('password');
+            if (strlen($pw) < 8 || strlen($pw) > 64 || ! preg_match('/[A-Za-z]/', $pw) || ! preg_match('/\d/', $pw)) {
+                return $out(['error' => 'Use 8 to 64 characters with at least one letter and one number.']);
+            }
+        } else {
+            $pw = \App\Libraries\SchoolService::password(10);
+        }
+        $upd = ['password_hash' => password_hash($pw, PASSWORD_DEFAULT)];
+        $this->request->getPost('activate') && $upd['status'] = 'Active';
+        $this->db->table('users')->where('id', $userId)->update($upd);
+        $this->log($schoolId, 'Password reset for school admin ' . $u['name'] . ($mode === 'custom' ? ' (set by hand)' : ''));
+
+        return $out(['message' => 'Password reset for ' . $u['name'] . ' (' . $u['school'] . ').', 'password' => $pw, 'login' => $u['email'] ?: $u['username'],
+            'name' => $u['name'], 'school' => $u['school'], 'url' => site_url('s/' . $u['slug']), 'whatsapp' => preg_replace('/\D/', '', (string) ($u['whatsapp_no'] ?: $u['school_phone']))]);
     }
 }

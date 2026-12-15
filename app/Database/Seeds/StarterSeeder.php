@@ -15,7 +15,7 @@ use CodeIgniter\Database\Seeder;
  */
 class StarterSeeder extends Seeder
 {
-    public const MODULES = ['overview', 'schools', 'sessions', 'receipts', 'students', 'packages', 'leads', 'modules', 'users'];
+    public const MODULES = ['overview', 'schools', 'sessions', 'receipts', 'services', 'students', 'packages', 'leads', 'modules', 'users'];
 
     public function run()
     {

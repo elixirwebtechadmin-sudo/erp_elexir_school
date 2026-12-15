@@ -10,6 +10,7 @@ $nav = [
         ['schools', 'super-admin/schools', 'building', 'Schools'],
         ['sessions', 'super-admin/sessions', 'cal', 'Sessions'],
         ['receipts', 'super-admin/receipts', 'receipt', 'Subscriptions & Receipts'],
+        ['services', 'super-admin/services', 'rupee', 'Extra Services'],
         ['students', 'super-admin/students', 'cap', 'Students'],
         ['packages', 'super-admin/packages', 'layers', 'Packages & Billing'],
     ],
@@ -98,6 +99,7 @@ $company = \App\Libraries\Company::get();
         <?php foreach ($items as [$id, $url, $icon, $label]): ?>
           <a href="<?= site_url($url) ?>"<?= $id === $page ? ' class="active" aria-current="page"' : '' ?>><?= ic($icon) ?><?= $label ?>
             <?php if ($id === 'receipts' && ! empty($counts['receipts'])): ?><span class="count" title="Overdue receipts"><?= $counts['receipts'] ?></span><?php endif ?>
+            <?php if ($id === 'services' && ! empty($counts['services'])): ?><span class="count" title="Overdue service bills"><?= $counts['services'] ?></span><?php endif ?>
             <?php if ($id === 'leads' && ! empty($counts['leads'])): ?><span class="count" style="background:var(--c-orange)" title="Follow-ups due"><?= $counts['leads'] ?></span><?php endif ?>
             <?php if ($id === 'schools' && ! empty($counts['schools'])): ?><span class="count" style="background:var(--c-blue)"><?= $counts['schools'] ?></span><?php endif ?>
           </a>

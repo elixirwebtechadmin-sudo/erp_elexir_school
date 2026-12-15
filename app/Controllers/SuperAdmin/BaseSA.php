@@ -33,6 +33,7 @@ abstract class BaseSA extends BaseController
         $today = date('Y-m-d');
         if (cache('receipts_generated_on') !== $today) {
             $this->billing->generate();
+            (new \App\Libraries\ServiceBilling($this->db))->generate();   // extra-service subscriptions due today
             cache()->save('receipts_generated_on', $today, DAY);
         }
         \App\Libraries\ActivityLog::purgeDaily();   // keep 30 days of activity
@@ -69,6 +70,7 @@ abstract class BaseSA extends BaseController
         return [
             'schools'  => $this->db->table('schools')->countAllResults(),
             'receipts' => $this->db->table('subscription_receipts')->where('paid_on', null)->where('due_on <', date('Y-m-d'))->countAllResults(),
+            'services' => $this->db->table('service_bills')->where('paid_on', null)->where('cancelled_at', null)->where('due_on <', date('Y-m-d'))->countAllResults(),
             'leads'    => $leads->countAllResults(),
         ];
     }

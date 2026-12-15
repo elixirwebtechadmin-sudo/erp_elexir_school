@@ -74,6 +74,7 @@
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
+<?= view('sa/_admin_reset') ?>
 <script>
 (function () {
   var U = EwtUI, esc = U.escape, base = <?= json_encode(site_url('super-admin/users/')) ?>, me = <?= (int) $me['id'] ?>, canE = <?= can('users', 'edit') ? 'true' : 'false' ?>;
@@ -90,13 +91,17 @@
         return '<div class="row-actions"><button class="act" data-action="edit" aria-label="Edit ' + esc(r.name) + '" title="Edit">' + SAI.ic('edit', 'width:16px;height:16px') + '</button>' +
           (r.id == me ? '' : '<button class="act" data-action="status" aria-label="' + (r.status === 'Active' ? 'Deactivate ' : 'Activate ') + esc(r.name) + '" title="' + (r.status === 'Active' ? 'Deactivate' : 'Activate') + '" style="color:var(--c-' + (r.status === 'Active' ? 'red' : 'green') + ')">' + SAI.ic(r.status === 'Active' ? 'lock' : 'check', 'width:16px;height:16px') + '</button>') + '</div>'; } }
     ] });
-  new U.DataTable('#saTable', { title: 'School admins', filename: 'school-admins', pageSize: 10, server: { url: <?= json_encode(site_url('super-admin/users/school-admins')) ?> },
+  var canReset = <?= can('schools', 'edit') ? 'true' : 'false' ?>;
+  var saDt = new U.DataTable('#saTable', { title: 'School admins', filename: 'school-admins', pageSize: 10, server: { url: <?= json_encode(site_url('super-admin/users/school-admins')) ?> },
     columns: [
       { key: 'name', label: 'Name', primary: true, render: function (r) { return '<b>' + esc(r.name) + '</b><div class="small muted">' + esc(r.email || r.username || '') + '</div>'; } },
       { key: 'school', label: 'School', render: function (r) { return '<a class="linkbtn" href="' + <?= json_encode(site_url('super-admin/schools/')) ?> + r.school_id + '">' + esc(r.school) + '</a>'; } },
       { key: 'status', label: 'Status', render: function (r) { return '<span class="pill ' + (r.status === 'Active' ? 'green' : 'red') + '">' + r.status + '</span>'; } },
-      { key: 'last_login_at', label: 'Last sign-in', render: function (r) { return r.last_login_at ? new Date(r.last_login_at.replace(' ', 'T')).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '<span class="muted">Never</span>'; } }
+      { key: 'last_login_at', label: 'Last sign-in', render: function (r) { return r.last_login_at ? new Date(r.last_login_at.replace(' ', 'T')).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '<span class="muted">Never</span>'; } },
+      { label: '', actions: true, sortable: false, export: false, render: function (r) { return canReset ? '<div class="row-actions"><button class="act" data-action="reset" title="Reset password" aria-label="Reset password of ' + esc(r.name) + '">' + SAI.ic('key', 'width:16px;height:16px') + '</button></div>' : ''; } }
     ] });
+  saDt.on('action', function (e) { if (e.action === 'reset') saResetAdmin({ school_id: e.row.school_id, id: e.row.id, name: e.row.name, login: e.row.email || e.row.username, status: e.row.status, school: e.row.school }); });
+  window.saAfterReset = function () { saDt.reload(); };
   dt.on('action', function (e) {
     var r = e.row;
     if (e.action === 'edit') {

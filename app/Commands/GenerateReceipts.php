@@ -29,6 +29,9 @@ class GenerateReceipts extends BaseCommand
         $date = CLI::getOption('date');
         $upTo = $date ? new DateTimeImmutable($date) : new DateTimeImmutable('today');
         $rows = (new Billing())->generate($upTo);
+        foreach ((new \App\Libraries\ServiceBilling())->generate($upTo->format('Y-m-d')) as $b) {
+            CLI::write(sprintf('%s  school #%d  extra service %s → %s  ₹%s', $b['bill_no'], $b['school_id'], $b['period_start'], $b['period_end'], number_format($b['total'])));
+        }
 
         if (! $rows) {
             CLI::write('No receipts due on ' . $upTo->format('d M Y') . '.', 'green');

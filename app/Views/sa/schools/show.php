@@ -65,7 +65,8 @@ $endM    = $s['session_start_month'] == 1 ? 12 : $s['session_start_month'] - 1;
     <div><b style="font-size:13.5px">School admins</b>
       <?php if (! $admins): ?><div class="empty" style="padding:14px">No school admin login yet.</div><?php endif ?>
       <div class="table-wrap"><table class="simple-table" style="margin-top:6px"><tbody>
-        <?php foreach ($admins as $a): ?><tr><td><b><?= esc($a['name']) ?></b><div class="small muted"><?= esc($a['email']) ?></div></td><td><?= esc($a['role']) ?></td><td><?= status_pill($a['status']) ?></td><td class="small muted"><?= $a['last_login_at'] ? 'Last in ' . d_fmt($a['last_login_at']) : 'Never signed in' ?></td></tr><?php endforeach ?>
+        <?php foreach ($admins as $a): ?><tr><td><b><?= esc($a['name']) ?></b><div class="small muted"><?= esc($a['email'] ?: $a['username']) ?></div></td><td><?= esc($a['role']) ?></td><td><?= status_pill($a['status']) ?></td><td class="small muted"><?= $a['last_login_at'] ? 'Last in ' . d_fmt($a['last_login_at']) : 'Never signed in' ?></td>
+          <td style="text-align:right"><?php if ($a['role_key'] === 'school_admin' && can('schools', 'edit')): ?><button type="button" class="btn btn-ghost btn-sm" data-reset='<?= esc(json_encode(['school_id' => (int) $s['id'], 'id' => (int) $a['id'], 'name' => $a['name'], 'login' => $a['email'] ?: $a['username'], 'status' => $a['status'], 'school' => $s['name']]), 'attr') ?>'><?= ic('key') ?>Reset password</button><?php endif ?></td></tr><?php endforeach ?>
       </tbody></table></div></div>
   </section>
 </div>
@@ -84,6 +85,23 @@ $endM    = $s['session_start_month'] == 1 ? 12 : $s['session_start_month'] - 1;
         <td style="text-align:right"><b><?= inr($r['total']) ?></b></td><td><?= status_pill($st) ?><?= $r['paid_on'] ? '<div class="small muted">' . d_fmt($r['paid_on']) . '</div>' : '' ?></td></tr>
     <?php endforeach ?>
   </tbody></table></div><?php endif ?>
+</section>
+<?php endif ?>
+
+<?php if (can('services')): ?>
+<section class="card blue">
+  <div class="card-head"><span class="hic"><?= ic('rupee') ?></span><h2>Extra services<small>Domain, hosting, design and other bills</small></h2>
+    <?php if (can('services', 'create')): ?><a class="btn btn-ghost btn-sm" style="margin-left:auto" href="<?= site_url('super-admin/services/new?school=' . $s['id']) ?>"><?= ic('plus') ?>New bill</a><?php endif ?></div>
+  <?php if ($subs): ?><div><b style="font-size:13.5px">Subscriptions</b><div class="table-wrap"><table class="simple-table" style="margin-top:6px"><tbody>
+    <?php foreach ($subs as $x): ?><tr><td><b><?= esc($x['description']) ?></b><div class="small muted"><?= esc(\App\Libraries\ServiceBilling::cycleLabel($x['cycle'])) ?> · since <?= d_fmt($x['start_on']) ?></div></td>
+      <td class="nowrap"><?= $x['status'] === 'Active' ? 'Next bill ' . d_fmt($x['next_bill_on']) : '' ?></td><td style="text-align:right"><b><?= inr(\App\Libraries\ServiceBilling::periodTotal($x)) ?></b></td><td><?= status_pill($x['status']) ?></td></tr><?php endforeach ?>
+  </tbody></table></div></div><?php endif ?>
+  <?php if (! $sbills && ! $subs): ?><div class="empty">No extra service bills yet.</div><?php elseif ($sbills): ?>
+  <div class="table-wrap"><table class="simple-table"><thead><tr><th>Bill</th><th>Services</th><th>Due</th><th style="text-align:right">Total</th><th>Status</th></tr></thead><tbody>
+    <?php foreach ($sbills as $b): $st = \App\Libraries\ServiceBilling::status($b); ?>
+      <tr><td><a class="linkbtn nowrap" href="<?= site_url('super-admin/services/bills/' . $b['id']) ?>"><b><?= esc($b['bill_no']) ?></b></a><div class="small muted"><?= d_fmt($b['issued_on']) ?></div></td><td class="small"><?= esc($b['items']) ?></td>
+        <td class="nowrap"><?= d_fmt($b['due_on']) ?></td><td style="text-align:right"><b><?= inr($b['total']) ?></b></td><td><?= status_pill($st) ?></td></tr>
+    <?php endforeach ?></tbody></table></div><?php endif ?>
 </section>
 <?php endif ?>
 
@@ -111,4 +129,8 @@ $endM    = $s['session_start_month'] == 1 ? 12 : $s['session_start_month'] - 1;
     </ul>
   </section>
 </div>
+<?= $this->endSection() ?>
+<?= $this->section('scripts') ?>
+<?= view('sa/_admin_reset') ?>
+<script>document.addEventListener('click', function (e) { var b = e.target.closest('[data-reset]'); if (b) saResetAdmin(JSON.parse(b.dataset.reset)); });</script>
 <?= $this->endSection() ?>

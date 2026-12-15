@@ -104,7 +104,7 @@ if (! function_exists('status_pill')) {
     function status_pill(string $status): string
     {
         $c = ['Paid' => 'green', 'Due' => 'orange', 'Overdue' => 'red', 'Active' => 'green', 'Suspended' => 'red', 'Inactive' => 'red',
-            'New' => 'blue', 'Contacted' => 'blue', 'Demo Scheduled' => 'purple', 'Proposal Sent' => 'orange', 'Negotiation' => 'orange', 'Won' => 'green', 'Lost' => 'red'][$status] ?? 'blue';
+            'New' => 'blue', 'Contacted' => 'blue', 'Demo Scheduled' => 'purple', 'Proposal Sent' => 'orange', 'Negotiation' => 'orange', 'Won' => 'green', 'Lost' => 'red', 'Cancelled' => 'red', 'Paused' => 'orange', 'Ended' => 'purple'][$status] ?? 'blue';
 
         return '<span class="pill ' . $c . '">' . esc($status) . '</span>';
     }
