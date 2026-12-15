@@ -25,8 +25,9 @@ foreach ($rooms as $r) { $floors[$r['floor'] ?: 'No floor set'][] = $r; }
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);align-items:center}
 .legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px;border:1.5px solid var(--c-green)}
 .legend i.t{border-color:var(--school);background:color-mix(in srgb,var(--school) 12%,var(--surface))}.legend i.b{border-color:var(--line);background:var(--surface-2)}
-.bf{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}@media(max-width:560px){.bf{grid-template-columns:1fr}}.bf .full{grid-column:1/-1}
+.bf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px}@media(max-width:560px){.bf{grid-template-columns:1fr}}.bf .full{grid-column:1/-1}
 .bf textarea{min-height:84px}
+.bf>*{min-width:0}.bf select,.bf input{max-width:100%;min-width:0;text-overflow:ellipsis}
 </style>
 <section class="page-head">
   <div><h1>Rooms &amp; beds</h1><p>Rooms with their floor, key numbers and beds. Tap a free bed to block it (repair) or a blocked bed to open it again.</p></div>

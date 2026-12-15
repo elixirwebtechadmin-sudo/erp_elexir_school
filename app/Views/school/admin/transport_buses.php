@@ -32,9 +32,10 @@ $docs = ['insurance_upto' => 'Insurance', 'fitness_upto' => 'Fitness', 'permit_u
 .docs .bad{background:color-mix(in srgb,var(--c-red) 14%,transparent);color:var(--c-red);border-color:transparent}
 .docs .soon{background:color-mix(in srgb,var(--c-amber) 18%,transparent);border-color:transparent}
 .stats{display:flex;gap:14px;font-size:12.5px;color:var(--muted)}.stats b{color:var(--ink)}
-.bf{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}@media(max-width:560px){.bf{grid-template-columns:1fr}}
+.bf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px}@media(max-width:560px){.bf{grid-template-columns:1fr}}
 .bf .full{grid-column:1/-1}
 .bf h4{grid-column:1/-1;margin:8px 0 0;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.bf>*{min-width:0}.bf select,.bf input{max-width:100%;min-width:0;text-overflow:ellipsis}
 </style>
 <section class="page-head">
   <div><h1>Buses</h1><p>Bus details, driver and helper, papers, and live location. Each bus has a secret link: the driver opens it on their phone to share where the bus is, or a GPS device can send to it.</p></div>

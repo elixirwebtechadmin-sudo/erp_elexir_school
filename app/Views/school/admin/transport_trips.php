@@ -17,7 +17,7 @@ $groups = ['pickup' => 'Pickup trips (to school)', 'drop' => 'Drop trips (from s
 .stops li{font-size:13px;position:relative}.stops li::before{content:"";position:absolute;left:-18px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--school);border:2px solid var(--surface)}
 .stops time{color:var(--muted);font-size:12px;margin-left:6px}
 .gh{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:6px 0 10px}
-.tf{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}@media(max-width:560px){.tf{grid-template-columns:1fr}}.tf .full{grid-column:1/-1}
+.tf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px}@media(max-width:560px){.tf{grid-template-columns:1fr}}.tf .full{grid-column:1/-1}
 .dir{display:flex;gap:8px}.dir label{flex:1;border:1px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer;font-weight:600;font-size:13px;display:flex;gap:8px;align-items:center}
 .dir label:has(input:checked){border-color:var(--school);background:color-mix(in srgb,var(--school) 10%,var(--surface))}
 .apick{border:1px solid var(--line);border-radius:12px;max-height:260px;overflow:auto}
@@ -25,6 +25,7 @@ $groups = ['pickup' => 'Pickup trips (to school)', 'drop' => 'Drop trips (from s
 .apick label:last-child{border-bottom:0}
 .apick input[type=time]{min-height:32px;border:1px solid var(--line);border-radius:8px;padding:0 6px;background:var(--surface);color:var(--ink);font:inherit;font-size:12.5px}
 .apick input[type=time]:disabled{opacity:.35}
+.tf>*{min-width:0}.tf select,.tf input{max-width:100%;min-width:0;text-overflow:ellipsis}
 </style>
 <section class="page-head">
   <div><h1>Bus trips</h1><p>Each trip is a bus going one way at a set time, with the areas it stops at. Students get a pickup trip and a drop trip that pass through their area.</p></div>

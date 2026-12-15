@@ -38,10 +38,11 @@ $defMonth = in_array($curMonth, array_map('intval', array_column($months, 'month
 .pick{border:1px solid var(--school);border-radius:12px;padding:10px 12px;background:color-mix(in srgb,var(--school) 7%,var(--surface));display:flex;justify-content:space-between;gap:10px;align-items:center}
 .fees{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.fees td,.fees th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}.fees .n{text-align:right;white-space:nowrap}
 .fees th{font-size:11px;text-transform:uppercase;color:var(--muted)}
-.mf{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}@media(max-width:560px){.mf{grid-template-columns:1fr}}.mf .full{grid-column:1/-1}
+.mf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px}@media(max-width:560px){.mf{grid-template-columns:1fr}}.mf .full{grid-column:1/-1}
 .who{display:grid;gap:4px;font-size:13px;padding:10px 12px;border-radius:12px;background:var(--surface-2)}
 .tabs2{display:flex;gap:6px;margin:4px 0}.tabs2 button{flex:1;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--surface);cursor:pointer;font:600 13px inherit;font-family:inherit;color:var(--ink)}
 .tabs2 button.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.mf>*{min-width:0}.mf select,.mf input{max-width:100%;min-width:0;text-overflow:ellipsis}
 </style>
 <section class="page-head">
   <div><h1>Allocate beds</h1><p>Tap a free bed to give it to a student; their hostel fee heads start from the month you choose. Tap a taken bed to shift the student or let them leave.</p></div>

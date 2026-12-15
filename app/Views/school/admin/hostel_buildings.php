@@ -14,7 +14,8 @@
 .nums div{background:var(--surface-2);border-radius:12px;padding:8px 4px}.nums b{display:block;font-size:18px}.nums small{font-size:11px;color:var(--muted);font-weight:600}
 .occ{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden}.occ i{display:block;height:100%;background:var(--c-green)}
 .links{display:flex;gap:8px;flex-wrap:wrap}.links a{min-height:34px;font-size:12.5px;padding:0 12px}
-.bf{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}@media(max-width:560px){.bf{grid-template-columns:1fr}}.bf .full{grid-column:1/-1}
+.bf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px}@media(max-width:560px){.bf{grid-template-columns:1fr}}.bf .full{grid-column:1/-1}
+.bf>*{min-width:0}.bf select,.bf input{max-width:100%;min-width:0;text-overflow:ellipsis}
 </style>
 <section class="page-head">
   <div><h1>Hostel buildings</h1><p>Each hostel building with its warden. A Boys or Girls building only takes boys or girls; Co-ed takes both.</p></div>

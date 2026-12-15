@@ -14,8 +14,12 @@ $mOpt = static function ($sel, string $first) use ($months, $MN): string {
 };
 ?>
 <style>
-.ts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:20px;align-items:start}@media(max-width:1100px){.ts{grid-template-columns:minmax(0,1fr)}}
-.tf{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}@media(max-width:560px){.tf{grid-template-columns:1fr}}.tf .full{grid-column:1/-1}
+.ts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:20px;align-items:start}@media(max-width:1100px){.ts{grid-template-columns:minmax(0,1fr)}}
+.ts>*,.ts>div>*{min-width:0}
+.tf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px}@media(max-width:560px){.tf{grid-template-columns:minmax(0,1fr)}}.tf .full{grid-column:1/-1}
+.tf>*{min-width:0}
+.tf select,.tf input{width:100%;min-width:0;max-width:100%;box-sizing:border-box;text-overflow:ellipsis}
+.tf .btn{max-width:100%}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}@media(max-width:700px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .tile{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--surface-2)}.tile small{display:block;color:var(--muted);font-size:11.5px;font-weight:600}.tile b{display:block;font-size:18px;margin-top:2px}
 .ml{width:100%;border-collapse:collapse;font-size:13px}
