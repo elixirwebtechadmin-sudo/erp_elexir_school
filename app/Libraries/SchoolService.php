@@ -340,10 +340,12 @@ class SchoolService
             $aad   = self::aadhaar($parent['aadhaar'] ?? '');
             $hash  = $aad ? self::aadhaarHash($aad) : ($parent['aadhaar_hash'] ?? null);   // an application brings only the secure code
             $last4 = $aad ? substr($aad, -4) : ($parent['aadhaar_last4'] ?? null);
-            if (! $phone || ! $hash) {
+            if (! $phone || (! $hash && empty($parent['aadhaar_optional']))) {   // Excel import may bring parents without Aadhaar
                 throw new RuntimeException('Enter a valid 10-digit mobile number and Aadhaar number for the parent.');
             }
-            $dup  = $db->table('guardians')->groupStart()->where('phone', $phone)->orWhere('aadhaar_hash', $hash)->groupEnd()->where('school_id', $school['id'])->get()->getRowArray();
+            $dq = $db->table('guardians')->where('school_id', $school['id'])->groupStart()->where('phone', $phone);
+            $hash && $dq->orWhere('aadhaar_hash', $hash);
+            $dup = $dq->groupEnd()->get()->getRowArray();
             if ($dup) {
                 throw new RuntimeException('A parent with this ' . ($dup['phone'] === $phone ? 'mobile number' : 'Aadhaar number') . ' is already registered (' . $dup['name'] . '). Use Add sibling instead.');
             }

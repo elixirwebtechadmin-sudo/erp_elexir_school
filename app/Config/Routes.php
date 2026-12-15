@@ -20,6 +20,12 @@ $routes->get('track/(:alphanum)/update', 'Track::get/$1');            // for GPS
 $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', 'filter' => 'schoolauth:admin'], static function ($routes) {
     $routes->get('/', 'Dashboard::index/$1');
     $routes->get('dashboard/data', 'Dashboard::data/$1');
+    $routes->get('import/students', 'BulkImport::students/$1');                                  // bulk insert from Excel
+    $routes->post('import/students/check', 'BulkImport::studentsCheck/$1');
+    $routes->post('import/students/run', 'BulkImport::studentsRun/$1');
+    $routes->get('import/staff', 'BulkImport::staff/$1');
+    $routes->post('import/staff/check', 'BulkImport::staffCheck/$1');
+    $routes->post('import/staff/run', 'BulkImport::staffRun/$1');
     $routes->get('calendar', 'SchoolCalendar::index/$1');                                      // school calendar: events, celebrations, holidays
     $routes->get('calendar/month', 'SchoolCalendar::month/$1');
     $routes->get('calendar/list', 'SchoolCalendar::listData/$1');

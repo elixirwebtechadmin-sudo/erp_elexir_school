@@ -51,6 +51,8 @@ class ActivityLog
         '#/admin/tt/leave/\d+/delete#'   => 'Staff leave removed',
         '#/admin/tt/leave#'              => 'Staff leave saved',
         '#/admin/tt/substitute#'         => 'Substitute assigned',
+        '#/admin/import/students/run$#'  => 'Students imported from Excel',
+        '#/admin/import/staff/run$#'     => 'Staff imported from Excel',
         '#/admin/calendar/save$#'        => 'Calendar event saved',
         '#/admin/calendar/delete$#'      => 'Calendar events deleted',
         '#/admin/calendar/import$#'      => 'Calendar imported from Excel',

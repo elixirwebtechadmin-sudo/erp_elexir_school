@@ -29,6 +29,13 @@ A multi-school ERP on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**. It h
   - the **helpline number** (and its hours) appears **only on the login pages**
 
 **School admin.** The full 27-item menu is there. Items not built yet show their icon and open a "coming soon" page. These work today:
+- **Student Mgmt → Import Students** and **Staff Mgmt → Import Staff** (bulk insert from Excel):
+  - Download the template (with an “Allowed values” sheet), or use your own sheet: columns are matched by heading (“Name of Student”, “Sex”, “DOB”, “Father's Name”, “Mobile No”… all work) and the header can be on any of the first 20 rows
+  - Every row is checked first and listed with its sheet row number and every problem; nothing is saved until all rows are fine. “Download problem rows” gives just those rows with the reason, to fix and upload again
+  - Values are tidied: M/Boy → Male, obc → OBC, B +ve → B+, “I”, “Class 1”, “1st” → class 1, “1-A” in the Class column, many date formats and Excel date cells
+  - Students: admitted like Add student (admission no. typed or automatic, roll no. kept or next free, class capacity checked, session to admit into, New/Old). Parents are matched by mobile: the same mobile in the file, or one that already belongs to a parent, makes siblings under one parent login; parent Aadhaar is optional. Students already in the school (same name, date of birth and parent mobile, or admission no.) are skipped. At the end, download the new logins and passwords once (never logged)
+  - Staff: added like Add staff with an automatic Staff ID when empty; staff type guessed from the designation when empty (Driver, Peon… → Non-Teaching); new designations can be added from the sheet; staff with the same mobile are skipped; staff without an email are added without a sign-in
+  - Saved in batches with a progress bar (100 students in about 6 seconds), up to 3,000 rows per file
 - **School Calendar:** add events, celebrations and holidays, each with a from and to date, who it's for (everyone, students, staff or parents) and details.
   - Month view (click a day to add, click an event to change or delete it; holidays shade the days) and a list with filters, search, bulk delete and Excel export
   - **Excel import:** download the template, or use any sheet with Title, Type, From, To, For and Details columns. Dates as 26-01-2027, 26/01/2027, 2027-01-26 or real Excel dates; To can be empty for one day. Every row is checked first and shown with its sheet row number and the problem; events already in the calendar are skipped
