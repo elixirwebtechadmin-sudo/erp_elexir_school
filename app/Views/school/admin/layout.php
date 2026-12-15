@@ -178,7 +178,7 @@ $color = preg_match('/^#[0-9A-Fa-f]{6}$/', (string) ($school['brand_color'] ?? '
 <link rel="stylesheet" href="<?= base_url('assets/ewt-ui.css') ?>">
 <link rel="stylesheet" href="<?= base_url('assets/sa.css') ?>">
 <link rel="stylesheet" href="<?= base_url('assets/school.css') ?>">
-<style>:root{--school:<?= $color ?>}</style>
+<style>:root{--school:<?= $color ?>;--c-amber:#E08600}[data-theme="dark"]{--c-amber:#F2A33A}</style>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('ewt-theme')||'light'}catch(e){}</script>
 </head>
 <body data-page="<?= esc($page, 'attr') ?>">

@@ -36,7 +36,7 @@ $next   = date('Y-m-d', strtotime($date . ' +1 day'));
 .seg span{display:block;min-width:38px;padding:8px 10px;text-align:center;font-weight:800;font-size:13px;color:var(--muted);border-left:1px solid var(--line)}
 .seg label:first-child span{border-left:0}
 .seg input:focus-visible+span{outline:2px solid var(--school);outline-offset:-2px}
-<?php foreach ($colors as $k => $c): ?>.seg input[value="<?= $k ?>"]:checked+span{background:<?= $c ?>;color:<?= $k === 'L' ? '#2b1d00' : '#fff' ?>}
+<?php foreach ($colors as $k => $c): ?>.seg input[value="<?= $k ?>"]:checked+span{background:<?= $c ?>;color:#fff}
 <?php endforeach ?>
 .rem{width:100%;min-width:120px;min-height:34px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--surface);color:var(--ink);font:inherit;font-size:12.5px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:12px}
