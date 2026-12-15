@@ -65,7 +65,23 @@ abstract class BaseFamily extends BaseController
         return view('school/family/' . $view, $data + [
             'me' => $this->me, 'school' => $this->school, 'session' => $this->session, 'base' => $this->url(),
             'children' => $this->children, 'child' => $this->child, 'e' => $this->enrollment, 'isParent' => $this->me['role_key'] === 'parent',
+            'unreadBox' => $this->unreadBoxes(),
         ]);
+    }
+
+    /** School messages to this child not opened yet, per inbox (homework / notices / messages) */
+    protected function unreadBoxes(): array
+    {
+        $out = ['homework' => 0, 'notices' => 0, 'messages' => 0];
+        if (! $this->enrollment) {
+            return $out;
+        }
+        foreach ($this->db->query('SELECT m.type, COUNT(*) n FROM message_recipients r JOIN messages m ON m.id = r.message_id
+                WHERE r.enrollment_id = ? AND r.opened_at IS NULL AND m.status = "Sent" GROUP BY m.type', [$this->enrollment['id']])->getResultArray() as $r) {
+            $out[\App\Libraries\Messaging::box($r['type'])] += (int) $r['n'];
+        }
+
+        return $out;
     }
 
     /** The child's buses (pickup and drop) with their last location; only these, never other buses */

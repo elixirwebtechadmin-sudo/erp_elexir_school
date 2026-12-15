@@ -75,6 +75,15 @@ A multi-school ERP on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**. It h
   - **Marking:** Attendance Mgmt → Mark Class Attendance (per section: P Present, A Absent, L Leave, H Holiday), Bus Attendance → Mark Bus Attendance (per bus trip, pickup and drop: P / A), Hostel Attendance → Mark Hostel Attendance (per building, night and morning roll call: P / A / L on leave). Everyone starts as Present; “All present / absent / leave” buttons, remarks, previous / next day, no future dates. **Holiday is never per student:** “Holiday for the whole section” marks every student H, and “Whole school holiday” marks every section for the day (and can be removed). The marking page shows strength, present / absent / leave with %, the class teacher and who took attendance. A side list shows which sections, trips or buildings are done for the day
   - **Reports** for each type, separately: **Daily** (counts per section / trip / building, and every student’s status with absent / not-marked filters), **Monthly** (student × day sheet with totals and %, Sundays shaded, Excel / print), **Yearly** (student × month: present / working days and %), **From – To** (any dates: days marked, present, absent, leave, %, “below x%” filter, overall totals, CSV)
   - Attendance % = Present ÷ (Present + Absent + Leave); holidays don’t count. Below 75% is shown in red. Class attendance keeps each student’s attendance % up to date for the parent panel
+- **Communication** (Compose, Circulars, Notices, Assignments, Homework, Diary Notes, Messages, Inbox, Trash, each its own menu item):
+  - **Compose:** choose Circular, Notice, Assignment, Homework, Diary note or Message; subject (for assignment / homework / diary); title up to 200 characters; rich text with bold, italic, underline, strike, headings, bullet and numbered lists, quote box, line, links (Ctrl+K), clear formatting, undo / redo. Text pasted from Word, Google Docs or web pages keeps its bold / italic / underline, lists and links; web addresses you type or paste become clickable links. Up to **5 attachments, 10 MB each** (PDF, images, Word, Excel, PowerPoint, text), drag and drop
+  - **Send to** the whole school, ticked classes / sections (tick a class to take all its sections), or chosen students (search by name, admission no. or mobile). It goes to the **active students of the current session at the moment you send**; the page shows how many will get it before you send
+  - **Replies:** switch “Families can reply in the app”, with an optional last date and time (on by default for assignments)
+  - **Tracking** for every message: received, **read (opened)** with %, **unread**, **seen in the list but not opened**, **not seen**, replied, and total opens. Per student: when they saw it, first and last opened, how many times, opened by Parent or Student, and their replies with files. Filter by status or section; read % per section; Copy / Excel / CSV / Print. “Copy text” copies the message with its formatting and links
+  - **Lists** per type with read x / N and % bar, replies x / N and the last date, new-reply badges; select many to move to trash
+  - **Inbox:** replies from families, unread first and in bold; opening one marks it read
+  - **Trash:** families can’t see trashed messages; restore, or delete forever (also deletes files, tracking and replies)
+  - **Safety:** the message HTML is cleaned on the server (only formatting tags and http / https / mailto / tel links, which open in a new tab); scripts, styles and event attributes are removed. Files are checked by type and content and stored outside the public folder (`writable/uploads/messages/{school}`); only that school’s staff and the families the message went to can open them
 - **Hostel Mgmt** (linked to Fee Management):
   - **Hostel Buildings:** Boys / Girls / Co-ed, warden and mobile; rooms, beds, taken, free, blocked and how full
   - **Rooms & Beds:** rooms by floor with room type, **any number of key numbers** (and who holds each key), and beds (1, 2, 3… or A, B, C…). **Add many rooms** at once (e.g. 101–110, 4 beds and 2 keys each). Tap a free bed to **block** it (with a reason) or open it again. Rooms and buildings with students’ history can’t be deleted, only closed
@@ -141,7 +150,8 @@ A multi-school ERP on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**. It h
 - **Fees & payments:** month-wise dues and receipts from the school's fee setup.
 - **Profile:** change password.
 - A parent switches between their children from the sidebar.
-- Homework, timetable, notices, transport and messages show "coming soon".
+- **Homework & Diary** (assignments, homework, diary notes), **Circulars & Notices**, and **Messages**: real inboxes with unread dots and red unread counts in the menu. Opening the list marks messages “seen”; opening one records when, how many times, and whether the parent or student opened it. Links are clickable and underlined, attachments open in the app, and when the school allows it, families reply with text and up to 5 files until the last date.
+- Timetable shows "coming soon".
 
 ## Setup
 

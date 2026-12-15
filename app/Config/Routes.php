@@ -197,6 +197,19 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->get('profile', 'Profile::index/$1');
     $routes->post('profile', 'Profile::save/$1');
     $routes->post('profile/password', 'Profile::password/$1');
+    $routes->get('comm/compose', 'Communication::compose/$1');                                     // communication
+    $routes->get('comm/students', 'Communication::searchStudents/$1');
+    $routes->post('comm/send', 'Communication::send/$1');
+    $routes->get('comm/list/(:segment)', 'Communication::list/$1/$2');
+    $routes->get('comm/data', 'Communication::listData/$1');
+    $routes->post('comm/bulk', 'Communication::bulk/$1');
+    $routes->get('comm/trash', 'Communication::trash/$1');
+    $routes->get('comm/message/(:num)', 'Communication::show/$1/$2');
+    $routes->get('comm/message/(:num)/recipients', 'Communication::recipients/$1/$2');
+    $routes->get('comm/message/(:num)/replies', 'Communication::replies/$1/$2');
+    $routes->get('comm/inbox', 'Communication::inbox/$1');
+    $routes->get('comm/inbox/data', 'Communication::inboxData/$1');
+    $routes->get('comm/file/(:num)', 'Communication::file/$1/$2');
     $routes->get('m/(:segment)', 'Placeholder::index/$1/$2');
 });
 
@@ -211,6 +224,10 @@ $routes->group('s/(:segment)/parent', ['namespace' => 'App\Controllers\Family', 
     $routes->get('transport/live', 'Pages::transportLive/$1');
     $routes->get('profile', 'Pages::profile/$1');
     $routes->post('profile', 'Pages::password/$1');
+    $routes->get('messages/(:segment)', 'Messages::index/$1/$2');                                    // school messages to the family
+    $routes->get('message/(:num)', 'Messages::show/$1/$2');
+    $routes->post('message/(:num)/reply', 'Messages::reply/$1/$2');
+    $routes->get('message-file/(:num)', 'Messages::file/$1/$2');
     $routes->get('m/(:segment)', 'Pages::soon/$1/$2');
 });
 

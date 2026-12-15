@@ -28,7 +28,7 @@ $feePct = $fee['total'] > 0 ? round($fee['paid'] / $fee['total'] * 100) : 0;
   <?php if (! empty($buses)): $bus = $buses[0]; $age = $bus['age'] !== null ? (int) $bus['age'] : null; ?>
   <a class="kpi blue" href="<?= esc($base . '/transport', 'attr') ?>"><div class="stat-icon"><?= ic('bus') ?></div><div class="t"><b>Bus <?= esc($bus['bus_no'] ?: $bus['reg_no']) ?></b><small><?= $age === null ? 'Location not shared yet' : 'Seen ' . ($age < 60 ? 'just now' : ($age < 3600 ? floor($age / 60) . ' min ago' : ($age < 86400 ? floor($age / 3600) . ' h ago' : floor($age / 86400) . ' days ago'))) ?></small></div></a>
   <?php else: ?>
-  <a class="kpi blue" href="<?= esc($base . '/m/homework', 'attr') ?>"><div class="stat-icon"><?= ic('book') ?></div><div class="t"><b>Soon</b><small>Homework</small></div></a>
+  <?php $nUnread = array_sum($unreadBox ?? []); ?><a class="kpi blue" href="<?= esc($base . '/messages/' . (($unreadBox['homework'] ?? 0) || ! $nUnread ? 'homework' : (($unreadBox['notices'] ?? 0) ? 'notices' : 'messages')), 'attr') ?>"><div class="stat-icon"><?= ic('book') ?></div><div class="t"><b><?= $nUnread ?: 'All read' ?></b><small><?= $nUnread ? 'New from school' : 'Homework & notices' ?></small></div></a>
   <?php endif ?>
 </section>
 

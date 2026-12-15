@@ -26,8 +26,8 @@ $icons = [
 ];
 $nav = [
     'Main'   => [['dashboard', '', 'home', 'Dashboard'], ['attendance', 'attendance', 'check', 'Attendance'], ['fees', 'fees', 'card', 'Fees & Payments'],
-        ['homework', 'm/homework', 'book', 'Homework'], ['results', 'results', 'chart', 'Exams & Results'], ['timetable', 'm/timetable', 'clock', 'Timetable']],
-    'School' => [['notices', 'm/notices', 'mega', 'Notices & Events'], ['transport', 'transport', 'bus', 'Transport'], ['messages', 'm/messages', 'chat', 'Messages'], ['profile', 'profile', 'user', 'Profile & Settings']],
+        ['homework', 'messages/homework', 'book', 'Homework & Diary'], ['results', 'results', 'chart', 'Exams & Results'], ['timetable', 'm/timetable', 'clock', 'Timetable']],
+    'School' => [['notices', 'messages/notices', 'mega', 'Circulars & Notices'], ['transport', 'transport', 'bus', 'Transport'], ['messages', 'messages/messages', 'chat', 'Messages'], ['profile', 'profile', 'user', 'Profile & Settings']],
 ];
 $colors = ['blue', 'orange', 'green', 'purple', 'red'];
 $page ??= '';
@@ -48,6 +48,7 @@ $cls   = $e ? 'Class ' . $e['class_name'] . '-' . $e['section'] . ' · Roll ' . 
 <link rel="stylesheet" href="<?= base_url('assets/school.css') ?>">
 <style>:root{--school:<?= $color ?>}.p-hero{background:linear-gradient(135deg,color-mix(in srgb,var(--school) 80%,#000),var(--school))}</style>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('ewt-theme')||'light'}catch(e){}</script>
+<style>.nbadge{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:#B3261E;color:#fff;font-size:11px;font-weight:800;display:inline-grid;place-items:center}</style>
 </head>
 <body data-page="<?= esc($page, 'attr') ?>">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -78,7 +79,7 @@ $cls   = $e ? 'Class ' . $e['class_name'] . '-' . $e['section'] . ' · Roll ' . 
       <?php foreach ($nav as $group => $items): ?>
         <div class="nav-label"><?= $group ?></div>
         <?php foreach ($items as [$id, $p, $icon, $label]): ?>
-          <a href="<?= esc($link($p), 'attr') ?>"<?= $id === $page ? ' class="active" aria-current="page"' : '' ?>><?= ic($icon) ?><?= $label ?></a>
+          <a href="<?= esc($link($p), 'attr') ?>"<?= $id === $page ? ' class="active" aria-current="page"' : '' ?>><?= ic($icon) ?><?= $label ?><?php if (! empty($unreadBox[$id])): ?><span class="nbadge" aria-label="<?= $unreadBox[$id] ?> unread"><?= $unreadBox[$id] > 99 ? '99+' : $unreadBox[$id] ?></span><?php endif ?></a>
         <?php endforeach ?>
       <?php endforeach ?>
       <div class="nav-label">Account</div>
