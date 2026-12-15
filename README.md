@@ -104,6 +104,7 @@ A multi-school ERP on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**. It h
   - **Change this student's fees:** amount, concession and remarks per head, kept when the structure is applied again ("Back to class fee" undoes it); concession and hostel can be switched on the bill page
   - **Receipts:** numbered `SPS/R/2627/00001`, printed on A4 as **parent copy + school copy** with amount in words and the balance left; **cancel** with a reason puts the amount back as due (cancelled receipts stay, marked)
   - **Concession Report:** totals per concession type, and a student list with type, total fee, concession and remarks (CSV / print)
+  - **Fee Due List:** its own report: students owing fees up to an “as on” date, split into school fees, transport and hostel, with the months due, total, last payment date and a Collect button; filters for class, section, kind of due and a minimum amount; totals; Copy / Excel / CSV / print
   - **Fee Receipts:** receipts for a date range, collection by payment mode, filters for mode and status
   - **Fee Due List:** View Students with the Fee defaulters filter on
 - **Sidebar:** only modules that work are shown; the rest appear as they are built

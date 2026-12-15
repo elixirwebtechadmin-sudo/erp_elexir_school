@@ -49,6 +49,7 @@ class BulkStudents extends BaseSchool
             'mother_name'       => ['Mother’s name', 'text', 120, 180],
             'mother_phone'      => ['Mother’s number', 'phone', 14, 130],
             'address'           => ['Address', 'text', 255, 260],
+            'pincode'           => ['Pincode', 'text', 6, 90],
             'religion'          => ['Religion', 'select', $o['religion'], 120],
             'category'          => ['Category', 'select', $o['category'], 110],
             'caste'             => ['Caste', 'text', 40, 130],

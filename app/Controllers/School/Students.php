@@ -34,6 +34,7 @@ class Students extends BaseSchool
     {
         return $this->db->table('student_enrollments e')
             ->select('st.id, st.uid, st.name, st.gender, st.dob, st.admission_no, st.status student_status, st.admission_type, st.photo_url, st.father_name, st.father_phone, st.mother_phone, st.category, st.blood_group,
+                st.admitted_on, st.aadhaar_last4, st.mother_name, st.address, st.pincode, st.apl_bpl, st.caste, st.sub_caste, st.religion, (SELECT h.name FROM houses h WHERE h.id = st.house_id) house_name,
                 e.id enrollment_id, e.student_yearly_id, e.roll_no, e.status, c.name class_name, c.sort_order, sec.name section, ' . self::DUE_SQL . ' due,
                 (SELECT g.name FROM student_guardians sg JOIN guardians g ON g.id = sg.guardian_id WHERE sg.student_id = st.id AND sg.is_primary = 1 LIMIT 1) parent,
                 (SELECT g.phone FROM student_guardians sg JOIN guardians g ON g.id = sg.guardian_id WHERE sg.student_id = st.id AND sg.is_primary = 1 LIMIT 1) phone', false)
@@ -75,9 +76,13 @@ class Students extends BaseSchool
             'sort'    => ['name' => 'st.name', 'admission_no' => 'st.admission_no', 'class_name' => 'c.sort_order', 'roll_no' => 'e.roll_no', 'status' => 'st.status', 'due' => 'due'],
             'default' => ['c.sort_order, sec.name, e.roll_no', 'ASC'],
             'file'    => 'students-' . strtolower($this->school['code']) . ($dues ? '-defaulters' : ''),
-            'csv'     => ['Admission no.' => 'admission_no', 'Yearly ID' => 'student_yearly_id', 'Permanent ID' => 'uid', 'Name' => 'name', 'Gender' => 'gender', 'Date of birth' => 'dob',
-                'Class' => fn ($r) => $r['class_name'] . '-' . $r['section'], 'Roll' => 'roll_no', 'Father' => 'father_name', 'Parent login' => 'parent', 'Mobile' => 'phone',
-                'Category' => 'category', 'Blood group' => 'blood_group', 'Fee due' => fn ($r) => max(0, (float) $r['due']), 'Type' => 'admission_type', 'Status' => 'student_status'],
+            'csv'     => ['Student name' => 'name', 'Gender' => 'gender', 'Class' => 'class_name', 'Section' => 'section', 'Roll' => 'roll_no', 'Adm no.' => 'admission_no',
+                'Yearly ID' => 'student_yearly_id', 'Permanent ID' => 'uid', 'DOB' => fn ($r) => $r['dob'] ? date('d-m-Y', strtotime($r['dob'])) : '',
+                'Father’s name' => 'father_name', 'Father’s number' => fn ($r) => $r['father_phone'] ?: $r['phone'], 'Blood group' => 'blood_group',
+                'D.O.J.' => fn ($r) => $r['admitted_on'] ? date('d-m-Y', strtotime($r['admitted_on'])) : '', 'Aadhaar' => fn ($r) => $r['aadhaar_last4'] ? 'XXXX XXXX ' . $r['aadhaar_last4'] : '',
+                'Mother’s name' => 'mother_name', 'Mother’s phone' => 'mother_phone', 'Address' => 'address', 'Pincode' => 'pincode', 'Economic category' => 'apl_bpl',
+                'Caste' => 'caste', 'Sub-caste' => 'sub_caste', 'Religion' => 'religion', 'Category' => 'category', 'House' => 'house_name',
+                'Fee due' => fn ($r) => max(0, (float) $r['due']), 'Type' => 'admission_type', 'Status' => 'student_status'],
         ]);
     }
 

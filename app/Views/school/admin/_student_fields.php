@@ -95,6 +95,7 @@ $curSec = (string) (old('section_id') ?? ($enr['section_id'] ?? ''));
     <div class="field"><label for="sTrans">School transport needed?</label><select id="sTrans" name="transport"><option value="0" <?= (string) (old('transport') ?? ($st['transport'] ?? '0')) === '1' ? '' : 'selected' ?>>No</option><option value="1" <?= (string) (old('transport') ?? ($st['transport'] ?? '0')) === '1' ? 'selected' : '' ?>>Yes</option></select></div>
     <div class="field"><label for="sArea">Area / locality <?= $opt ?></label><input id="sArea" name="area" maxlength="80" list="dlArea" value="<?= $v('area') ?>" placeholder="Where the student lives"></div>
     <div class="field full"><label for="sAddr">Residential address <?= $opt ?></label><input id="sAddr" name="address" maxlength="255" value="<?= $v('address') ?>"><?= $err('address') ?></div>
+    <div class="field"><label for="sPin">Pincode <?= $opt ?></label><input id="sPin" name="pincode" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" value="<?= $v('pincode') ?>"><?= $err('pincode') ?></div>
   </div>
   <datalist id="dlArea"><?php foreach ($areas ?? [] as $a): ?><option value="<?= esc($a, 'attr') ?>"><?php endforeach ?></datalist>
 </section>

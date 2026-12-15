@@ -147,4 +147,71 @@ class FeeReports extends BaseSchool
 
         return $this->response->setJSON(['rows' => $rows, 'total' => array_sum(array_column($rows, 'amount')), 'count' => array_sum(array_column($rows, 'n'))]);
     }
+
+    /* ---------------------------------------------------------- fee due list (defaulters) */
+
+    public function due(string $slug)
+    {
+        return $this->render('fee_due', ['title' => 'Fee due list', 'page' => 'fee-due', 'classes' => $this->classes(),
+            'sections' => $this->db->query('SELECT sec.id, sec.name, sec.class_id, c.name class_name FROM sections sec JOIN classes c ON c.id = sec.class_id WHERE c.school_id = ? ORDER BY c.sort_order, sec.name', [$this->sid()])->getResultArray()]);
+    }
+
+    /** Students with money due up to a date, split into school fees, transport and hostel */
+    protected function dueBuilder()
+    {
+        $r    = $this->request;
+        $till = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $r->getGet('till')) ? $r->getGet('till') : date('Y-m-d');
+        $left = 'f.amount - f.concession - f.paid - f.discount';
+        $d    = "(SELECT f.enrollment_id,
+                SUM(CASE WHEN h.is_transport = 0 AND h.hostel_only = 0 THEN {$left} ELSE 0 END) fee_due,
+                SUM(CASE WHEN h.is_transport = 1 THEN {$left} ELSE 0 END) transport_due,
+                SUM(CASE WHEN h.hostel_only = 1 THEN {$left} ELSE 0 END) hostel_due,
+                SUM({$left}) total_due, MIN(f.due_on) oldest, COUNT(DISTINCT f.month_no) months,
+                GROUP_CONCAT(DISTINCT f.month_no ORDER BY f.due_on) month_list
+            FROM student_fees f JOIN fee_heads h ON h.id = f.fee_head_id
+            WHERE f.due_on <= " . $this->db->escape($till) . " AND {$left} > 0 GROUP BY f.enrollment_id) d";
+        $b = $this->db->table('student_enrollments e')
+            ->select('e.id, e.roll_no, st.id student_id, st.name, st.admission_no, st.father_name, st.father_phone, st.mother_phone, c.name class_name, sec.name section,
+                d.fee_due, d.transport_due, d.hostel_due, d.total_due, d.oldest, d.months, d.month_list,
+                (SELECT MAX(p.paid_on) FROM fee_payments p WHERE p.enrollment_id = e.id AND p.status = "Paid") last_paid', false)
+            ->join($d, 'd.enrollment_id = e.id', 'inner', false)
+            ->join('students st', 'st.id = e.student_id')->join('classes c', 'c.id = e.class_id')->join('sections sec', 'sec.id = e.section_id')
+            ->where(['e.school_id' => $this->sid(), 'e.session_id' => (int) ($this->session['id'] ?? 0)])->whereIn('st.status', ['Active', 'Inactive']);
+        ($v = (int) $r->getGet('class')) && $b->where('e.class_id', $v);
+        ($v = (int) $r->getGet('section')) && $b->where('e.section_id', $v);
+        if (is_numeric($m = $r->getGet('min')) && $m > 0) {
+            $b->where('d.total_due >=', (float) $m);
+        }
+        $kind = (string) $r->getGet('kind');
+        if (in_array($kind, ['fee', 'transport', 'hostel'], true)) {
+            $b->where("d.{$kind}_due >", 0);
+        }
+
+        return $b;
+    }
+
+    public function dueList(string $slug)
+    {
+        $mn = [1 => 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+        return ServerTable::respond($this->dueBuilder(), [
+            'search'  => ['st.name', 'st.admission_no', 'st.father_name', 'st.father_phone'],
+            'sort'    => ['name' => 'st.name', 'class_name' => 'c.sort_order', 'total_due' => 'd.total_due', 'oldest' => 'd.oldest', 'months' => 'd.months', 'last_paid' => 'last_paid'],
+            'default' => ['d.total_due', 'DESC'],
+            'file'    => 'fee-due-list',
+            'csv'     => ['Student' => 'name', 'Class' => 'class_name', 'Section' => 'section', 'Roll' => 'roll_no', 'Adm. no.' => 'admission_no', 'Father' => 'father_name',
+                'Father’s number' => 'father_phone', 'Mother’s number' => 'mother_phone',
+                'Months due' => fn ($r) => implode(', ', array_map(static fn ($x) => $mn[(int) $x] ?? $x, explode(',', (string) $r['month_list']))),
+                'School fee due' => 'fee_due', 'Transport due' => 'transport_due', 'Hostel due' => 'hostel_due', 'Total due' => 'total_due',
+                'Last paid on' => fn ($r) => $r['last_paid'] ? date('d-m-Y', strtotime($r['last_paid'])) : 'Never'],
+        ]);
+    }
+
+    public function dueTotals(string $slug)
+    {
+        $sub = $this->dueBuilder()->getCompiledSelect();
+        $t   = $this->db->query("SELECT COUNT(*) students, COALESCE(SUM(fee_due), 0) fee_due, COALESCE(SUM(transport_due), 0) transport_due, COALESCE(SUM(hostel_due), 0) hostel_due, COALESCE(SUM(total_due), 0) total_due FROM ({$sub}) q")->getRowArray();
+
+        return $this->response->setJSON($t);
+    }
 }

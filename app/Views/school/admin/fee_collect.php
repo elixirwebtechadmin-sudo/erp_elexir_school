@@ -9,7 +9,7 @@
 </style>
 <section class="page-head">
   <div><h1>Collect fee</h1><p>Search a student by name, admission number or a parent’s phone, then open their bill to take the fee.</p></div>
-  <div class="page-actions"><a class="btn btn-ghost" href="<?= esc($base . '/fees/receipts', 'attr') ?>">Fee receipts</a><a class="btn btn-ghost" href="<?= esc($base . '/students?defaulters=1', 'attr') ?>">Fee due list</a></div>
+  <div class="page-actions"><a class="btn btn-ghost" href="<?= esc($base . '/fees/receipts', 'attr') ?>">Fee receipts</a><a class="btn btn-ghost" href="<?= esc($base . '/fees/due', 'attr') ?>">Fee due list</a></div>
 </section>
 <section class="card green">
   <div id="filters" style="display:flex;gap:10px;flex-wrap:wrap">

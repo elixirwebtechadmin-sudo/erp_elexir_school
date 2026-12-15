@@ -144,6 +144,9 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->get('fees/concession/list', 'FeeReports::concessionStudentsList/$1');
     $routes->get('fees/concession-report', 'FeeReports::concessionReport/$1');
     $routes->get('fees/concession-report/list', 'FeeReports::concessionReportList/$1');
+    $routes->get('fees/due', 'FeeReports::due/$1');
+    $routes->get('fees/due/list', 'FeeReports::dueList/$1');
+    $routes->get('fees/due/totals', 'FeeReports::dueTotals/$1');
     $routes->get('fees/receipts', 'FeeReports::receipts/$1');
     $routes->get('fees/receipts/list', 'FeeReports::receiptsList/$1');
     $routes->get('fees/receipts/totals', 'FeeReports::receiptsTotals/$1');
