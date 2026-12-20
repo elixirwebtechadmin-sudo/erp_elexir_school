@@ -73,6 +73,8 @@ class ServerTable
             $rows = array_map($opt['map'], $rows);
         }
 
+        $rows = array_map([Permissions::class, 'maskRow'], $rows);   // phone numbers only for staff allowed to see them
+
         return service('response')->setJSON(['rows' => $rows, 'total' => $total, 'page' => $page, 'size' => $size, 'csrf' => csrf_hash()]);
     }
 
@@ -89,6 +91,7 @@ class ServerTable
             if (! empty($opt['map'])) {
                 $r = ($opt['map'])($r);
             }
+            $r    = Permissions::maskRow($r);
             $line = [];
             foreach ($opt['csv'] as $get) {
                 $v      = (string) ($get instanceof \Closure ? $get($r) : ($r[$get] ?? ''));

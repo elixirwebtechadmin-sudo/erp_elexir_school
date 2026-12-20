@@ -276,11 +276,27 @@ class Staff extends BaseSchool
         return redirect()->to($this->url('staff'))->with('success', $user['name'] . ' added as ' . $profile['designation'] . ' (' . $profile['employee_code'] . ').');
     }
 
+    /** Staff given the Staff module can't change school admins or their own record (that would let them give themselves more) */
+    private function notYours(array $st): ?string
+    {
+        if (\App\Libraries\Permissions::$current === null) {
+            return null;
+        }
+        if ($st['role_key'] === 'school_admin') {
+            return 'Only a school admin can change a school admin.';
+        }
+
+        return (int) $st['id'] === (int) $this->me['id'] ? 'Ask the school admin to change your own staff record (designation decides your permissions).' : null;
+    }
+
     public function update(string $slug, int $id)
     {
         $st = $this->staff($id);
         if (! $st) {
             return redirect()->to($this->url('staff'))->with('error', 'Staff not found.');
+        }
+        if ($why = $this->notYours($st)) {
+            return redirect()->back()->with('error', $why);
         }
         $r = $this->collect($st);
         if (! is_array($r)) {
@@ -308,6 +324,9 @@ class Staff extends BaseSchool
         $st = $this->staff($id);
         if (! $st) {
             return redirect()->back()->with('error', 'Staff not found.');
+        }
+        if ($why = $this->notYours($st)) {
+            return redirect()->back()->with('error', $why);
         }
         $on = (bool) $this->request->getPost('on');
         if (! $on && $id === (int) $this->me['id']) {

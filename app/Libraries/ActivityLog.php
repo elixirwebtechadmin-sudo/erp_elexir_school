@@ -58,6 +58,8 @@ class ActivityLog
         '#/admin/tt/leave/\d+/delete#'   => 'Staff leave removed',
         '#/admin/tt/leave#'              => 'Staff leave saved',
         '#/admin/tt/substitute#'         => 'Substitute assigned',
+        '#/admin/permissions/designation$#' => 'Designation permissions changed',
+        '#/admin/permissions/staff/\d+$#' => 'Staff permissions changed',
         '#/admin/activities/upi$#'       => 'Activity UPI ID saved',
         '#/admin/activities/\d+/extend$#' => 'Activity payment date extended',
         '#/admin/activities/\d+/delete$#' => 'Activity deleted',

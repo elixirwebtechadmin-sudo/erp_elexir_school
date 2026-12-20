@@ -19,7 +19,8 @@ class Home extends BaseController
         $tt     = new Timetable($db, (int) $school['id'], (int) ($ses['id'] ?? 0));
         $v      = $tt->applied();
         $uid    = (int) $me['id'];
-        $data   = ['school' => $school, 'me' => $me, 'v' => $v, 'base' => site_url('s/' . $school['slug'])];
+        $data   = ['school' => $school, 'me' => $me, 'v' => $v, 'base' => site_url('s/' . $school['slug']),
+            'panel' => (bool) (new \App\Libraries\Permissions($db))->forUser((int) $school['id'], (int) $me['id'])];   // given office-panel modules
         $days   = $tt->settings()['days'];
         $week   = [];
         if ($v) {

@@ -65,7 +65,7 @@ class Communication extends BaseSchool
             FROM sections sec JOIN classes c ON c.id = sec.class_id
             JOIN session_classes sc ON sc.class_id = c.id AND sc.session_id = ? AND sc.is_active = 1
             JOIN session_sections x ON x.section_id = sec.id AND x.session_id = ? AND x.is_active = 1
-            WHERE c.school_id = ? ORDER BY c.sort_order, c.id, sec.name', [$this->ses(), $this->ses(), $this->ses(), $this->sid()])->getResultArray();
+            WHERE c.school_id = ?' . \App\Libraries\Permissions::scopeSql('sec.id') . ' ORDER BY c.sort_order, c.id, sec.name', [$this->ses(), $this->ses(), $this->ses(), $this->sid()])->getResultArray();
 
         return $this->render('comm_compose', ['title' => Messaging::TYPES[$ctx][1] . ' · Compose', 'page' => $this->pageKey($ctx, 'comm-compose'), 'tabs' => $this->tabs($ctx, 'compose'), 'type' => isset(Messaging::TYPES[$type]) ? $type : 'circular', 'sections' => $sections,
             'schoolCount' => count(Messaging::recipients($this->sid(), $this->ses(), 'school', [])),
@@ -99,6 +99,7 @@ class Communication extends BaseSchool
         $b = $this->db->table('student_enrollments e')->select('e.id, st.name, st.admission_no, c.name class_name, sec.name section')
             ->join('students st', 'st.id = e.student_id')->join('classes c', 'c.id = e.class_id')->join('sections sec', 'sec.id = e.section_id')
             ->where(['e.school_id' => $this->sid(), 'e.session_id' => $this->ses(), 'st.status' => 'Active']);
+        \App\Libraries\Permissions::scope($b, 'e.section_id');
         if ($q !== '') {
             $b->groupStart()->like('st.name', $q)->orLike('st.admission_no', $q)->orLike('st.father_phone', $q)->groupEnd();
         }

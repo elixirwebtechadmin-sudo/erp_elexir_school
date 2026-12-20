@@ -240,6 +240,11 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->get('staff-promotion/history', 'StaffPromotion::historyData/$1');
     $routes->post('staff-promotion/save', 'StaffPromotion::save/$1');
     $routes->post('staff-promotion/undo/(:num)', 'StaffPromotion::undo/$1/$2');
+    // roles & permissions (school admins only – not a module that can be given)
+    $routes->get('permissions', 'PermissionsPage::index/$1');
+    $routes->post('permissions/designation', 'PermissionsPage::saveDesignation/$1');
+    $routes->get('permissions/staff/(:num)', 'PermissionsPage::staffData/$1/$2');
+    $routes->post('permissions/staff/(:num)', 'PermissionsPage::saveStaff/$1/$2');
     // activity fees (optional: sports, summer camp…)
     $routes->get('activities', 'Activities::index/$1');
     $routes->post('activities', 'Activities::save/$1');

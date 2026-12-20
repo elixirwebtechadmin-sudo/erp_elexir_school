@@ -43,6 +43,7 @@ class FeeCollect extends BaseSchool
         $b = $this->db->table('student_enrollments e')->select($sel, false)
             ->join('students st', 'st.id = e.student_id')->join('classes c', 'c.id = e.class_id')->join('sections sec', 'sec.id = e.section_id')
             ->where(['e.school_id' => $this->sid(), 'e.session_id' => $ses])->whereIn('st.status', ['Active', 'Inactive']);
+        \App\Libraries\Permissions::scope($b, 'e.section_id');
         if ($cls = (int) $this->request->getGet('class')) {
             $b->where('e.class_id', $cls);
         }
@@ -59,11 +60,12 @@ class FeeCollect extends BaseSchool
 
     protected function enrollment(int $id): ?array
     {
-        return $this->db->query('SELECT e.*, st.name, st.admission_no, st.father_name, st.father_phone, st.mother_name, st.photo_url, st.hostel, st.admission_type, st.status student_status,
+        $r = $this->db->query('SELECT e.*, st.name, st.admission_no, st.father_name, st.father_phone, st.mother_name, st.photo_url, st.hostel, st.admission_type, st.status student_status,
                 c.name class_name, sec.name section, a.label session_label, a.short_code, ct.name concession_name
             FROM student_enrollments e JOIN students st ON st.id = e.student_id JOIN classes c ON c.id = e.class_id JOIN sections sec ON sec.id = e.section_id
             JOIN academic_sessions a ON a.id = e.session_id LEFT JOIN concession_types ct ON ct.id = e.concession_type_id
-            WHERE e.id = ? AND e.school_id = ?', [$id, $this->sid()])->getRowArray();
+            WHERE e.id = ? AND e.school_id = ?' . \App\Libraries\Permissions::scopeSql('e.section_id'), [$id, $this->sid()])->getRowArray();
+        return $r ? \App\Libraries\Permissions::maskRow($r) : null;
     }
 
     /** One student's bill: months, receipts, pay form */

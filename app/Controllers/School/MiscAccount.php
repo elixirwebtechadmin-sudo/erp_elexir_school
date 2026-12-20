@@ -331,11 +331,11 @@ class MiscAccount extends BaseSchool
         } else {
             $rows = $this->db->query('SELECT e.id, st.name, st.admission_no code, st.father_name, COALESCE(NULLIF(st.father_phone, ""), st.mother_phone) phone, CONCAT(c.name, "-", sec.name) info
                 FROM student_enrollments e JOIN students st ON st.id = e.student_id JOIN classes c ON c.id = e.class_id JOIN sections sec ON sec.id = e.section_id
-                WHERE e.school_id = ? AND e.session_id = ? AND st.status = "Active" AND (st.name LIKE ? OR st.admission_no LIKE ? OR st.father_phone LIKE ?) ORDER BY st.name LIMIT 15',
+                WHERE e.school_id = ? AND e.session_id = ? AND st.status = "Active"' . \App\Libraries\Permissions::scopeSql('e.section_id') . ' AND (st.name LIKE ? OR st.admission_no LIKE ? OR st.father_phone LIKE ?) ORDER BY st.name LIMIT 15',
                 [$this->sid(), (int) ($this->session['id'] ?? 0), "%$q%", "$q%", "%$q%"])->getResultArray();
         }
 
-        return $this->json(['rows' => $rows]);
+        return $this->json(['rows' => $who === 'staff' ? $rows : array_map([\App\Libraries\Permissions::class, 'maskRow'], $rows)]);
     }
 
     public function saveSale(string $slug)

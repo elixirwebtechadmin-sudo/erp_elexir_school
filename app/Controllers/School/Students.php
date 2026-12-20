@@ -51,6 +51,7 @@ class Students extends BaseSchool
         $dues   = (bool) $this->request->getGet('defaulters');
         $filter = function ($b) use ($sid, $ses, $cls, $status, $dues) {
             $b->where('e.school_id', $sid)->where('e.session_id', $ses);
+            \App\Libraries\Permissions::scope($b, 'e.section_id');
             if ($cls) {
                 $b->where('e.class_id', $cls);
             }
@@ -88,8 +89,12 @@ class Students extends BaseSchool
 
     protected function student(int $id): ?array
     {
-        return $this->db->table('students st')->select('st.*, u.username, u.last_login_at, u.status login_status, h.name house_name')->join('users u', 'u.id = st.user_id', 'left')->join('houses h', 'h.id = st.house_id', 'left')
-            ->where(['st.id' => $id, 'st.school_id' => $this->school['id']])->get()->getRowArray();
+        $r = $this->db->table('students st')->select('st.*, u.username, u.last_login_at, u.status login_status, h.name house_name')->join('users u', 'u.id = st.user_id', 'left')->join('houses h', 'h.id = st.house_id', 'left')
+            ->where(['st.id' => $id, 'st.school_id' => $this->school['id']])
+            ->where(\App\Libraries\Permissions::$sections === null ? '1 = 1' : 'EXISTS (SELECT 1 FROM student_enrollments se WHERE se.student_id = st.id AND se.session_id = ' . (int) ($this->session['id'] ?? 0) . \App\Libraries\Permissions::scopeSql('se.section_id') . ')', null, false)
+            ->get()->getRowArray();
+
+        return $r ? \App\Libraries\Permissions::maskRow($r) : null;
     }
 
     public function show(string $slug, int $id)
@@ -134,6 +139,10 @@ class Students extends BaseSchool
         $st = $this->student($id);
         if (! $st) {
             return redirect()->to($this->url('students'))->with('error', 'Student not found.');
+        }
+        if (! \App\Libraries\Permissions::phonesVisible()) {   // they saw •••210: keep the stored numbers
+            $real = $this->db->table('students')->select('father_phone, mother_phone')->where('id', $id)->get()->getRowArray();
+            $this->request->setGlobal('post', array_merge($this->request->getPost(), $real));
         }
         $rules = StudentFields::rules((int) $this->school['id']) + [
             'admission_no' => ['label' => 'Admission number', 'rules' => 'required|max_length[20]'],

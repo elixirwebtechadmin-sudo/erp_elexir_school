@@ -318,6 +318,7 @@ class Messaging
     {
         $b = db_connect()->table('student_enrollments e')->select('e.id enrollment_id, e.student_id')->join('students st', 'st.id = e.student_id')
             ->where(['e.school_id' => $schoolId, 'e.session_id' => $sessionId, 'st.status' => 'Active']);
+        Permissions::scope($b, 'e.section_id');   // staff limited to some classes / sections
         if ($audience === 'group') {
             $w = self::groupWhere((string) ($ids[0] ?? ''), (int) ($ids[1] ?? 0));
             if ($w === null) {

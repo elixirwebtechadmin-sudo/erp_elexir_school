@@ -185,6 +185,7 @@ class Activities extends BaseSchool
                 (SELECT COUNT(*) FROM activity_payments ap WHERE ap.enrollment_id = e.id AND ap.status = "pending") pending_n', false)
             ->join('students st', 'st.id = e.student_id')->join('classes c', 'c.id = e.class_id')->join('sections sec', 'sec.id = e.section_id')
             ->where(['e.school_id' => $this->sid(), 'e.session_id' => $this->ses()])->whereIn('st.status', ['Active', 'Inactive']);
+        \App\Libraries\Permissions::scope($b, 'e.section_id');
         if ($c = (int) $this->request->getGet('class')) {
             $b->where('e.class_id', $c);
         }
@@ -208,7 +209,7 @@ class Activities extends BaseSchool
             unset($a['description']);
         }
 
-        return $this->json(['e' => ['id' => (int) $e['id'], 'name' => $e['name'], 'admission_no' => $e['admission_no'], 'class' => $e['class_name'] . '-' . $e['section'], 'father' => $e['father_name'], 'phone' => $e['father_phone'], 'session' => $e['session_label']],
+        return $this->json(['e' => ['id' => (int) $e['id'], 'name' => $e['name'], 'admission_no' => $e['admission_no'], 'class' => $e['class_name'] . '-' . $e['section'], 'father' => $e['father_name'], 'phone' => \App\Libraries\Permissions::phonesVisible() ? $e['father_phone'] : \App\Libraries\Permissions::maskPhone($e['father_phone']), 'session' => $e['session_label']],
             'acts' => $acts]);
     }
 
@@ -290,6 +291,7 @@ class Activities extends BaseSchool
 
     private function classFilter($b): void
     {
+        \App\Libraries\Permissions::scope($b, 'e.section_id');
         if ($c = (int) $this->request->getGet('class')) {
             $b->where('e.class_id', $c);
         }

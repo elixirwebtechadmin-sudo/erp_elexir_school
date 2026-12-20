@@ -72,7 +72,7 @@ class Attendance extends BaseSchool
         return $this->db->query('SELECT sec.id, sec.name section, c.id class_id, c.name class_name FROM sections sec JOIN classes c ON c.id = sec.class_id
             JOIN session_classes sc ON sc.class_id = c.id AND sc.session_id = ? AND sc.is_active = 1
             JOIN session_sections x ON x.section_id = sec.id AND x.session_id = ? AND x.is_active = 1
-            WHERE c.school_id = ? ORDER BY c.sort_order, c.id, sec.name', [$this->ses(), $this->ses(), $this->sid()])->getResultArray();
+            WHERE c.school_id = ?' . \App\Libraries\Permissions::scopeSql('sec.id') . ' ORDER BY c.sort_order, c.id, sec.name', [$this->ses(), $this->ses(), $this->sid()])->getResultArray();
     }
 
     protected function trips(): array
@@ -105,21 +105,22 @@ class Attendance extends BaseSchool
     {
         $base = 'SELECT e.id, e.roll_no, st.name, st.admission_no, st.gender, st.photo_url, c.name class_name, sec.name section, x.status, x.remark, x.marked_at, u.name marked_by_name';
         $from = ' FROM student_enrollments e JOIN students st ON st.id = e.student_id JOIN classes c ON c.id = e.class_id JOIN sections sec ON sec.id = e.section_id';
+        $sc   = \App\Libraries\Permissions::scopeSql('e.section_id');
         if ($type === 'class') {
             return $this->db->query($base . $from . ' LEFT JOIN attendance x ON x.enrollment_id = e.id AND x.att_date = ? LEFT JOIN users u ON u.id = x.marked_by
-                WHERE e.section_id = ? AND e.session_id = ? AND e.school_id = ? AND st.status = "Active" ORDER BY e.roll_no + 0, e.roll_no, st.name', [$date, $group, $this->ses(), $this->sid()])->getResultArray();
+                WHERE e.section_id = ? AND e.session_id = ? AND e.school_id = ? AND st.status = "Active"' . $sc . ' ORDER BY e.roll_no + 0, e.roll_no, st.name', [$date, $group, $this->ses(), $this->sid()])->getResultArray();
         }
         if ($type === 'bus') {
             $col = $dim === 'drop' ? 'drop_trip_id' : 'pickup_trip_id';
 
             return $this->db->query($base . ', a.name area_name' . $from . " JOIN student_transport t ON t.enrollment_id = e.id AND t.status = 1 AND t.{$col} = ?
                 LEFT JOIN transport_areas a ON a.id = t.area_id LEFT JOIN bus_attendance x ON x.enrollment_id = e.id AND x.att_date = ? AND x.direction = ? LEFT JOIN users u ON u.id = x.marked_by
-                WHERE e.session_id = ? AND e.school_id = ? AND st.status = 'Active' ORDER BY a.name, c.sort_order, st.name", [$group, $date, $dim, $this->ses(), $this->sid()])->getResultArray();
+                WHERE e.session_id = ? AND e.school_id = ? AND st.status = 'Active'{$sc} ORDER BY a.name, c.sort_order, st.name", [$group, $date, $dim, $this->ses(), $this->sid()])->getResultArray();
         }
 
         return $this->db->query($base . ', r.room_no, d.bed_no' . $from . ' JOIN hostel_allocations ha ON ha.student_id = st.id AND ha.status = "Active" JOIN hostel_beds d ON d.id = ha.bed_id JOIN hostel_rooms r ON r.id = d.room_id AND r.building_id = ?
             LEFT JOIN hostel_attendance x ON x.enrollment_id = e.id AND x.att_date = ? AND x.slot = ? LEFT JOIN users u ON u.id = x.marked_by
-            WHERE e.session_id = ? AND e.school_id = ? ORDER BY LENGTH(r.room_no), r.room_no, d.bed_no', [$group, $date, $dim, $this->ses(), $this->sid()])->getResultArray();
+            WHERE e.session_id = ? AND e.school_id = ?' . $sc . ' ORDER BY LENGTH(r.room_no), r.room_no, d.bed_no', [$group, $date, $dim, $this->ses(), $this->sid()])->getResultArray();
     }
 
     public function mark(string $slug)
@@ -162,6 +163,9 @@ class Attendance extends BaseSchool
     /** Mark (or remove) a holiday for every section on a date */
     public function holiday(string $slug)
     {
+        if (\App\Libraries\Permissions::$sections !== null) {
+            return redirect()->back()->with('error', 'A school holiday is for all classes – ask someone with access to all classes (or the school admin).');
+        }
         $date = (string) $this->request->getPost('date');
         $back = redirect()->to($this->url('attendance/mark?type=class&date=' . $date));
         if ($date !== $this->date($date)) {
@@ -191,7 +195,7 @@ class Attendance extends BaseSchool
         if ($type === 'class') {
             return $this->db->query('SELECT sec.id g, CONCAT(c.name, "-", sec.name) label, COUNT(e.id) total, SUM(x.status IS NOT NULL) marked, SUM(x.status = "P") p, SUM(x.status = "A") a, SUM(x.status = "L") l, SUM(x.status = "H") h
                 FROM student_enrollments e JOIN students st ON st.id = e.student_id AND st.status = "Active" JOIN sections sec ON sec.id = e.section_id JOIN classes c ON c.id = e.class_id
-                LEFT JOIN attendance x ON x.enrollment_id = e.id AND x.att_date = ? WHERE e.school_id = ? AND e.session_id = ? GROUP BY sec.id, c.name, sec.name, c.sort_order ORDER BY c.sort_order, sec.name',
+                LEFT JOIN attendance x ON x.enrollment_id = e.id AND x.att_date = ? WHERE e.school_id = ? AND e.session_id = ?' . \App\Libraries\Permissions::scopeSql('e.section_id') . ' GROUP BY sec.id, c.name, sec.name, c.sort_order ORDER BY c.sort_order, sec.name',
                 [$date, $this->sid(), $this->ses()])->getResultArray();
         }
         if ($type === 'bus') {
@@ -286,6 +290,7 @@ class Attendance extends BaseSchool
     {
         $b = $this->db->table('student_enrollments e')->join('students st', 'st.id = e.student_id')->join('classes c', 'c.id = e.class_id')->join('sections sec', 'sec.id = e.section_id')
             ->where(['e.school_id' => $this->sid(), 'e.session_id' => $this->ses()]);
+        \App\Libraries\Permissions::scope($b, 'e.section_id');
         $f['class'] && $b->where('e.class_id', $f['class']);
         $f['section'] && $b->where('e.section_id', $f['section']);
         if ($type === 'class') {

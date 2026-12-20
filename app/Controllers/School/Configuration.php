@@ -57,6 +57,9 @@ class Configuration extends BaseSchool
             return $this->json(['error' => 'That session is not switched on for the school.']);
         }
         if ($scope === 'school') {
+            if (\App\Libraries\Permissions::levelOf('configuration') !== 'full') {
+                return $this->json(['error' => 'Only the school admin (or staff with full Configuration access) can change the session for the whole school.']);
+            }
             $this->db->transStart();
             $this->db->table('school_sessions')->where('school_id', $sid)->update(['is_current' => 0]);
             $this->db->table('school_sessions')->where(['school_id' => $sid, 'session_id' => $id])->update(['is_current' => 1]);

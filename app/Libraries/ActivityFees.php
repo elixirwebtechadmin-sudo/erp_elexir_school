@@ -35,7 +35,7 @@ class ActivityFees
     {
         return $this->db->query('SELECT e.*, st.name, st.admission_no, st.father_name, st.father_phone, st.status student_status, c.name class_name, sec.name section, a.label session_label, a.short_code
             FROM student_enrollments e JOIN students st ON st.id = e.student_id JOIN classes c ON c.id = e.class_id JOIN sections sec ON sec.id = e.section_id JOIN academic_sessions a ON a.id = e.session_id
-            WHERE e.id = ? AND e.school_id = ?', [$id, $this->school['id']])->getRowArray() ?: null;
+            WHERE e.id = ? AND e.school_id = ?' . Permissions::scopeSql('e.section_id'), [$id, $this->school['id']])->getRowArray() ?: null;
     }
 
     /** Activities this student can take (their session and class), with the fee and what has happened so far */

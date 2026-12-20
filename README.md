@@ -207,6 +207,16 @@ A multi-school ERP on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**. It h
 - **Timetable:** the child’s class timetable in use, a tab per day (today first, the current period highlighted) with times, teachers and breaks, and a whole-week view; a substitute teacher today or tomorrow is shown on that period.
 - **Library & E-Books:** books borrowed now with return dates (late days and fine so far), returned books, and the e-book shelf for the child’s class with covers; tap to read in the app (download only if the school allows it).
 
+### Roles & permissions (staff in the office panel)
+
+- **Configuration → Roles & Permissions** (school admins only):
+  - **By designation:** for each designation (TGT, Accountant, Librarian…) give modules – Dashboard, School Calendar, Configuration, Admission, Students, Staff, Promotion, Fee Management, Activity Fees, Transport, Hostel, Attendance (class / bus / hostel), Communication, Library, Staff Chat (manage), Timetable, Misc. Account, Tools Management, Activity Log – each **No access / View / Full**. Everyone with that designation gets them.
+  - **By staff member:** per module "As designation / No access / View / Full" (the person's setting wins), with the result shown.
+  - **Classes & sections** per person: **All classes**, **their class-teacher & subject-teacher sections** (follows Class Teacher / Subject Teachers automatically), or **chosen classes & sections**.
+  - **🔒 View student & parent phone numbers** – a special permission (by designation or person). Without it, numbers show as `•••••••210` in lists, profiles, searches and CSV exports, and editing a student keeps the stored numbers.
+- Staff open the panel from **Office panel** on their timetable page. They see only their modules in the menu; "View" pages show a *View only* note and changes are refused by the server; other pages are refused. With a class scope they only get their sections' students (student lists and profiles, attendance marking and reports, fee and activity-fee collection, messages to classes / students, sale buyer search) and see a note saying so.
+- Login Mgmt and Roles & Permissions stay with school admins. Staff with the Staff module can't change school admins or their own record; only admins (or full Configuration) can change the session for the whole school; a school holiday needs access to all classes.
+
 ### Activity fees (optional: sports, summer camp, trips…)
 
 - **Activities:** name, type, details for parents, venue, timing, **activity from–to**, **payment from–to** (extend the last date any time – every extension is kept and shown), optional seats limit, "parents can pay online", on / off; **fee for each class** (tick classes, "all classes", "same fee for ticked"). Cards show payment open / opens soon / closed, paid vs. students in those classes, amount collected and online payments to verify.
