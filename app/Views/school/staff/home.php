@@ -46,6 +46,7 @@ main{max-width:1000px;margin:0 auto;padding:16px;display:grid;grid-template-colu
 <header class="top">
   <span class="mk"><?php if ($school['logo_url']): ?><img src="<?= base_url($school['logo_url']) ?>" alt=""><?php else: ?><?= esc($school['code']) ?><?php endif ?></span>
   <span class="nm"><b><?= esc($me['name']) ?></b><small><?= esc($school['name']) ?><?= $ctOf ? ' · Class teacher of ' . esc(implode(', ', array_map(static fn ($s) => $labels[$s] ?? '', $ctOf))) : '' ?></small></span>
+  <a href="<?= esc($base . '/staff/chat', 'attr') ?>" class="noprint" id="chatLink" style="position:relative">Chat<span id="chatN" hidden style="position:absolute;top:-7px;right:-7px;min-width:19px;height:19px;border-radius:99px;background:#FFD166;color:#1b1b1b;font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 5px"></span></a>
   <button type="button" onclick="window.print()" class="noprint">Print</button>
   <a href="<?= esc($base . '/logout', 'attr') ?>" id="out">Sign out</a>
 </header>
@@ -95,6 +96,13 @@ main{max-width:1000px;margin:0 auto;padding:16px;display:grid;grid-template-colu
   document.querySelectorAll('#tl .si').forEach(function (s) { if (s.dataset.s <= hm && hm < s.dataset.e) s.classList.add('now'); });
   document.getElementById('out').addEventListener('click', function (e) { e.preventDefault(); var h = this.href; EwtUI.confirm({ title: 'Sign out?', text: 'You will need to sign in again.', confirmText: 'Sign out' }).then(function (ok) { if (ok) location.href = h; }); });
   <?php foreach (['success', 'error', 'info'] as $t): if (session()->getFlashdata($t)): ?>EwtUI.notify.<?= $t ?>(<?= json_encode(session()->getFlashdata($t)) ?>);<?php endif; endforeach ?>
+})();
+</script>
+<script>
+(function () {   // unread staff-chat messages on the Chat button
+  var n = document.getElementById('chatN');
+  function check() { fetch(<?= json_encode($base . '/staff/chat/unread') ?>, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); }).then(function (j) { n.hidden = !j.unread; n.textContent = j.unread > 99 ? '99+' : j.unread; }).catch(function () {}); }
+  check(); setInterval(function () { if (!document.hidden) check(); }, 30000);
 })();
 </script>
 </body>

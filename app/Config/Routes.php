@@ -239,6 +239,20 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->get('staff-promotion/history', 'StaffPromotion::historyData/$1');
     $routes->post('staff-promotion/save', 'StaffPromotion::save/$1');
     $routes->post('staff-promotion/undo/(:num)', 'StaffPromotion::undo/$1/$2');
+    $routes->get('staff-chat', 'StaffChat::index/$1');                                              // staff chat (all groups)
+    $routes->get('staff-chat/poll', 'StaffChat::poll/$1');
+    $routes->get('staff-chat/older', 'StaffChat::older/$1');
+    $routes->post('staff-chat/send', 'StaffChat::send/$1');
+    $routes->post('staff-chat/m/(:num)/delete', 'StaffChat::deleteMessage/$1/$2');
+    $routes->post('staff-chat/m/(:num)/undo', 'StaffChat::restoreMessage/$1/$2');
+    $routes->get('staff-chat/m/(:num)/seen', 'StaffChat::seen/$1/$2');
+    $routes->get('staff-chat/file/(:num)', 'StaffChat::file/$1/$2');
+    $routes->get('staff-chat/groups', 'StaffChat::groups/$1');
+    $routes->post('staff-chat/groups', 'StaffChat::saveGroup/$1');
+    $routes->post('staff-chat/groups/(:num)/archive', 'StaffChat::archiveGroup/$1/$2');
+    $routes->post('staff-chat/groups/(:num)/delete', 'StaffChat::deleteGroup/$1/$2');
+    $routes->get('staff-chat/log', 'StaffChat::log/$1');                                          // every message, delete, undo and group change
+    $routes->get('staff-chat/log/list', 'StaffChat::logList/$1');
     $routes->get('tt/groups', 'TimetableGroups::index/$1');                                     // combined periods (PCM / PCB…)
     $routes->post('tt/groups', 'TimetableGroups::save/$1');
     $routes->post('tt/groups/(:num)/delete', 'TimetableGroups::delete/$1/$2');
@@ -301,6 +315,15 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
 // Parent / student panel: /s/{slug}/parent
 $routes->group('s/(:segment)/staff', ['namespace' => 'App\Controllers\Staff', 'filter' => 'schoolauth:staff'], static function ($routes) {
     $routes->get('/', 'Home::index/$1');                                                              // teacher: my timetable & cover duties
+    $routes->get('chat', 'Chat::index/$1');                                                           // staff chat
+    $routes->get('chat/unread', 'Chat::unread/$1');
+    $routes->get('chat/poll', 'Chat::poll/$1');
+    $routes->get('chat/older', 'Chat::older/$1');
+    $routes->post('chat/send', 'Chat::send/$1');
+    $routes->post('chat/m/(:num)/delete', 'Chat::deleteMessage/$1/$2');
+    $routes->post('chat/m/(:num)/undo', 'Chat::restoreMessage/$1/$2');
+    $routes->get('chat/m/(:num)/seen', 'Chat::seen/$1/$2');
+    $routes->get('chat/file/(:num)', 'Chat::file/$1/$2');
 });
 $routes->group('s/(:segment)/parent', ['namespace' => 'App\Controllers\Family', 'filter' => 'schoolauth:family'], static function ($routes) {
     $routes->get('/', 'Home::index/$1');

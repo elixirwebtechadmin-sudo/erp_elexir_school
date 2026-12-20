@@ -27,6 +27,9 @@ class ActivityLogFilter implements FilterInterface
         if (preg_match('#/(login|logout)$#', $path)) {
             return null;   // sign-in / out are logged by the auth controllers
         }
+        if (preg_match('#/(staff-chat|staff/chat)/(send|m/\d+/(delete|undo))$#', $path)) {
+            return null;   // chat messages have their own complete log (Staff Chat Log)
+        }
         if (preg_match('#/check$#', $path)) {
             return null;   // dry runs (e.g. checking an import file) change nothing
         }

@@ -207,6 +207,20 @@ A multi-school ERP on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**. It h
 - **Timetable:** the child’s class timetable in use, a tab per day (today first, the current period highlighted) with times, teachers and breaks, and a whole-week view; a substitute teacher today or tomorrow is shown on that period.
 - **Library & E-Books:** books borrowed now with return dates (late days and fine so far), returned books, and the e-book shelf for the child’s class with covers; tap to read in the app (download only if the school allows it).
 
+### Staff Chat (school ↔ staff)
+
+- **Staff Connect → Staff Chat Groups:** the school admin makes groups and picks who is in them:
+  - **Pick staff** by name (search, filter by designation, "tick shown")
+  - **By designation** (e.g. all TGTs, HODs): staff join and leave automatically when their designation changes or their login is switched off; extra people can be added on top
+  - **All staff**, including new staff
+  - Group admins (can delete anyone's message), "only admins can post" for announcement groups, a colour, archive / un-archive (history kept), delete only when a group has no messages
+- **Staff Chat** (admin panel; staff portal `/s/{slug}/staff/chat`, a **Chat** button with an unread count on the teacher's page): WhatsApp-style groups with unread counts, day separators, links, **photos** (big phone photos are made smaller before upload; the server re-encodes them to max 1600 px, which also removes camera and location data) and **PDFs** up to 10 MB, captions, drag & drop and paste. Files are private (`writable/uploads/chat`) and only open for members.
+  - **Delete and Undo:** staff delete their own messages, group admins and school admins anyone's. The person who deleted can **Undo** for 10 minutes; others see "This message was deleted". School admins can restore any deleted message.
+  - "Seen by…" for each message; members list; school admins see and post in every group
+  - New messages arrive every 4 seconds (15 seconds when the tab is in the background)
+- **Staff Chat Log:** every message (with its text, photo or PDF – also after it was deleted), every delete, undo and restore, and every group, member and group-admin change, with time, person and IP. Filter by group, person, action and dates; search; CSV; restore a deleted message from here. Kept permanently. (Messages are not repeated in the general Activity log; group changes are.)
+- PHP's upload limit must allow the file size: XAMPP's default `upload_max_filesize` is 40M; if yours is 2M, raise `upload_max_filesize` and `post_max_size` in `php.ini` to 12M or more.
+
 ### Super admin: extra services and school admin passwords
 
 - **Extra Services** (Platform menu): bill schools for anything beyond the ERP package, such as domain, hosting renewal, SSL, AMC, website or page design, custom work, training, SMS credits.
