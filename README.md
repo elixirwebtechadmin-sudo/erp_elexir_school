@@ -207,6 +207,13 @@ A multi-school ERP on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**. It h
 - **Timetable:** the child’s class timetable in use, a tab per day (today first, the current period highlighted) with times, teachers and breaks, and a whole-week view; a substitute teacher today or tomorrow is shown on that period.
 - **Library & E-Books:** books borrowed now with return dates (late days and fine so far), returned books, and the e-book shelf for the child’s class with covers; tap to read in the app (download only if the school allows it).
 
+### Working session: only me or whole school
+
+- Click the session in the top bar (also on phones): pick a session and choose
+  - **Only me** – your own working session (e.g. an accountant clearing last year's dues, or the office preparing next year's admissions). Everything you open uses it; other staff are not affected. An orange "only you" badge and a banner show it, with **Back to school session**. It stays until you change it (and goes back automatically if that session is switched off).
+  - **Whole school** – changes the school's session (as in Configuration) for everyone who follows it; new admissions go there.
+- Every change is in the Activity log. Teachers' and parents' portals always use the school's session.
+
 ### Misc. Account (Deposit Item / NON Deposit Item)
 
 - Two separate registers, switched with tabs on every page (the last one used is remembered): **Deposit Item** and **NON Deposit Item** – each with its own items, stock, numbering and reports.

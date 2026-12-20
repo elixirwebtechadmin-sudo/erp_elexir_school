@@ -34,6 +34,7 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->post('calendar/import', 'SchoolCalendar::import/$1');
     $routes->post('calendar/import/check', 'SchoolCalendar::import/$1');                                     // dashboard panels (JSON, cached 2 min)
     $routes->get('config', 'Configuration::index/$1');
+    $routes->post('my-session', 'Configuration::workSession/$1');                                    // own working session / whole school
     $routes->post('config/sessions/(:num)/(:alpha)', 'Configuration::session/$1/$2/$3');      // activate | deactivate | current
     $routes->post('config/classes', 'Configuration::addClass/$1');
     $routes->post('config/classes/(:num)/(:alpha)', 'Configuration::classAction/$1/$2/$3');   // rename | up | down | delete | section

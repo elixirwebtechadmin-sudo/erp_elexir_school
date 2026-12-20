@@ -58,6 +58,7 @@ class ActivityLog
         '#/admin/tt/leave/\d+/delete#'   => 'Staff leave removed',
         '#/admin/tt/leave#'              => 'Staff leave saved',
         '#/admin/tt/substitute#'         => 'Substitute assigned',
+        '#/admin/my-session$#'           => 'Working session changed',
         '#/misc/items/\d+/delete$#'     => 'Misc item deleted',
         '#/misc/items$#'                 => 'Misc item saved',
         '#/misc/purchase/\d+/cancel$#'  => 'Misc purchase / opening stock cancelled',

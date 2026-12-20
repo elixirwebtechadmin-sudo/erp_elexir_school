@@ -232,7 +232,22 @@ $color = preg_match('/^#[0-9A-Fa-f]{6}$/', (string) ($school['brand_color'] ?? '
 <link rel="stylesheet" href="<?= base_url('assets/sa.css') ?>">
 <link rel="stylesheet" href="<?= base_url('assets/school.css') ?>">
 <style>:root{--school:<?= $color ?>;--c-amber:#E08600}[data-theme="dark"]{--c-amber:#F2A33A}
-#adminNav{padding-bottom:32vh}#sidebar{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.22) transparent}#sidebar::-webkit-scrollbar{width:6px;display:block}#sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.22);border-radius:6px}</style>
+#adminNav{padding-bottom:32vh}
+.ses-wrap{position:relative}.session-pill{border:0;cursor:pointer;font-family:inherit}.session-pill.own{background:color-mix(in srgb,var(--c-amber) 16%,transparent);color:var(--c-amber)}
+.ses-me{font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:99px;background:var(--c-amber);color:#fff}
+.ses-s{display:none}
+@media(max-width:640px){.session-pill{display:inline-flex!important;padding:0 8px;gap:4px;height:36px}.session-pill .ses-l,.session-pill .ses-me,.session-pill>svg.ico:last-child{display:none}.session-pill .ses-s{display:inline}}
+.ses-pop{position:absolute;right:0;top:calc(100% + 8px);z-index:90;width:min(340px,calc(100vw - 24px));background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 40px rgba(0,0,0,.18);padding:14px;display:grid;gap:10px}
+@media(max-width:640px){.ses-pop{position:fixed;left:12px;right:12px;top:70px;width:auto}}
+.ses-h{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.ses-list,.ses-scope{display:grid;gap:6px}
+.ses-list label,.ses-scope label{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:12px;padding:9px 11px;cursor:pointer;font-size:13.5px;margin:0}
+.ses-list label:has(input:checked),.ses-scope label:has(input:checked){border-color:var(--brand,#7a4f00);background:color-mix(in srgb,var(--brand,#7a4f00) 7%,transparent)}
+.ses-list input,.ses-scope input{width:16px;height:16px;margin:2px 0 0;flex:0 0 auto;accent-color:var(--brand,#7a4f00)}
+.ses-list span{flex:1;font-weight:700}.ses-list small{font-size:11px;font-weight:700;color:var(--c-green)}
+.ses-scope small{display:block;color:var(--muted);font-size:12px;font-weight:400;margin-top:2px;line-height:1.35}
+.ses-acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.ses-cfg{font-size:12px;color:var(--muted);text-align:center}
+.ses-note{align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}#sidebar{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.22) transparent}#sidebar::-webkit-scrollbar{width:6px;display:block}#sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.22);border-radius:6px}</style>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('ewt-theme')||'light'}catch(e){}</script>
 </head>
 <body data-page="<?= esc($page, 'attr') ?>">
@@ -275,12 +290,31 @@ $color = preg_match('/^#[0-9A-Fa-f]{6}$/', (string) ($school['brand_color'] ?? '
       <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-controls="sidebar"><?= ic('menu', 'width:22px;height:22px;stroke-width:2.4') ?></button>
       <div class="crumb"><small><?= esc($school['name']) ?></small><b><?= esc($title ?? '') ?></b></div>
       <div class="top-actions">
-        <a class="session-pill" href="<?= esc($base . '/config#sessions', 'attr') ?>" title="Change the session in Configuration"><?= ic('cal', 'width:16px;height:16px') ?><?= $session ? 'Session ' . esc($session['label']) : 'No session' ?></a>
+        <?php $ownSession ??= false; $activeSessions ??= []; $schoolSession ??= $session; ?>
+        <div class="ses-wrap">
+          <button type="button" class="session-pill<?= $ownSession ? ' own' : '' ?>" id="sesBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="sesPop" title="<?= $ownSession ? 'Your own working session (only you). The school is in ' . esc($schoolSession['label'] ?? '', 'attr') : 'Change the working session' ?>"><?= ic('cal', 'width:16px;height:16px') ?><span class="ses-l"><?= $session ? ($ownSession ? '' : 'Session ') . esc($session['label']) : 'No session' ?></span><span class="ses-s"><?= $session ? esc(preg_replace('/^\d{2}(\d{2})\D+\d{2}(\d{2})$/', '$1-$2', $session['label'])) : '—' ?></span><?= $ownSession ? '<span class="ses-me">only you</span>' : '' ?><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div class="ses-pop" id="sesPop" role="dialog" aria-label="Working session" hidden>
+            <b class="ses-h">Working session</b>
+            <div class="ses-list"><?php foreach ($activeSessions as $as): ?>
+              <label><input type="radio" name="sesPick" value="<?= (int) $as['id'] ?>"<?= (int) $as['id'] === (int) ($session['id'] ?? 0) ? ' checked' : '' ?>><span><?= esc($as['label']) ?></span><?= $as['is_current'] ? '<small>school’s session</small>' : '' ?></label>
+            <?php endforeach ?><?php if (! $activeSessions): ?><p class="ses-n">No session is switched on yet.</p><?php endif ?></div>
+            <b class="ses-h">Change it for</b>
+            <div class="ses-scope">
+              <label><input type="radio" name="sesScope" value="own" checked><span><b>Only me</b><small>Your own session – other staff keep working in theirs. Good for old dues or next year’s admissions.</small></span></label>
+              <label><input type="radio" name="sesScope" value="school"><span><b>Whole school</b><small>Everyone who follows the school’s session moves to it (new admissions go there).</small></span></label>
+            </div>
+            <div class="ses-acts"><?php if ($ownSession): ?><button type="button" class="btn btn-ghost" id="sesBack">Back to school session</button><?php endif ?><button type="button" class="btn btn-brand" id="sesSave">Apply</button></div>
+            <a class="ses-cfg" href="<?= esc($base . '/config#sessions', 'attr') ?>">Switch sessions on / off in Configuration</a>
+          </div>
+        </div>
         <button class="icon-btn" id="themeBtn" aria-label="Toggle dark mode"><svg class="ico" aria-hidden="true"><use id="themeIco" href="#sa-moon"/></svg></button>
         <a class="profile" href="<?= esc($base . '/profile', 'attr') ?>"><div class="pic" style="background:<?= $color ?>"><?= esc(initials($me['name'] ?? '')) ?></div><div class="profile-text"><b><?= esc($me['name'] ?? '') ?></b><small><?= esc($me['role_name'] ?? '') ?></small></div></a>
       </div>
     </header>
     <main class="content">
+      <?php if ($ownSession ?? false): ?>
+        <div class="note orange ses-note"><span><b>You are working in <?= esc($session['label']) ?></b> – only for you. The school is working in <?= esc($schoolSession['label'] ?? '—') ?>; other staff are not affected.</span><button type="button" class="btn btn-ghost" id="sesBack2">Back to <?= esc($schoolSession['label'] ?? 'school session') ?></button></div>
+      <?php endif ?>
       <?php if (! $session && $page !== 'config'): ?>
         <div class="note orange"><span><b>No session is switched on.</b> Switch one on in <a class="link" href="<?= esc($base . '/config#sessions', 'attr') ?>">Configuration → Academic Session</a> to start admissions.</span></div>
       <?php endif ?>
@@ -324,6 +358,27 @@ $color = preg_match('/^#[0-9A-Fa-f]{6}$/', (string) ($school['brand_color'] ?? '
   document.getElementById('menuBtn').addEventListener('click', function () { setTimeout(function () { centerActive(false); }, 50); });
   // Misc. Account: open its pages in the register (Deposit / NON Deposit) last used
   try { var mb = localStorage.getItem('ewt-misc-book'); if (mb === 'deposit' || mb === 'non_deposit') document.querySelectorAll('#adminNav a[href*="/admin/misc/"]').forEach(function (a) { if (a.href.indexOf('book=') < 0) a.href += (a.href.indexOf('?') > -1 ? '&' : '?') + 'book=' + mb; }); } catch (e) {}
+  // working session: only me / whole school
+  (function () {
+    var btn = document.getElementById('sesBtn'), pop = document.getElementById('sesPop'); if (!btn) return;
+    var url = <?= json_encode($base . '/my-session') ?>;
+    function show(on) { pop.hidden = !on; btn.setAttribute('aria-expanded', on ? 'true' : 'false'); if (on) { var f = pop.querySelector('input:checked'); if (f) f.focus(); } }
+    btn.onclick = function (e) { e.stopPropagation(); show(pop.hidden); };
+    document.addEventListener('click', function (e) { if (!pop.hidden && !e.target.closest('.ses-wrap')) show(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) { show(false); btn.focus(); } });
+    function send(d) {
+      return ewtPost(url, d).then(function (j) { if (j.error) return U.notify.error(j.error); U.notify.success(j.message); setTimeout(function () { location.reload(); }, 700); }).catch(function () { U.notify.error('Could not change the session.'); });
+    }
+    function apply() {
+      var s = pop.querySelector('input[name=sesPick]:checked'), sc = pop.querySelector('input[name=sesScope]:checked').value; if (!s) return;
+      if (sc === 'school') {
+        U.confirm({ title: 'Change the session for the whole school?', text: 'Everyone who follows the school’s session will work in the new one, and new admissions go there. Staff who chose their own session stay in theirs.', confirmText: 'Change for everyone' })
+          .then(function (ok) { if (ok) send({ session_id: s.value, scope: 'school' }); });
+      } else send({ session_id: s.value, scope: 'own' });
+    }
+    document.getElementById('sesSave').onclick = apply;
+    ['sesBack', 'sesBack2'].forEach(function (id) { var b = document.getElementById(id); if (b) b.onclick = function () { send({ scope: 'reset' }); }; });
+  })();
   // menu search
   var ms = document.getElementById('menuSearch');
   ms.addEventListener('input', function () {

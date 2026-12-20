@@ -29,7 +29,7 @@
     <button type="button" data-st="Left" role="tab">TC issued <b><?= (int) ($counts['Left'] ?? 0) ?></b></button>
   </div>
   <div id="filters" style="display:flex;gap:10px;flex-wrap:wrap">
-    <div class="field" style="min-width:160px"><select id="fSes" aria-label="Session"><?php foreach ($sessions as $s): ?><option value="<?= $s['id'] ?>" <?= $s['is_current'] ? 'selected' : '' ?>><?= esc($s['label']) ?><?= $s['is_current'] ? ' (current)' : '' ?></option><?php endforeach ?></select></div>
+    <div class="field" style="min-width:160px"><select id="fSes" aria-label="Session"><?php foreach ($sessions as $s): ?><option value="<?= $s['id'] ?>" <?= (int) $s['id'] === (int) ($session['id'] ?? 0) ? 'selected' : '' ?>><?= esc($s['label']) ?><?= $s['is_current'] ? ' (school)' : '' ?><?= ($ownSession ?? false) && (int) $s['id'] === (int) ($session['id'] ?? 0) ? ' (yours)' : '' ?></option><?php endforeach ?></select></div>
     <div class="field" style="min-width:140px"><select id="fCls" aria-label="Class"><option value="">All classes</option><?php foreach ($classes as $c): ?><option value="<?= $c['id'] ?>">Class <?= esc($c['name']) ?></option><?php endforeach ?></select></div>
   </div>
   <div id="stTable"></div>

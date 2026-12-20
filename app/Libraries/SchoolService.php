@@ -20,8 +20,24 @@ class SchoolService
 
     /* ---------------------------------------------------------------- sessions */
 
-    /** The session this school is working in (chosen by the school admin). */
+    /**
+     * A signed-in staff member's own working session for this request (set by the admin panel), so everything
+     * they do – lists, fees, admissions, promotion – uses it without changing the school's session for others.
+     */
+    public static ?array $own = null;
+
+    /** The session to work in: the staff member's own one if they chose it, else the school's (chosen by the school admin). */
     public function currentSession(int $schoolId): ?array
+    {
+        if (self::$own && (int) self::$own['_school'] === $schoolId) {
+            return self::$own;
+        }
+
+        return $this->schoolSession($schoolId);
+    }
+
+    /** The session the whole school is working in */
+    public function schoolSession(int $schoolId): ?array
     {
         return $this->db->query('SELECT a.*, ss.is_active, ss.is_current FROM school_sessions ss JOIN academic_sessions a ON a.id = ss.session_id
             WHERE ss.school_id = ? AND ss.is_active = 1 ORDER BY ss.is_current DESC, a.start_year DESC LIMIT 1', [$schoolId])->getRowArray();

@@ -37,6 +37,43 @@ class Configuration extends BaseSchool
         return redirect()->to($this->url('config') . ($ses ? '?ses=' . $ses : '') . '#' . $tab)->with($type, $msg);
     }
 
+    /**
+     * Working session from the top bar: scope "own" (only this staff member), "school" (everyone following the
+     * school's session) or "reset" (back to following the school).
+     */
+    public function workSession(string $slug)
+    {
+        $sid   = (int) $this->school['id'];
+        $uid   = (int) $this->me['id'];
+        $scope = (string) $this->request->getPost('scope');
+        if ($scope === 'reset') {
+            $this->db->table('users')->where('id', $uid)->update(['work_session_id' => null]);
+
+            return $this->json(['ok' => true, 'message' => 'You are back in the school’s session' . ($this->schoolSession ? ' (' . $this->schoolSession['label'] . ')' : '') . '.']);
+        }
+        $id  = (int) $this->request->getPost('session_id');
+        $row = $this->db->query('SELECT a.label, ss.is_current FROM school_sessions ss JOIN academic_sessions a ON a.id = ss.session_id WHERE ss.school_id = ? AND ss.session_id = ? AND ss.is_active = 1', [$sid, $id])->getRowArray();
+        if (! $row) {
+            return $this->json(['error' => 'That session is not switched on for the school.']);
+        }
+        if ($scope === 'school') {
+            $this->db->transStart();
+            $this->db->table('school_sessions')->where('school_id', $sid)->update(['is_current' => 0]);
+            $this->db->table('school_sessions')->where(['school_id' => $sid, 'session_id' => $id])->update(['is_current' => 1]);
+            $this->db->table('users')->where('id', $uid)->update(['work_session_id' => null]);
+            $this->db->transComplete();
+
+            return $this->json(['ok' => true, 'message' => 'The whole school is now working in ' . $row['label'] . '. New admissions go into this session.']);
+        }
+        if ($scope !== 'own') {
+            return $this->json(['error' => 'Choose “Only me” or “Whole school”.']);
+        }
+        $isSchool = (int) ($this->schoolSession['id'] ?? 0) === $id;
+        $this->db->table('users')->where('id', $uid)->update(['work_session_id' => $isSchool ? null : $id]);
+
+        return $this->json(['ok' => true, 'message' => $isSchool ? 'You are working in the school’s session (' . $row['label'] . ').' : 'You are now working in ' . $row['label'] . ' – only for you. Other staff are not affected.']);
+    }
+
     /** activate | deactivate | current */
     public function session(string $slug, int $id, string $action)
     {
