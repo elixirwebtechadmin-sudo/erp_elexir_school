@@ -239,6 +239,8 @@ $color = preg_match('/^#[0-9A-Fa-f]{6}$/', (string) ($school['brand_color'] ?? '
 @media(max-width:640px){.session-pill{display:inline-flex!important;padding:0 8px;gap:4px;height:36px}.session-pill .ses-l,.session-pill .ses-me,.session-pill>svg.ico:last-child{display:none}.session-pill .ses-s{display:inline}}
 .ses-pop{position:absolute;right:0;top:calc(100% + 8px);z-index:90;width:min(340px,calc(100vw - 24px));background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 40px rgba(0,0,0,.18);padding:14px;display:grid;gap:10px}
 @media(max-width:640px){.ses-pop{position:fixed;left:12px;right:12px;top:70px;width:auto}}
+.ses-pop[hidden]{display:none!important}
+.ses-top{display:flex;justify-content:space-between;align-items:center;gap:8px}.ses-x{border:0;background:var(--surface-2);color:var(--ink);width:30px;height:30px;border-radius:9px;cursor:pointer;font-size:15px;line-height:1}
 .ses-h{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 .ses-list,.ses-scope{display:grid;gap:6px}
 .ses-list label,.ses-scope label{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:12px;padding:9px 11px;cursor:pointer;font-size:13.5px;margin:0}
@@ -294,7 +296,7 @@ $color = preg_match('/^#[0-9A-Fa-f]{6}$/', (string) ($school['brand_color'] ?? '
         <div class="ses-wrap">
           <button type="button" class="session-pill<?= $ownSession ? ' own' : '' ?>" id="sesBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="sesPop" title="<?= $ownSession ? 'Your own working session (only you). The school is in ' . esc($schoolSession['label'] ?? '', 'attr') : 'Change the working session' ?>"><?= ic('cal', 'width:16px;height:16px') ?><span class="ses-l"><?= $session ? ($ownSession ? '' : 'Session ') . esc($session['label']) : 'No session' ?></span><span class="ses-s"><?= $session ? esc(preg_replace('/^\d{2}(\d{2})\D+\d{2}(\d{2})$/', '$1-$2', $session['label'])) : '—' ?></span><?= $ownSession ? '<span class="ses-me">only you</span>' : '' ?><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px"><path d="M6 9l6 6 6-6"/></svg></button>
           <div class="ses-pop" id="sesPop" role="dialog" aria-label="Working session" hidden>
-            <b class="ses-h">Working session</b>
+            <div class="ses-top"><b class="ses-h">Working session</b><button type="button" class="ses-x" id="sesX" aria-label="Close">✕</button></div>
             <div class="ses-list"><?php foreach ($activeSessions as $as): ?>
               <label><input type="radio" name="sesPick" value="<?= (int) $as['id'] ?>"<?= (int) $as['id'] === (int) ($session['id'] ?? 0) ? ' checked' : '' ?>><span><?= esc($as['label']) ?></span><?= $as['is_current'] ? '<small>school’s session</small>' : '' ?></label>
             <?php endforeach ?><?php if (! $activeSessions): ?><p class="ses-n">No session is switched on yet.</p><?php endif ?></div>
@@ -364,6 +366,7 @@ $color = preg_match('/^#[0-9A-Fa-f]{6}$/', (string) ($school['brand_color'] ?? '
     var url = <?= json_encode($base . '/my-session') ?>;
     function show(on) { pop.hidden = !on; btn.setAttribute('aria-expanded', on ? 'true' : 'false'); if (on) { var f = pop.querySelector('input:checked'); if (f) f.focus(); } }
     btn.onclick = function (e) { e.stopPropagation(); show(pop.hidden); };
+    document.getElementById('sesX').onclick = function () { show(false); btn.focus(); };
     document.addEventListener('click', function (e) { if (!pop.hidden && !e.target.closest('.ses-wrap')) show(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) { show(false); btn.focus(); } });
     function send(d) {
