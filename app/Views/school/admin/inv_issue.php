@@ -3,6 +3,9 @@
 <?php $J = static fn ($x) => json_encode($x, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>
 <style>
 .is-who{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:12px 14px;align-items:end}
+.is-who>.field{display:flex;flex-direction:column;gap:6px;margin:0}
+.is-who.room{grid-template-columns:auto minmax(0,1fr)}
+@media (max-width:760px){.is-who,.is-who.room{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:760px){.is-who{grid-template-columns:minmax(0,1fr)}}
 .is-line{border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:10px;background:var(--surface)}
 .is-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:10px;align-items:end}
@@ -24,7 +27,7 @@
 <form id="isForm" novalidate>
 <section class="card" style="margin-bottom:14px">
   <div class="is-who">
-    <div class="field"><label>Issue to</label><div class="iv-seg"><label><input type="radio" name="to" value="staff" checked>Staff</label><label><input type="radio" name="to" value="room">Room</label></div></div>
+    <div class="field"><span style="font-size:12.5px;font-weight:600;color:var(--ink-2)">Issue to</span><div class="iv-seg" role="radiogroup" aria-label="Issue to"><label><input type="radio" name="to" value="staff" checked>Staff</label><label><input type="radio" name="to" value="room">Room</label></div></div>
     <div class="field" id="wStaff"><label for="isStaff">Staff member</label><select id="isStaff"><option value="">Choose…</option><?php foreach ($staff as $s): ?><option value="<?= $s['id'] ?>"><?= esc($s['name']) ?><?= $s['des'] ? ' · ' . esc($s['des']) : '' ?></option><?php endforeach ?></select></div>
     <div class="field"><label for="isRoom" id="isRoomLab">Where it will be used (optional)</label><select id="isRoom"><option value="">—</option><?php foreach ($rooms as $r): ?><option value="<?= $r['id'] ?>"><?= esc($r['label']) ?></option><?php endforeach ?></select></div>
     <div class="field" style="grid-column:1/-1"><label for="isWhy">Purpose / note (optional)</label><input id="isWhy" maxlength="255" placeholder="e.g. For Class 5 board work, Science exhibition"></div>
@@ -84,7 +87,7 @@
   });
   $('#isCat').onchange = function () { document.querySelectorAll('[data-item]').forEach(function (s) { if (!s.value) s.innerHTML = itemOpts(); }); };
   $('#isAdd').onclick = addLine;
-  function syncTo() { var st = document.querySelector('input[name=to]:checked').value === 'staff'; $('#wStaff').hidden = !st; $('#isRoomLab').textContent = st ? 'Where it will be used (optional)' : 'Room'; }
+  function syncTo() { var st = document.querySelector('input[name=to]:checked').value === 'staff'; $('#wStaff').hidden = !st; document.querySelector('.is-who').classList.toggle('room', !st); $('#isRoom').options[0].textContent = st ? '—' : 'Choose room…'; $('#isRoomLab').textContent = st ? 'Where it will be used (optional)' : 'Room'; }
   document.querySelectorAll('input[name=to]').forEach(function (r) { r.onchange = syncTo; });
   $('#isForm').addEventListener('submit', function (e) {
     e.preventDefault();

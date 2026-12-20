@@ -10,9 +10,12 @@ a.iv-tile:hover{border-color:var(--brand,#7a4f00)}.iv-tile.warn b{color:var(--c-
 .iv-f{display:flex;gap:10px;flex-wrap:wrap}.iv-f .field{min-width:150px;margin:0}
 .iv-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}.iv-form .full{grid-column:1/-1}
 @media (max-width:640px){.iv-form{grid-template-columns:minmax(0,1fr)}}
-.iv-seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
-.iv-seg label{padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;position:relative;margin:0}.iv-seg input{position:absolute;opacity:0;pointer-events:none}
-.iv-seg label:has(input:checked){background:var(--brand,#7a4f00);color:#fff}
+.iv-seg{display:inline-flex;align-items:stretch;gap:4px;padding:4px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface-2);min-height:48px;box-sizing:border-box;width:max-content;max-width:100%}
+.iv-seg label{display:flex!important;align-items:center;justify-content:center;padding:0 16px!important;margin:0!important;border-radius:10px;font-size:13px!important;font-weight:700!important;color:var(--ink)!important;cursor:pointer;position:relative;line-height:1.2;white-space:nowrap;transition:background .15s,color .15s}
+.iv-seg input{position:absolute!important;opacity:0;pointer-events:none;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important}
+.iv-seg label:hover{background:color-mix(in srgb,var(--brand,#7a4f00) 8%,transparent)}
+.iv-seg label:has(input:checked){background:var(--brand,#7a4f00);color:#fff!important;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.iv-seg label:has(input:focus-visible){outline:2px solid var(--brand,#7a4f00);outline-offset:2px}
 .iv-chk{display:inline-flex;gap:8px;align-items:center;font-size:13.5px;cursor:pointer}.iv-chk input{width:16px!important;height:16px!important;min-height:0!important;margin:0!important;padding:0!important}
 .iv-muted{color:var(--muted)}.iv-small{font-size:12px}.iv-num{text-align:right;font-variant-numeric:tabular-nums}
 .iv-tag{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;font-weight:700;background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:1px 6px;white-space:nowrap}
