@@ -24,6 +24,7 @@ foreach ($plans as $d => $pl) { foreach ($pl as $s) { $dayTimes[$d][(int) $s['id
 .tg td.free{color:var(--muted);font-size:11.5px}
 .tg td.no{background:repeating-linear-gradient(45deg,var(--surface-2),var(--surface-2) 4px,transparent 4px,transparent 8px)}
 .sum{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 0;font-size:12.5px;color:var(--muted)}.sum b{color:var(--ink)}
+.tg td.grp{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--school) 7%,var(--surface)),color-mix(in srgb,var(--school) 7%,var(--surface)) 6px,var(--surface) 6px,var(--surface) 12px)}
 .full th.dg{background:var(--school);color:#fff}.full td.c{min-width:70px;padding:4px}.full td.c b{font-size:12px}.full td.c small{font-size:10.5px}
 .pr-head{display:none}
 @media print{
@@ -61,12 +62,21 @@ foreach ($plans as $d => $pl) { foreach ($pl as $s) { $dayTimes[$d][(int) $s['id
   var SHORT = <?= $J(Timetable::SHORT) ?>, DAYS = <?= $J(array_values($days)) ?>, COLS = <?= $J($cols) ?>, DT = <?= $J((object) $dayTimes) ?>, PBD = <?= $J((object) $pbd) ?>;
   var SECS = <?= $J(array_map(static fn ($s) => ['id' => (int) $s['id'], 'label' => $s['label']], $sections)) ?>, SUB = <?= $J(array_map(static fn ($s) => ['n' => $s['name'], 'sh' => $s['short_name'] ?: $s['name']], $subjects)) ?>;
   var T = <?= $J(array_map(static fn ($t) => $t['name'], $teachers)) ?>, G = <?= $J((object) $grid) ?>, CT = <?= $J((object) $ct) ?>, MAXP = <?= (int) $maxP ?>;
+  var GR = <?= $J((object) $groups) ?>;   // combined periods
+  var short = function (n) { var p = String(n || '').split(' '); return p.length > 1 ? p[0] + ' ' + p[p.length - 1][0] + '.' : (n || ''); };
   var lab = {}; SECS.forEach(function (s) { lab[s.id] = s.label; });
   var fmt = function (t) { if (!t) return ''; var a = t.split(':'), h = +a[0], m = a[1]; return (h % 12 || 12) + ':' + m + (h >= 12 ? ' PM' : ' AM'); };
   var cell = function (s, d, p) { return G[s] && G[s][d] && G[s][d][p] || null; };
   var has = function (d, p) { return (PBD[d] || []).indexOf(+p) >= 0; };
-  // teacher -> day -> period -> [sec, sub]
-  var byT = {}; Object.keys(G).forEach(function (s) { Object.keys(G[s]).forEach(function (d) { Object.keys(G[s][d]).forEach(function (p) { var c = G[s][d][p]; if (c.t) { byT[c.t] = byT[c.t] || {}; byT[c.t][d] = byT[c.t][d] || {}; byT[c.t][d][p] = [+s, c.s]; } }); }); });
+  // teacher -> day -> period -> {a: what, b: where}; a combined period counts once for each option teacher
+  var byT = {}, gSeen = {}, putT = function (t, d, p, x) { byT[t] = byT[t] || {}; byT[t][d] = byT[t][d] || {}; byT[t][d][p] = x; };
+  Object.keys(G).forEach(function (s) { Object.keys(G[s]).forEach(function (d) { Object.keys(G[s][d]).forEach(function (p) { var c = G[s][d][p];
+    if (c.g) { var g = GR[c.g]; if (!g || gSeen[c.g + '@' + d + '-' + p]) return; gSeen[c.g + '@' + d + '-' + p] = 1;
+      g.opts.forEach(function (o) { if (o.t) putT(o.t, d, p, { a: o.name + ' · ' + g.secs.map(function (x) { return lab[x]; }).join('+'), b: o.room ? 'in ' + o.room : g.short, g: 1 }); }); return; }
+    if (c.t) putT(c.t, d, p, { a: lab[s] || '', b: c.s ? (SUB[c.s] || {}).sh : '' }); }); }); });
+  var gCell = function (c, compact) { var g = GR[c.g] || { short: 'Combined', opts: [] };
+    return '<td class="c grp" title="' + esc((g.name || '') + ': ' + g.opts.map(function (o) { return o.name + ' · ' + (T[o.t] || 'no teacher') + (o.room ? ' · ' + o.room : ''); }).join('; ')) + '"><b>⇄ ' + esc(g.short) + '</b>' +
+      (compact ? '<small>' + esc(g.opts.map(function (o) { return o.name; }).join('/')) + '</small>' : g.opts.map(function (o) { return '<small>' + esc(o.name + ' · ' + short(T[o.t] || '–') + (o.room ? ' · ' + o.room : '')) + '</small>'; }).join('')) + '</td>'; };
   var head = function () { return '<thead><tr><th class="dh">Day</th>' + COLS.map(function (c) { return c.p ? '<th>P' + c.p + '<small>' + fmt(c.start) + '</small></th>' : '<th class="vh" title="' + esc(c.name) + '"><small>' + esc(c.name) + '</small></th>'; }).join('') + '</tr></thead>'; };
   var week = function (fill) {
     return '<div class="tw"><table class="tg">' + head() + '<tbody>' + DAYS.map(function (d, di) { return '<tr><td class="dh">' + SHORT[d] + '</td>' + COLS.map(function (c) {
@@ -75,11 +85,11 @@ foreach ($plans as $d => $pl) { foreach ($pl as $s) { $dayTimes[$d][(int) $s['id
       return fill(d, c.p); }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
   };
   var classTT = function (s) { var n = 0, subs = {};
-    var h = week(function (d, p) { var c = cell(s, d, p); if (!c) return '<td class="c free">Free</td>'; n++; if (c.s) subs[c.s] = (subs[c.s] || 0) + 1; return '<td class="c"><b>' + esc(c.s ? (SUB[c.s] || {}).sh : 'Duty') + '</b><small>' + esc(c.t ? T[c.t] || '' : '') + '</small></td>'; });
+    var h = week(function (d, p) { var c = cell(s, d, p); if (!c) return '<td class="c free">Free</td>'; n++; if (c.g) { var k = 'g' + c.g; subs[k] = (subs[k] || 0) + 1; return gCell(c, false); } if (c.s) subs[c.s] = (subs[c.s] || 0) + 1; return '<td class="c"><b>' + esc(c.s ? (SUB[c.s] || {}).sh : 'Duty') + '</b><small>' + esc(c.t ? T[c.t] || '' : '') + '</small></td>'; });
     return '<div class="pg"><div class="pr-head"><h2>' + esc(school) + ' · Class ' + esc(lab[s]) + '</h2><small>' + esc(vname) + (CT[s] ? ' · Class teacher: ' + esc(T[CT[s]] || '') : '') + '</small></div>' + h +
-      '<div class="sum">' + (CT[s] ? '<span>Class teacher: <b>' + esc(T[CT[s]] || '') + '</b></span>' : '') + '<span><b>' + n + '</b> periods a week</span>' + Object.keys(subs).map(function (x) { return '<span>' + esc((SUB[x] || {}).n || '') + ' <b>' + subs[x] + '</b></span>'; }).join('') + '</div></div>'; };
+      '<div class="sum">' + (CT[s] ? '<span>Class teacher: <b>' + esc(T[CT[s]] || '') + '</b></span>' : '') + '<span><b>' + n + '</b> periods a week</span>' + Object.keys(subs).map(function (x) { return '<span>' + esc(x[0] === 'g' ? '⇄ ' + ((GR[x.slice(1)] || {}).name || '') : (SUB[x] || {}).n || '') + ' <b>' + subs[x] + '</b></span>'; }).join('') + '</div></div>'; };
   var teacherTT = function (t) { var n = 0, per = {};
-    var h = week(function (d, p) { var x = byT[t] && byT[t][d] && byT[t][d][p]; if (!x) return '<td class="c free">—</td>'; n++; per[d] = (per[d] || 0) + 1; return '<td class="c"><b>' + esc(lab[x[0]] || '') + '</b><small>' + esc(x[1] ? (SUB[x[1]] || {}).sh : '') + '</small></td>'; });
+    var h = week(function (d, p) { var x = byT[t] && byT[t][d] && byT[t][d][p]; if (!x) return '<td class="c free">—</td>'; n++; per[d] = (per[d] || 0) + 1; return '<td class="c' + (x.g ? ' grp' : '') + '"><b>' + (x.g ? '⇄ ' : '') + esc(x.a) + '</b><small>' + esc(x.b || '') + '</small></td>'; });
     var ctOf = Object.keys(CT).filter(function (s) { return +CT[s] === +t; }).map(function (s) { return lab[s]; });
     return '<div class="pg"><div class="pr-head"><h2>' + esc(school) + ' · ' + esc(T[t] || '') + '</h2><small>' + esc(vname) + (ctOf.length ? ' · Class teacher of ' + esc(ctOf.join(', ')) : '') + '</small></div>' + h +
       '<div class="sum"><span><b>' + n + '</b> periods a week</span>' + DAYS.map(function (d) { return '<span>' + SHORT[d] + ' <b>' + (per[d] || 0) + '</b></span>'; }).join('') + (ctOf.length ? '<span>Class teacher of <b>' + esc(ctOf.join(', ')) + '</b></span>' : '') + '</div></div>'; };
@@ -87,7 +97,7 @@ foreach ($plans as $d => $pl) { foreach ($pl as $s) { $dayTimes[$d][(int) $s['id
     var ps = []; for (var p = 1; p <= MAXP; p++) ps.push(p);
     return '<div class="pr-head"><h2>' + esc(school) + ' · Full school timetable</h2><small>' + esc(vname) + '</small></div><div class="tw"><table class="tg full"><thead><tr><th class="dh" rowspan="2">Class</th>' + DAYS.map(function (d) { return '<th class="dg" colspan="' + ps.length + '">' + SHORT[d] + '</th>'; }).join('') + '</tr><tr>' +
       DAYS.map(function () { return ps.map(function (p) { return '<th>P' + p + '</th>'; }).join(''); }).join('') + '</tr></thead><tbody>' +
-      SECS.map(function (s) { return '<tr><td class="dh">' + esc(s.label) + '</td>' + DAYS.map(function (d) { return ps.map(function (p) { if (!has(d, p)) return '<td class="no"></td>'; var c = cell(s.id, d, p); return c ? '<td class="c" title="' + esc(((SUB[c.s] || {}).n || '') + ' · ' + (T[c.t] || '')) + '"><b>' + esc(c.s ? (SUB[c.s] || {}).sh : '–') + '</b><small>' + esc(c.t ? (T[c.t] || '').split(' ')[0] : '') + '</small></td>' : '<td class="c free">·</td>'; }).join(''); }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+      SECS.map(function (s) { return '<tr><td class="dh">' + esc(s.label) + '</td>' + DAYS.map(function (d) { return ps.map(function (p) { if (!has(d, p)) return '<td class="no"></td>'; var c = cell(s.id, d, p); if (c && c.g) return gCell(c, true); return c ? '<td class="c" title="' + esc(((SUB[c.s] || {}).n || '') + ' · ' + (T[c.t] || '')) + '"><b>' + esc(c.s ? (SUB[c.s] || {}).sh : '–') + '</b><small>' + esc(c.t ? (T[c.t] || '').split(' ')[0] : '') + '</small></td>' : '<td class="c free">·</td>'; }).join(''); }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
   };
   var show = function (all) {
     if (kind === 'school') $('#out').innerHTML = schoolTT();

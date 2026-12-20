@@ -11,9 +11,12 @@ namespace App\Libraries;
  * Preferences: class teacher in Period 1 of their own section, subjects spread over the week, teachers' days balanced
  * and with few gaps, main subjects earlier in the day.
  *
- * Each attempt places the hardest lessons first, picks the best free period for each, and when a lesson has nowhere
- * to go it tries moving one lesson out of the way. Several attempts with different random orders are scored and
- * the best few are kept.
+ * Combined periods (Timetable Setup → Combined Periods, e.g. Science PCM / PCB for 3-A + 3-B) are one lesson that takes
+ * the same period in all their sections at once and keeps every option teacher busy then.
+ *
+ * Each attempt places the hardest lessons first (combined periods first of all), picks the best free period for each,
+ * and when a lesson has nowhere to go it tries moving the lessons in its way. Several attempts with different random
+ * orders are scored and the best few are kept.
  */
 class TimetableGenerator
 {
@@ -23,14 +26,18 @@ class TimetableGenerator
     protected array $pbd;
     protected array $pIdx = [];        // day => period => position in the day (0, 1, 2…)
     protected array $sections = [];    // id => [class, label, ct]
-    protected array $units = [];       // [sec, sub, teacher|null]
-    protected array $fixed = [];       // [sec, day, p, sub, teacher, locked(bool), own(bool: belongs to a generated section)]
+    protected array $units = [];       // [sec, sub, teacher|null, group|null]  (combined: sec = its first section, sub = subject or -group)
+    protected array $fixed = [];       // [sec, day, p, sub, teacher, locked(bool), own(bool), group|null]
     protected array $tset;
     protected array $blocks;
     protected array $subType;
     protected array $opt;
     protected array $ctUnits = [];     // sec => [unit idx…] of the class teacher in their own section
     protected array $autoAssigned = [];
+    protected array $groups = [];      // all combined periods of the session (id => …)
+    protected array $gSecs = [];       // group => [sections]   (groups being generated)
+    protected array $gTs = [];         // group => [teachers]   (all groups)
+    protected array $gSubs = [];       // group => [subject ids whose availability applies]
 
     // state of one attempt
     protected array $cell;             // sec => "d-p" => unit idx | -1 fixed
@@ -57,7 +64,27 @@ class TimetableGenerator
         $this->tset    = $tt->teacherSettings();
         $this->blocks  = $tt->blocks();
         $this->subType = array_map(static fn ($s) => $s['type'], $tt->subjects());
+        $this->groups  = $tt->groups();
+        foreach ($this->groups as $g) {
+            $this->gTs[$g['id']] = array_values(array_unique($g['teachers']));
+        }
         $this->prepare();
+    }
+
+    /** Sections a unit takes */
+    protected function secsOf(int $u): array
+    {
+        $g = $this->units[$u][3];
+
+        return $g ? $this->gSecs[$g] : [$this->units[$u][0]];
+    }
+
+    /** Teachers a unit keeps busy */
+    protected function tsOf(int $u): array
+    {
+        [, , $t, $g] = $this->units[$u];
+
+        return $g ? $this->gTs[$g] : ($t ? [$t] : []);
     }
 
     /** Lessons to place, fixed cells (locks from the base version, other classes' applied timetable) */
@@ -72,22 +99,62 @@ class TimetableGenerator
         $ct       = $tt->classTeachers();
         $teachers = $tt->teachers();
         $subjects = $tt->subjects();
+        $labels   = array_column($tt->sections(), 'label', 'id');
         foreach ($gen as $s) {
             $this->sections[(int) $s['id']] = ['class' => (int) $s['class_id'], 'label' => $s['label'], 'ct' => $ct[$s['id']] ?? null];
         }
 
+        // combined periods: made only when all their sections are being made
+        $replaced = [];
+        foreach ($this->groups as $gid => $g) {
+            $in = array_values(array_intersect($g['secs'], $genIds));
+            if (! $in) {
+                continue;
+            }
+            if (count($in) < count($g['secs'])) {
+                $this->warnings[] = $g['name'] . ': skipped, because not all its sections (' . implode(', ', array_map(static fn ($s) => $labels[$s] ?? '?', $g['secs'])) . ') are being made. Tick them all in Generate Settings.';
+                continue;
+            }
+            if ($g['periods'] <= 0 || ! $g['opts']) {
+                $g['periods'] > 0 && $this->warnings[] = $g['name'] . ': no options yet, so it is not placed.';
+                continue;
+            }
+            $this->gSecs[$gid] = $g['secs'];
+            $this->gSubs[$gid] = array_values(array_unique(array_filter(array_merge([$g['subject_id']], array_column($g['opts'], 'subject_id')))));
+            if ($g['subject_id']) {
+                foreach ($g['secs'] as $s) {
+                    $replaced[$s][$g['subject_id']] = true;
+                }
+            }
+            if (count($this->gTs[$gid]) < count($g['opts'])) {
+                $this->warnings[] = $g['name'] . ': ' . (count($g['opts']) - count($this->gTs[$gid])) . ' option(s) without a teacher.';
+            }
+        }
+
         // locked cells of the base version (generated sections) and everything of the other sections
-        $need = [];
+        $need  = [];
+        $gNeed = [];
         $applied = $tt->applied();
         $other   = $this->baseVersion ?: ($applied['id'] ?? null);
         if ($this->baseVersion) {
+            $seen = [];
             foreach ($tt->grid($this->baseVersion, $genIds) as $sec => $days) {
                 foreach ($days as $d => $ps) {
                     foreach ($ps as $p => $c) {
-                        if ($c['l'] && isset($this->pIdx[$d][$p])) {
-                            $this->fixed[] = [$sec, $d, $p, $c['s'], $c['t'], true, true];
-                            $c['s'] && $need[$sec][$c['s']] = ($need[$sec][$c['s']] ?? 0) - 1;
+                        if (! $c['l'] || ! isset($this->pIdx[$d][$p])) {
+                            continue;
                         }
+                        if ($c['g']) {
+                            if (! isset($this->gSecs[$c['g']])) {
+                                continue;   // the combined period is not made this time
+                            }
+                            $this->fixed[] = [$sec, $d, $p, $c['s'], null, true, true, $c['g']];
+                            isset($seen[$c['g'] . "-$d-$p"]) || $gNeed[$c['g']] = ($gNeed[$c['g']] ?? 0) - 1;
+                            $seen[$c['g'] . "-$d-$p"] = true;
+                            continue;
+                        }
+                        $this->fixed[] = [$sec, $d, $p, $c['s'], $c['t'], true, true, null];
+                        $c['s'] && $need[$sec][$c['s']] = ($need[$sec][$c['s']] ?? 0) - 1;
                     }
                 }
             }
@@ -97,8 +164,8 @@ class TimetableGenerator
             foreach ($others ? $tt->grid((int) $other, $others) : [] as $sec => $days) {
                 foreach ($days as $d => $ps) {
                     foreach ($ps as $p => $c) {
-                        if ($c['t'] && isset($this->pIdx[$d][$p])) {
-                            $this->fixed[] = [$sec, $d, $p, $c['s'], $c['t'], true, false];
+                        if (($c['t'] || $c['g']) && isset($this->pIdx[$d][$p])) {
+                            $this->fixed[] = [$sec, $d, $p, $c['s'], $c['g'] ? null : $c['t'], true, false, $c['g'] && isset($this->gTs[$c['g']]) ? $c['g'] : null];
                         }
                     }
                 }
@@ -109,6 +176,9 @@ class TimetableGenerator
         $plan = [];
         foreach ($this->sections as $sec => $info) {
             foreach ($secSubs[$sec] ?? [] as $sub) {
+                if (isset($replaced[$sec][$sub])) {
+                    continue;   // taught in a combined period
+                }
                 $n = ($loads[$sec][$sub] ?? 0) + ($need[$sec][$sub] ?? 0);
                 if ($n <= 0 || ! isset($subjects[$sub])) {
                     continue;
@@ -120,6 +190,11 @@ class TimetableGenerator
         foreach ($plan as [$sec, $sub, $n]) {
             if (($t = $st[$sec][$sub] ?? null) && isset($teachers[$t])) {
                 $load[$t] = ($load[$t] ?? 0) + $n;
+            }
+        }
+        foreach ($this->gSecs as $gid => $secs) {
+            foreach ($this->gTs[$gid] as $t) {
+                $load[$t] = ($load[$t] ?? 0) + max(0, $this->groups[$gid]['periods'] + ($gNeed[$gid] ?? 0));
             }
         }
         foreach ($plan as [$sec, $sub, $n]) {
@@ -136,7 +211,13 @@ class TimetableGenerator
                 }
             }
             for ($i = 0; $i < $n; $i++) {
-                $this->units[] = [$sec, $sub, $t ? (int) $t : null];
+                $this->units[] = [$sec, $sub, $t ? (int) $t : null, null];
+            }
+        }
+        foreach ($this->gSecs as $gid => $secs) {
+            $g = $this->groups[$gid];
+            for ($i = 0, $n = $g['periods'] + ($gNeed[$gid] ?? 0); $i < $n; $i++) {
+                $this->units[] = [$secs[0], $g['subject_id'] ?: -$gid, null, $gid];
             }
         }
         foreach ($load as $t => $n) {
@@ -169,43 +250,53 @@ class TimetableGenerator
     protected function reset(): void
     {
         $this->cell = $this->tBusy = $this->tDay = $this->sd = $this->prac = $this->at = $this->fixedAt = [];
-        foreach ($this->fixed as [$sec, $d, $p, $sub, $t, $locked, $own]) {
+        $gSeen = [];
+        foreach ($this->fixed as [$sec, $d, $p, $sub, $t, $locked, $own, $g]) {
             $k = $d . '-' . $p;
-            $this->fixedAt[$sec][$k] = [$sub, $t];
+            $this->fixedAt[$sec][$k] = [$g ? -$g : $sub, $t];
             $this->cell[$sec][$k]    = -1;
-            if ($t) {
-                $this->tBusy[$t][$k] = $sec;
-                $this->tDay[$t][$d]  = ($this->tDay[$t][$d] ?? 0) + 1;
+            $busy = $g ? (isset($gSeen[$g . '@' . $k]) ? [] : ($this->gTs[$g] ?? [])) : ($t ? [$t] : []);
+            $g && $gSeen[$g . '@' . $k] = true;
+            foreach ($busy as $bt) {
+                $this->tBusy[$bt][$k] = $sec;
+                $this->tDay[$bt][$d]  = ($this->tDay[$bt][$d] ?? 0) + 1;
             }
-            if ($sub) {
-                $this->sd[$sec][$sub][$d] = ($this->sd[$sec][$sub][$d] ?? 0) + 1;
-                if ($this->opt['prac'] && ($this->subType[$sub] ?? '') === 'practical') {
+            $key = $g ? ($sub ?: -$g) : $sub;
+            if ($key) {
+                $this->sd[$sec][$key][$d] = ($this->sd[$sec][$key][$d] ?? 0) + 1;
+                if (! $g && $this->opt['prac'] && ($this->subType[$sub] ?? '') === 'practical') {
                     $this->prac[$k] = $sec;
                 }
             }
         }
     }
 
-    /** Can unit $u go to day $d period $p? $ignoreSec / $ignoreT: treat that section cell / teacher slot as free (for moves) */
-    protected function can(int $u, int $d, int $p, bool $ignoreSec = false, bool $ignoreT = false): bool
+    /** Can unit $u go to day $d period $p? */
+    protected function can(int $u, int $d, int $p): bool
     {
-        [$sec, $sub, $t] = $this->units[$u];
+        [, $sub, , $g] = $this->units[$u];
         $k = $d . '-' . $p;
-        if (! isset($this->pIdx[$d][$p]) || (! $ignoreSec && isset($this->cell[$sec][$k]))) {
+        if (! isset($this->pIdx[$d][$p])) {
             return false;
         }
-        $cls = $this->sections[$sec]['class'];
-        if (isset($this->blocks['class'][$cls][$d][$p]) || isset($this->blocks['subject'][$sub][$d][$p])) {
+        foreach ($this->secsOf($u) as $sec) {
+            if (isset($this->cell[$sec][$k]) || isset($this->blocks['class'][$this->sections[$sec]['class']][$d][$p])) {
+                return false;
+            }
+            if (($this->sd[$sec][$sub][$d] ?? 0) >= $this->opt['same'] + ($this->relax ? 1 : 0)) {
+                return false;
+            }
+        }
+        foreach ($g ? $this->gSubs[$g] : [$sub] as $bs) {
+            if (isset($this->blocks['subject'][$bs][$d][$p])) {
+                return false;
+            }
+        }
+        if (! $g && $this->opt['prac'] && ($this->subType[$sub] ?? '') === 'practical' && isset($this->prac[$k]) && $this->prac[$k] !== $this->units[$u][0]) {
             return false;
         }
-        if (($this->sd[$sec][$sub][$d] ?? 0) >= $this->opt['same'] + ($this->relax ? 1 : 0)) {
-            return false;
-        }
-        if ($this->opt['prac'] && ($this->subType[$sub] ?? '') === 'practical' && isset($this->prac[$k]) && $this->prac[$k] !== $sec) {
-            return false;
-        }
-        if ($t) {
-            if ((! $ignoreT && isset($this->tBusy[$t][$k])) || isset($this->blocks['teacher'][$t][$d][$p])) {
+        foreach ($this->tsOf($u) as $t) {
+            if (isset($this->tBusy[$t][$k]) || isset($this->blocks['teacher'][$t][$d][$p])) {
                 return false;
             }
             if (($this->tDay[$t][$d] ?? 0) >= ($this->tset[$t]['max_day'] ?? 6)) {
@@ -237,32 +328,37 @@ class TimetableGenerator
 
     protected function put(int $u, int $d, int $p): void
     {
-        [$sec, $sub, $t] = $this->units[$u];
+        [$sec0, $sub, , $g] = $this->units[$u];
         $k = $d . '-' . $p;
-        $this->cell[$sec][$k] = $u;
-        $this->at[$u]         = $k;
-        $this->sd[$sec][$sub][$d] = ($this->sd[$sec][$sub][$d] ?? 0) + 1;
-        if ($t) {
-            $this->tBusy[$t][$k] = $sec;
+        foreach ($this->secsOf($u) as $sec) {
+            $this->cell[$sec][$k]     = $u;
+            $this->sd[$sec][$sub][$d] = ($this->sd[$sec][$sub][$d] ?? 0) + 1;
+        }
+        $this->at[$u] = $k;
+        foreach ($this->tsOf($u) as $t) {
+            $this->tBusy[$t][$k] = $sec0;
             $this->tDay[$t][$d]  = ($this->tDay[$t][$d] ?? 0) + 1;
         }
-        if ($this->opt['prac'] && ($this->subType[$sub] ?? '') === 'practical') {
-            $this->prac[$k] = $sec;
+        if (! $g && $this->opt['prac'] && ($this->subType[$sub] ?? '') === 'practical') {
+            $this->prac[$k] = $sec0;
         }
     }
 
     protected function take(int $u): array
     {
-        [$sec, $sub, $t] = $this->units[$u];
+        [$sec0, $sub, , $g] = $this->units[$u];
         $k = $this->at[$u];
         [$d, $p] = array_map('intval', explode('-', $k));
-        unset($this->cell[$sec][$k], $this->at[$u]);
-        $this->sd[$sec][$sub][$d]--;
-        if ($t) {
+        foreach ($this->secsOf($u) as $sec) {
+            unset($this->cell[$sec][$k]);
+            $this->sd[$sec][$sub][$d]--;
+        }
+        unset($this->at[$u]);
+        foreach ($this->tsOf($u) as $t) {
             unset($this->tBusy[$t][$k]);
             $this->tDay[$t][$d]--;
         }
-        if (($this->prac[$k] ?? null) === $sec && ($this->subType[$sub] ?? '') === 'practical') {
+        if (! $g && ($this->prac[$k] ?? null) === $sec0 && ($this->subType[$sub] ?? '') === 'practical') {
             unset($this->prac[$k]);
         }
 
@@ -272,8 +368,8 @@ class TimetableGenerator
     /** Lower is better */
     protected function cost(int $u, int $d, int $p): float
     {
-        [$sec, $sub, $t] = $this->units[$u];
-        $type = $this->subType[$sub] ?? 'scholastic';
+        [$sec, $sub] = $this->units[$u];
+        $type = $sub > 0 ? ($this->subType[$sub] ?? 'scholastic') : 'scholastic';
         $i    = $this->pIdx[$d][$p];
         $last = count($this->pbd[$d]) - 1;
         $c    = 40 * ($this->sd[$sec][$sub][$d] ?? 0);   // spread over the week
@@ -282,9 +378,9 @@ class TimetableGenerator
             $adj = ($i > 0 && ($this->cellSub($sec, $d, $ps[$i - 1]) === $sub)) || ($i < $last && ($this->cellSub($sec, $d, $ps[$i + 1]) === $sub));
             $c  += $type === 'practical' ? ($adj ? -25 : 10) : ($adj ? 15 : 0);
         }
-        if ($t) {
+        $ps = $this->pbd[$d];
+        foreach ($this->tsOf($u) as $t) {
             $c += 3 * ($this->tDay[$t][$d] ?? 0);              // balance the teacher's week
-            $ps = $this->pbd[$d];
             $near = ($i > 0 && isset($this->tBusy[$t][$d . '-' . $ps[$i - 1]])) || ($i < $last && isset($this->tBusy[$t][$d . '-' . $ps[$i + 1]]));
             $c += ($this->tDay[$t][$d] ?? 0) > 0 && ! $near ? 2 : 0;   // small gaps preferred over long waits
         }
@@ -325,10 +421,11 @@ class TimetableGenerator
         return $best;
     }
 
-    /** No free period for $u: try moving one lesson out of its way */
+    /** No free period for $u: try moving the lessons in its way (its sections' periods, its teachers' lessons elsewhere) */
     protected function repair(int $u): bool
     {
-        [$sec, , $t] = $this->units[$u];
+        $secs  = $this->secsOf($u);
+        $ts    = $this->tsOf($u);
         $slots = [];
         foreach ($this->days as $d) {
             foreach ($this->pbd[$d] as $p) {
@@ -337,14 +434,19 @@ class TimetableGenerator
         }
         shuffle($slots);
         $tries = 0;
+        $max   = $this->units[$u][3] ? 4 : 2;
         foreach ($slots as [$d, $p]) {
-            $k     = $d . '-' . $p;
-            $secU  = $this->cell[$sec][$k] ?? null;
-            $tSec  = $t ? ($this->tBusy[$t][$k] ?? null) : null;
-            $tU    = $tSec !== null ? ($this->cell[$tSec][$k] ?? null) : null;
-            // up to two lessons in the way (the section's own period, and the teacher's lesson elsewhere); both must be movable
-            $blockers = array_values(array_unique(array_filter([$secU, $tU], static fn ($x) => $x !== null)));
-            if (! $blockers || in_array(-1, $blockers, true) || array_filter($blockers, fn ($b) => $this->isCtP1($b, $d, $p))) {
+            $k  = $d . '-' . $p;
+            $in = [];
+            foreach ($secs as $s) {
+                $in[] = $this->cell[$s][$k] ?? null;
+            }
+            foreach ($ts as $t) {
+                $tSec = $this->tBusy[$t][$k] ?? null;
+                $in[] = $tSec !== null ? ($this->cell[$tSec][$k] ?? null) : null;
+            }
+            $blockers = array_values(array_unique(array_filter($in, static fn ($x) => $x !== null)));
+            if (! $blockers || count($blockers) > $max || in_array(-1, $blockers, true) || array_filter($blockers, fn ($b) => $this->isCtP1($b, $d, $p))) {
                 continue;
             }
             if (++$tries > 80) {
@@ -395,7 +497,18 @@ class TimetableGenerator
         $this->reset();
         $unplaced = [];
 
-        // 1. class teacher in Period 1 of their own section, a different subject each day where possible
+        // 1. combined periods first: they need the same free period in several sections and teachers
+        $done = [];
+        $gUnits = array_keys(array_filter($this->units, static fn ($x) => (bool) $x[3]));
+        shuffle($gUnits);
+        foreach ($gUnits as $u) {
+            if ($b = $this->best($u)) {
+                $this->put($u, $b[0], $b[1]);
+                $done[$u] = true;
+            }
+        }
+
+        // 2. class teacher in Period 1 of their own section, a different subject each day where possible
         $ctDone = [];
         if ($this->opt['ct_first']) {
             foreach ($this->ctUnits as $sec => $list) {
@@ -424,14 +537,16 @@ class TimetableGenerator
             }
         }
 
-        // 2. everything else, hardest first
+        // 3. everything else, hardest first
         $order = [];
         $tLoad = [];
-        foreach ($this->units as $i => [$sec, $sub, $t]) {
-            $t && $tLoad[$t] = ($tLoad[$t] ?? 0) + 1;
+        foreach ($this->units as $i => $x) {
+            foreach ($this->tsOf($i) as $t) {
+                $tLoad[$t] = ($tLoad[$t] ?? 0) + 1;
+            }
         }
-        foreach ($this->units as $i => [$sec, $sub, $t]) {
-            if (isset($ctDone[$i])) {
+        foreach ($this->units as $i => [$sec, $sub, $t, $g]) {
+            if (isset($ctDone[$i]) || isset($done[$i])) {
                 continue;
             }
             $free = 0;
@@ -443,7 +558,7 @@ class TimetableGenerator
                     }
                 }
             }
-            $prac    = $this->opt['prac'] && ($this->subType[$sub] ?? '') === 'practical' ? 0 : 1;
+            $prac    = $g ? -1 : ($this->opt['prac'] && ($this->subType[$sub] ?? '') === 'practical' ? 0 : 1);
             $order[] = [$i, $prac, $free - ($t ? $tLoad[$t] * 0.5 : 0) + mt_rand(0, 400) / 100];
         }
         usort($order, static fn ($a, $b) => [$a[1], $a[2]] <=> [$b[1], $b[2]]);
@@ -454,14 +569,14 @@ class TimetableGenerator
                 $unplaced[] = $u;
             }
         }
-        // 3. second chance for what is left, now that the rest has settled
+        // 4. second chance for what is left, now that the rest has settled
         foreach ($unplaced as $j => $u) {
             if (($b = $this->best($u)) || $this->repair($u)) {
                 $b && $this->put($u, $b[0], $b[1]);
                 unset($unplaced[$j]);
             }
         }
-        // 4. last resort: bend only the "a day" / "in a row" limits (never clashes or availability) and say so
+        // 5. last resort: bend only the "a day" / "in a row" limits (never clashes or availability) and say so
         $this->bent = [];
         if ($unplaced) {
             $this->relax = true;
@@ -478,16 +593,26 @@ class TimetableGenerator
         return $this->result(array_values($unplaced), count($ctDone));
     }
 
+    /** Name of a lesson for messages */
+    protected function unitName(int $u): string
+    {
+        [$sec, $sub, , $g] = $this->units[$u];
+
+        return $g ? $this->groups[$g]['name'] : $this->sections[$sec]['label'] . ' ' . ($this->tt->subjects()[$sub]['name'] ?? '');
+    }
+
     protected function result(array $unplaced, int $ctDone): array
     {
         $cells = [];
-        foreach ($this->fixed as [$sec, $d, $p, $sub, $t, $locked, $own]) {
-            $cells[] = [$sec, $d, $p, $sub, $t, $locked && $own ? 1 : 0];
+        foreach ($this->fixed as [$sec, $d, $p, $sub, $t, $locked, $own, $g]) {
+            $cells[] = [$sec, $d, $p, $sub, $t, $locked && $own ? 1 : 0, $g];
         }
         foreach ($this->at as $u => $k) {
             [$d, $p] = array_map('intval', explode('-', $k));
-            [$sec, $sub, $t] = $this->units[$u];
-            $cells[] = [$sec, $d, $p, $sub, $t, 0];
+            [$sec, $sub, $t, $g] = $this->units[$u];
+            foreach ($this->secsOf($u) as $s) {
+                $cells[] = [$s, $d, $p, $sub > 0 ? $sub : null, $g ? null : $t, 0, $g];
+            }
         }
         // quality
         $twice = 0;
@@ -517,16 +642,12 @@ class TimetableGenerator
         }
         $miss = [];
         foreach ($unplaced as $u) {
-            [$sec, $sub, $t] = $this->units[$u];
-            $key = $sec . '-' . $sub;
-            $miss[$key] = ($miss[$key] ?? ['sec' => $sec, 'sub' => $sub, 't' => $t, 'n' => 0]);
+            [$sec, $sub, $t, $g] = $this->units[$u];
+            $key = $g ? 'g' . $g : $sec . '-' . $sub;
+            $miss[$key] = ($miss[$key] ?? ['sec' => $sec, 'sub' => $sub > 0 ? $sub : null, 't' => $t, 'g' => $g, 'name' => $this->unitName($u), 'n' => 0]);
             $miss[$key]['n']++;
         }
-        $bent = array_map(function ($u) {
-            [$sec, $sub] = $this->units[$u];
-
-            return $this->sections[$sec]['label'] . ' ' . ($this->tt->subjects()[$sub]['name'] ?? '') . ' (' . Timetable::SHORT[(int) explode('-', $this->at[$u])[0]] . ' P' . explode('-', $this->at[$u])[1] . ')';
-        }, $this->bent);
+        $bent = array_map(fn ($u) => $this->unitName($u) . ' (' . Timetable::SHORT[(int) explode('-', $this->at[$u])[0]] . ' P' . explode('-', $this->at[$u])[1] . ')', $this->bent);
         $score = count($unplaced) * 1000 + count($bent) * 60 + $twice * 4 + $gaps + ($ctWant - $ctDone) * 6;
 
         return ['score' => $score, 'cells' => $cells, 'stats' => ['total' => count($this->units), 'placed' => count($this->units) - count($unplaced), 'unplaced' => array_values($miss),

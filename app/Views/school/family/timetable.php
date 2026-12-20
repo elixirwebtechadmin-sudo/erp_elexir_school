@@ -18,6 +18,7 @@ $fmt = static fn ($t) => date('g:i A', strtotime('2000-01-01 ' . $t));
 .subst{display:inline-block;margin-top:4px;font-size:11.5px;font-weight:800;padding:2px 9px;border-radius:99px;background:#FFF3E0;color:#B85C00}
 .wk{overflow-x:auto}.wk table{border-collapse:collapse;width:100%;min-width:560px}.wk th,.wk td{border:1px solid var(--line);padding:6px;text-align:center;font-size:12px}.wk th{background:var(--surface-2);font-size:11px}
 .wk td b{display:block;font-size:12.5px}.wk td small{color:var(--muted);font-size:10.5px}.wk td.d{font-weight:800;text-align:left;background:var(--surface-2)}
+.gnote{display:block;color:var(--muted);font-size:11.5px}.groom{display:inline-block;margin-top:4px;font-size:11.5px;font-weight:800;padding:2px 9px;border-radius:99px;background:color-mix(in srgb,var(--school) 12%,transparent);color:var(--school)}
 .vsw{display:flex;gap:6px;margin-bottom:12px}.vsw button{border:1.5px solid var(--line);background:var(--surface);border-radius:99px;padding:6px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;color:inherit}.vsw button.on{border-color:var(--school);color:var(--school)}
 </style>
 <section class="page-head"><div><h1>Timetable</h1><p><?= esc($child['name']) ?><?= isset($label) ? ' · Class ' . esc($label) : '' ?><?= ! empty($ct) ? ' · Class teacher: ' . esc($teachers[$ct] ?? '') : '' ?></p></div></section>
@@ -34,7 +35,8 @@ $fmt = static fn ($t) => date('g:i A', strtotime('2000-01-01 ' . $t));
         <div class="si <?= in_array($s['type'], ['Short Break', 'Lunch'], true) ? 'br' : 'ev' ?>" data-s="<?= $s['start'] ?>" data-e="<?= $s['end'] ?>"><div class="tm"><?= $fmt($s['start']) ?></div><div class="w"><b><?= esc($s['name']) ?></b></div></div>
       <?php else: ?>
         <div class="si<?= $c ? '' : ' free' ?>" data-s="<?= $s['start'] ?>" data-e="<?= $s['end'] ?>"><div class="tm"><b>Period <?= $p ?></b><?= $fmt($s['start']) ?> – <?= $fmt($s['end']) ?></div>
-          <div class="w"><b><?= $c ? esc($c['s'] ? ($subjects[$c['s']]['name'] ?? '') : 'Activity') : 'Free period' ?></b><?php if ($c && $c['t']): ?><small><?= esc($teachers[$c['t']] ?? '') ?></small><?php endif ?>
+          <div class="w"><b><?= $c ? esc($c['name'] ?? ($c['s'] ? ($subjects[$c['s']]['name'] ?? '') : 'Activity')) : 'Free period' ?></b><?php if ($c && $c['t']): ?><small><?= esc($teachers[$c['t']] ?? '') ?></small><?php endif ?>
+            <?php if ($c && ! empty($c['g'])): ?><small class="gnote"><?= esc($c['note'] ?? '') ?></small><?php if (! empty($c['room'])): ?><span class="groom"><?= esc($c['room']) ?></span><?php endif ?><?php endif ?>
             <?php if ($sb): ?><br><span class="subst"><?= $sb['sub_id'] ? esc($date === date('Y-m-d') ? 'Today' : 'Tomorrow') . ': ' . esc($sb['sub_name'] ?? '') . ' instead' : esc($date === date('Y-m-d') ? 'Today' : 'Tomorrow') . ': no teacher' . ($sb['note'] ? ' (' . esc($sb['note']) . ')' : '') ?></span><?php endif ?></div></div>
       <?php endif ?>
     <?php endforeach ?>
@@ -43,7 +45,7 @@ $fmt = static fn ($t) => date('g:i A', strtotime('2000-01-01 ' . $t));
 </section>
 <section id="vWeek" hidden class="card"><div class="wk"><table><thead><tr><th></th><?php $mp = 0; foreach ($plans as $pl) { foreach ($pl as $s) { $mp = max($mp, (int) $s['period_no']); } } for ($i = 1; $i <= $mp; $i++): ?><th>P<?= $i ?></th><?php endfor ?></tr></thead><tbody>
   <?php foreach ($days as $d): ?><tr><td class="d"><?= Timetable::SHORT[$d] ?></td><?php for ($i = 1; $i <= $mp; $i++): $c = $grid[$d][$i] ?? null; $has = in_array($i, array_map('intval', array_column(array_filter($plans[$d], static fn ($s) => $s['type'] === 'Period'), 'period_no')), true); ?>
-    <td><?= ! $has ? '' : ($c ? '<b>' . esc($c['s'] ? ($subjects[$c['s']]['short_name'] ?: $subjects[$c['s']]['name']) : '–') . '</b><small>' . esc(explode(' ', $teachers[$c['t']] ?? '')[0]) . '</small>' : '<small>Free</small>') ?></td><?php endfor ?></tr><?php endforeach ?>
+    <td><?= ! $has ? '' : ($c ? '<b>' . esc($c['short'] ?? ($c['s'] ? ($subjects[$c['s']]['short_name'] ?: $subjects[$c['s']]['name']) : '–')) . '</b><small>' . esc(explode(' ', $teachers[$c['t']] ?? '')[0]) . '</small>' . (! empty($c['room']) ? '<small class="groom" style="display:block">' . esc(str_replace(['Go to ', ' classroom'], ['→ ', ''], $c['room'])) . '</small>' : '') : '<small>Free</small>') ?></td><?php endfor ?></tr><?php endforeach ?>
 </tbody></table></div></section>
 <script>
 (function () {

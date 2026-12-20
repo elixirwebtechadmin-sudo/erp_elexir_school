@@ -244,14 +244,89 @@ class Timetable
         return $this->db->table('tt_versions')->where(['school_id' => $this->school, 'session_id' => $this->session, 'status' => 'Applied'])->orderBy('applied_at', 'DESC')->get()->getRowArray();
     }
 
-    /** section => day => period => cell, for a version */
+    /** section => day => period => cell {s, t, l, g}, for a version (g: combined period, its teachers come from the options) */
     public function grid(int $versionId, ?array $sections = null): array
     {
-        $b = $this->db->table('tt_entries e')->select('e.section_id, e.day, e.period_no, e.subject_id, e.teacher_id, e.locked')->where('e.version_id', $versionId);
+        $b = $this->db->table('tt_entries e')->select('e.section_id, e.day, e.period_no, e.subject_id, e.teacher_id, e.group_id, e.locked')->where('e.version_id', $versionId);
         $sections && $b->whereIn('e.section_id', $sections);
         $out = [];
         foreach ($b->get()->getResultArray() as $r) {
-            $out[(int) $r['section_id']][(int) $r['day']][(int) $r['period_no']] = ['s' => $r['subject_id'] ? (int) $r['subject_id'] : null, 't' => $r['teacher_id'] ? (int) $r['teacher_id'] : null, 'l' => (int) $r['locked']];
+            $out[(int) $r['section_id']][(int) $r['day']][(int) $r['period_no']] = ['s' => $r['subject_id'] ? (int) $r['subject_id'] : null, 't' => $r['teacher_id'] ? (int) $r['teacher_id'] : null,
+                'l' => (int) $r['locked'], 'g' => $r['group_id'] ? (int) $r['group_id'] : null];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Combined periods: id => {id, name, short, subject_id, periods, secs: [section ids], opts: [{id, name, subject_id, teacher_id, room_section_id, room}], teachers: [ids]}
+     * e.g. "Science (PCM / PCB)" for 3-A + 3-B: PCB sits in 3-A, PCM in 3-B, both at the same time.
+     */
+    public function groups(): array
+    {
+        if (isset($this->cache['groups'])) {
+            return $this->cache['groups'];
+        }
+        $out = [];
+        foreach ($this->db->table('tt_groups')->where(['school_id' => $this->school, 'session_id' => $this->session])->orderBy('name')->get()->getResultArray() as $g) {
+            $out[(int) $g['id']] = ['id' => (int) $g['id'], 'name' => $g['name'], 'short' => $g['short_name'], 'subject_id' => $g['subject_id'] ? (int) $g['subject_id'] : null,
+                'periods' => (int) $g['periods'], 'secs' => [], 'opts' => [], 'teachers' => []];
+        }
+        if ($out) {
+            $ids = array_keys($out);
+            foreach ($this->db->table('tt_group_sections gs')->select('gs.group_id, gs.section_id')->join('sections sec', 'sec.id = gs.section_id')->join('classes c', 'c.id = sec.class_id')
+                ->whereIn('gs.group_id', $ids)->orderBy('c.sort_order, c.id, sec.name')->get()->getResultArray() as $r) {
+                $out[(int) $r['group_id']]['secs'][] = (int) $r['section_id'];
+            }
+            foreach ($this->db->table('tt_group_options')->whereIn('group_id', $ids)->orderBy('sort, id')->get()->getResultArray() as $o) {
+                $g = (int) $o['group_id'];
+                $out[$g]['opts'][] = ['id' => (int) $o['id'], 'name' => $o['name'], 'subject_id' => $o['subject_id'] ? (int) $o['subject_id'] : null, 'teacher_id' => $o['teacher_id'] ? (int) $o['teacher_id'] : null,
+                    'room_section_id' => $o['room_section_id'] ? (int) $o['room_section_id'] : null, 'room' => $o['room']];
+                $o['teacher_id'] && $out[$g]['teachers'][] = (int) $o['teacher_id'];
+            }
+        }
+
+        return $this->cache['groups'] = $out;
+    }
+
+    /** Where an option's students sit: "3-A" or the room name */
+    public function roomLabel(array $opt): string
+    {
+        $labels = array_column($this->sections(), 'label', 'id');
+
+        return $opt['room_section_id'] ? ($labels[$opt['room_section_id']] ?? '?') : ($opt['room'] ?: '');
+    }
+
+    /** The section whose classroom (and substitute record) an option uses: its room section, else the n-th section of the group */
+    public static function optionSection(array $g, int $i): ?int
+    {
+        return $g['opts'][$i]['room_section_id'] ?? ($g['secs'][$i] ?? ($g['secs'][0] ?? null));
+    }
+
+    /** section => subject ids replaced by combined periods (their own periods are not used) */
+    public function replaced(): array
+    {
+        $out = [];
+        foreach ($this->groups() as $g) {
+            if ($g['subject_id']) {
+                foreach ($g['secs'] as $s) {
+                    $out[$s][$g['subject_id']] = $g['id'];
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    /** enrollment => group => option id */
+    public function choices(?array $enrollments = null): array
+    {
+        $b = $this->db->table('student_group_choices c')->select('c.enrollment_id, c.group_id, c.option_id')->join('tt_groups g', 'g.id = c.group_id')
+            ->where(['g.school_id' => $this->school, 'g.session_id' => $this->session]);
+        $enrollments !== null && $b->whereIn('c.enrollment_id', $enrollments ?: [0]);
+        $out = [];
+        foreach ($b->get()->getResultArray() as $r) {
+            $out[(int) $r['enrollment_id']][(int) $r['group_id']] = (int) $r['option_id'];
         }
 
         return $out;

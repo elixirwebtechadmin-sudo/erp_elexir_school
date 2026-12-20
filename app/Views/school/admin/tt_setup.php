@@ -78,6 +78,9 @@ foreach ($classes as $c) {
   var U = EwtUI, esc = U.escape, $ = function (s) { return document.querySelector(s); };
   var C = <?= json_encode($data) ?>, SUB = <?= json_encode((object) $subjects) ?>, chosen = <?= json_encode(array_map('intval', $chosen)) ?>, L = <?= json_encode((object) $loads) ?>;
   var ST = <?= json_encode((object) $st) ?>, TN = <?= json_encode(array_map(static fn ($t) => $t['name'], $teachers)) ?>, TS = <?= json_encode((object) $ts) ?>, dirty = false;
+  var GRP = <?= json_encode(array_values($groups)) ?>, REPL = <?= json_encode((object) $replaced) ?>, GURL = <?= json_encode($base . '/tt/groups') ?>;
+  var repl = function (sec, sub) { return REPL[sec] && REPL[sec][sub]; };
+  var gOf = function (sec) { return GRP.filter(function (g) { return g.secs.indexOf(+sec) >= 0; }); };
   var load = function (sec, sub) { return (L[sec] && L[sec][sub]) || 0; };
   var setLoad = function (sec, sub, n) { L[sec] = L[sec] || {}; L[sec][sub] = n; };
   var teacherFor = function (sec, sub, cls) { var t = ST[sec] && ST[sec][sub]; if (t) return { id: t, how: 'cfg' };
@@ -91,9 +94,11 @@ foreach ($classes as $c) {
         '<div class="tlt"><table><thead><tr><th>Subject</th>' + c.sections.map(function (s) { return '<th>' + esc(s.label) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         c.subjects.map(function (sub) { var S = SUB[sub]; return '<tr><td class="tsb">' + esc(S.name) + (S.type !== 'scholastic' ? ' <span class="sub ' + S.type + '">' + S.type.replace('_', '-') + '</span>' : '') + '</td>' + c.sections.map(function (s) {
           if (s.subs.indexOf(sub) < 0) return '<td class="tna">—</td>';
+          if (repl(s.id, sub)) { var gg = GRP.filter(function (g) { return +g.id === +repl(s.id, sub); })[0] || {}; return '<td class="tna" title="Taught in the combined period ' + esc(gg.name || '') + '"><a href="' + GURL + '">⇄ ' + esc(gg.short || 'Combined') + '</a></td>'; }
           var t = teacherFor(s.id, sub, c.id);
           return '<td><input type="number" min="0" max="30" data-l="' + s.id + '-' + sub + '" value="' + load(s.id, sub) + '" aria-label="' + esc(S.name + ' ' + s.label) + ' periods a week">' +
             '<span class="ttc ' + (!t ? 'no' : t.how === 'auto' ? 'auto' : '') + '" title="' + (t ? esc(TN[t.id] || '') : 'No teacher') + '">' + (!t ? 'No teacher' : (t.how === 'auto' ? 'Auto: ' : '') + esc(TN[t.id] || '?')) + '</span></td>'; }).join('') + '</tr>'; }).join('') +
+        GRP.filter(function (g) { return c.sections.some(function (s) { return g.secs.indexOf(+s.id) >= 0; }); }).map(function (g) { return '<tr><td class="tsb"><a href="' + GURL + '">⇄ ' + esc(g.name) + '</a></td>' + c.sections.map(function (s) { return g.secs.indexOf(+s.id) >= 0 ? '<td><b>' + g.periods + '</b><span class="ttc">combined</span></td>' : '<td class="tna">—</td>'; }).join('') + '</tr>'; }).join('') +
         '</tbody><tfoot><tr><td>Total</td>' + c.sections.map(function (s) { return '<td data-tot="' + s.id + '"></td>'; }).join('') + '</tr></tfoot></table></div>'
         : '<p class="muted small" style="padding:10px 14px">No subjects for this class yet. Add them in Configuration → Subjects.</p>') + '</details>';
     }).join('');
@@ -102,15 +107,17 @@ foreach ($classes as $c) {
   var totals = function () {
     var errs = [], warns = [], teach = {};
     C.forEach(function (c, ci) { var st = [], anyOn = false;
-      c.sections.forEach(function (s) { var on = chosen.indexOf(s.id) >= 0, sum = 0; s.subs.forEach(function (sub) { sum += load(s.id, sub); });
+      c.sections.forEach(function (s) { var on = chosen.indexOf(s.id) >= 0, sum = 0; s.subs.forEach(function (sub) { if (!repl(s.id, sub)) sum += load(s.id, sub); }); gOf(s.id).forEach(function (g) { sum += g.periods; });
         var td = document.querySelector('[data-tot="' + s.id + '"]'); if (td) { td.innerHTML = '<span class="tpill ' + (sum > c.week ? 'bad' : sum === c.week ? 'ok' : 'warn') + '">' + sum + ' / ' + c.week + '</span>'; }
         if (!on) return; anyOn = true;
         if (sum > c.week) errs.push(s.label + ': ' + sum + ' periods but only ' + c.week + ' in the week'); else if (sum < c.week) warns.push(s.label + ': ' + (c.week - sum) + ' free period' + (c.week - sum === 1 ? '' : 's') + ' a week');
         if (!s.subs.length) errs.push(s.label + ': no subjects');
-        s.subs.forEach(function (sub) { var n = load(s.id, sub); if (!n) return; var t = teacherFor(s.id, sub, c.id); if (!t) errs.push(s.label + ' ' + SUB[sub].name + ': no teacher'); else teach[t.id] = (teach[t.id] || 0) + n; });
+        s.subs.forEach(function (sub) { var n = load(s.id, sub); if (!n || repl(s.id, sub)) return; var t = teacherFor(s.id, sub, c.id); if (!t) errs.push(s.label + ' ' + SUB[sub].name + ': no teacher'); else teach[t.id] = (teach[t.id] || 0) + n; });
       });
       var box = document.querySelector('[data-st="' + ci + '"]'); if (box) box.innerHTML = anyOn ? '' : '<span class="tpill warn">Not included</span>';
     });
+    GRP.forEach(function (g) { if (!g.secs.some(function (x) { return chosen.indexOf(x) >= 0; })) return; g.teachers.forEach(function (t) { teach[t] = (teach[t] || 0) + g.periods; });
+      if (!g.secs.every(function (x) { return chosen.indexOf(x) >= 0; })) warns.unshift(g.name + ': tick all its sections, or it is skipped'); if (g.teachers.length < g.opts) errs.push(g.name + ': an option has no teacher'); });
     Object.keys(teach).forEach(function (u) { var x = TS[u], cap = x.max_week || x.max_day * <?= count($days) ?>; if (teach[u] > cap) errs.push((TN[u] || 'Teacher') + ': ' + teach[u] + ' periods a week, more than their ' + cap); });
     $('#chk').innerHTML = (errs.length ? errs.slice(0, 6).map(function (e) { return '<div class="e">✕ ' + esc(e) + '</div>'; }).join('') + (errs.length > 6 ? '<div class="e">… ' + (errs.length - 6) + ' more</div>' : '') : '<div style="color:var(--c-green);font-weight:700">✓ Ready to generate</div>') +
       warns.slice(0, 3).map(function (w) { return '<div class="w">• ' + esc(w) + '</div>'; }).join('');

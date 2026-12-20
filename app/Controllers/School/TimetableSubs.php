@@ -53,9 +53,32 @@ class TimetableSubs extends BaseSchool
         $busy   = [];   // teacher => period => section (timetable)
         $teach  = [];   // teacher => subject => true ; teacher => section => true
         $load   = [];   // teacher => periods today (timetable + substitutions)
+        $groups = $tt->groups();
+        $gSeen  = [];
         foreach ($grid as $sec => $days) {
             foreach ($days as $d => $ps) {
                 foreach ($ps as $p => $c) {
+                    if ($c['g'] && isset($groups[$c['g']])) {   // combined period: each option teacher is busy in their option's room
+                        if (isset($gSeen[$c['g'] . "@$d-$p"])) {
+                            continue;
+                        }
+                        $gSeen[$c['g'] . "@$d-$p"] = true;
+                        $g = $groups[$c['g']];
+                        foreach ($g['opts'] as $i => $o) {
+                            if (! ($t = $o['teacher_id'])) {
+                                continue;
+                            }
+                            ($o['subject_id'] ?: $c['s']) && $teach[$t]['sub'][$o['subject_id'] ?: $c['s']] = true;
+                            foreach ($g['secs'] as $gs) {
+                                $teach[$t]['sec'][$gs] = true;
+                            }
+                            if ($d === $day) {
+                                $busy[$t][$p] = Timetable::optionSection($g, $i);
+                                $load[$t]     = ($load[$t] ?? 0) + 1;
+                            }
+                        }
+                        continue;
+                    }
                     if (! $c['t']) {
                         continue;
                     }
@@ -83,24 +106,42 @@ class TimetableSubs extends BaseSchool
         $blocks = $tt->blocks()['teacher'];
         $times  = $tt->periodTimes()[$day] ?? [];
         $labels = array_column($tt->sections(), 'label', 'id');
+        // what needs cover: ordinary periods of absent teachers, and the options of combined periods whose teacher is absent
+        $todo   = [];
+        $gSeen  = [];
         foreach ($grid as $sec => $days) {
             foreach ($days[$day] ?? [] as $p => $c) {
-                if (! $c['t'] || ! self::away($leaves, $c['t'], $p)) {
-                    continue;
-                }
-                $cands = [];
-                foreach ($tt->teachers() as $t => $info) {
-                    if ($t === $c['t'] || self::away($leaves, $t, $p) || isset($busy[$t][$p]) || (isset($subBusy[$t][$p]) && $subBusy[$t][$p] !== $sec) || isset($blocks[$t][$day][$p])) {
+                if ($c['g'] && isset($groups[$c['g']])) {
+                    if (isset($gSeen[$c['g'] . '@' . $p])) {
                         continue;
                     }
-                    $l     = $load[$t] ?? 0;
-                    $score = (isset($teach[$t]['sub'][$c['s']]) ? 30 : 0) + (isset($teach[$t]['sec'][$sec]) ? 15 : 0) - $l * 4 - (int) ($week[$t] ?? 0) * 2 - ($l >= ($ts[$t]['max_day'] ?? 6) ? 50 : 0);
-                    $why   = array_filter([isset($teach[$t]['sub'][$c['s']]) ? 'teaches this subject' : null, isset($teach[$t]['sec'][$sec]) ? 'teaches this class' : null, $l . ' period' . ($l === 1 ? '' : 's') . ' today', ($week[$t] ?? 0) ? $week[$t] . ' cover(s) this week' : null, $l >= ($ts[$t]['max_day'] ?? 6) ? 'already at their daily limit' : null]);
-                    $cands[] = ['id' => $t, 'name' => $info['name'], 'score' => $score, 'why' => implode(', ', $why)];
+                    $gSeen[$c['g'] . '@' . $p] = true;
+                    $g = $groups[$c['g']];
+                    foreach ($g['opts'] as $i => $o) {
+                        if ($o['teacher_id'] && self::away($leaves, $o['teacher_id'], $p) && ($rs = Timetable::optionSection($g, $i))) {
+                            $todo[] = [$rs, $p, ['s' => $o['subject_id'] ?: $c['s'], 't' => $o['teacher_id']], $o['name'] . ' (' . $g['short'] . ', ' . implode('+', array_map(static fn ($x) => $labels[$x] ?? '?', $g['secs'])) . ')'];
+                        }
+                    }
+                    continue;
                 }
-                usort($cands, static fn ($a, $b) => $b['score'] <=> $a['score'] ?: strcmp($a['name'], $b['name']));
-                $out['need'][] = ['sec' => $sec, 'label' => $labels[$sec] ?? '?', 'p' => $p, 'time' => $times[$p] ?? null, 'sub' => $c['s'], 'absent' => $c['t'], 'cands' => $cands, 'cur' => $subs[$sec][$p] ?? null];
+                if ($c['t'] && self::away($leaves, $c['t'], $p)) {
+                    $todo[] = [$sec, $p, $c, null];
+                }
             }
+        }
+        foreach ($todo as [$sec, $p, $c, $what]) {
+            $cands = [];
+            foreach ($tt->teachers() as $t => $info) {
+                if ($t === $c['t'] || self::away($leaves, $t, $p) || isset($busy[$t][$p]) || (isset($subBusy[$t][$p]) && $subBusy[$t][$p] !== $sec) || isset($blocks[$t][$day][$p])) {
+                    continue;
+                }
+                $l     = $load[$t] ?? 0;
+                $score = (isset($teach[$t]['sub'][$c['s']]) ? 30 : 0) + (isset($teach[$t]['sec'][$sec]) ? 15 : 0) - $l * 4 - (int) ($week[$t] ?? 0) * 2 - ($l >= ($ts[$t]['max_day'] ?? 6) ? 50 : 0);
+                $why   = array_filter([isset($teach[$t]['sub'][$c['s']]) ? 'teaches this subject' : null, isset($teach[$t]['sec'][$sec]) ? 'teaches this class' : null, $l . ' period' . ($l === 1 ? '' : 's') . ' today', ($week[$t] ?? 0) ? $week[$t] . ' cover(s) this week' : null, $l >= ($ts[$t]['max_day'] ?? 6) ? 'already at their daily limit' : null]);
+                $cands[] = ['id' => $t, 'name' => $info['name'], 'score' => $score, 'why' => implode(', ', $why)];
+            }
+            usort($cands, static fn ($a, $b) => $b['score'] <=> $a['score'] ?: strcmp($a['name'], $b['name']));
+            $out['need'][] = ['sec' => $sec, 'label' => ($labels[$sec] ?? '?') . ($what ? ' · ' . $what : ''), 'p' => $p, 'time' => $times[$p] ?? null, 'sub' => $c['s'], 'absent' => $c['t'], 'cands' => $cands, 'cur' => $subs[$sec][$p] ?? null];
         }
         usort($out['need'], static fn ($a, $b) => [$a['p'], $a['label']] <=> [$b['p'], $b['label']]);
 

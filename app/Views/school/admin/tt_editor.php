@@ -34,6 +34,7 @@ $J = static fn ($x) => json_encode($x, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_AP
 .cl.hl{outline:3px solid var(--c-blue);outline-offset:-1px}.cl.dim{opacity:.35}
 .cl.sel{outline:3px solid var(--school);outline-offset:-1px}.cl.over{background:color-mix(in srgb,var(--school) 14%,var(--surface));border-color:var(--school)}
 .cl.drag{opacity:.4}
+.cl.grp{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--school) 7%,var(--surface)),color-mix(in srgb,var(--school) 7%,var(--surface)) 6px,var(--surface) 6px,var(--surface) 12px);border-color:color-mix(in srgb,var(--school) 45%,var(--line))}
 .cl.ok-drop{border-color:var(--c-green);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c-green) 45%,transparent)}
 .cl.warn-drop{border-color:var(--c-amber);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c-amber) 45%,transparent)}
 .cl.no-drop{border-color:var(--c-red);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c-red) 35%,transparent)}
@@ -70,7 +71,7 @@ $J = static fn ($x) => json_encode($x, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_AP
 </div>
 <div class="days" id="days"></div>
 <div class="edstat" id="stat"></div>
-<div class="legend" id="legend" hidden><span><i style="border:2px solid var(--c-green)"></i>Swap is free</span><span><i style="border:2px solid var(--c-amber)"></i>Allowed but breaks a rule</span><span><i style="border:2px solid var(--c-red)"></i>Teacher busy then (clash)</span><span>🔒 locked</span></div>
+<div class="legend" id="legend" hidden><span><i style="border:2px solid var(--c-green)"></i>Swap is free</span><span><i style="border:2px solid var(--c-amber)"></i>Allowed but breaks a rule</span><span><i style="border:2px solid var(--c-red)"></i>Teacher busy then (clash)</span><span>🔒 locked</span><span>⇄ combined period: its sections move together</span></div>
 <div class="wrap">
   <div class="edsheet" id="sheet"></div>
   <aside class="side">
@@ -90,11 +91,15 @@ $J = static fn ($x) => json_encode($x, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_AP
   var SUB = <?= $J(array_map(static fn ($s) => ['n' => $s['name'], 'sh' => $s['short_name'] ?: $s['name'], 'ty' => $s['type']], $subjects)) ?>;
   var T = <?= $J(array_map(static fn ($t) => $t['name'], $teachers)) ?>, TS = <?= $J((object) $ts) ?>, LOAD = <?= $J((object) $loads) ?>, ST = <?= $J((object) $st) ?>, CT = <?= $J((object) $ct) ?>;
   var BL = <?= $J($blocks) ?>, PRAC_EX = <?= $settings['practical_exclusive'] ? 'true' : 'false' ?>, MAXP = Math.max.apply(null, [0].concat(Object.keys(PBD).map(function (d) { return Math.max.apply(null, [0].concat(PBD[d])); })));
-  var G = <?= $J((object) $grid) ?>;   // sec -> day -> period -> {s, t, l}
+  var G = <?= $J((object) $grid) ?>;   // sec -> day -> period -> {s, t, l, g}
+  var GR = <?= $J((object) $groups) ?>; // combined periods: id -> {name, short, sub, periods, secs, opts: [{name, t, sub, room}]}
+  var gTs = function (g) { return ((GR[g] || {}).opts || []).map(function (o) { return o.t; }).filter(Boolean); };
+  var gSecs = function (g) { return (GR[g] || {}).secs || []; };
+  var teaches = function (c, t) { return !!c && (c.g ? gTs(c.g).indexOf(+t) >= 0 : +c.t === +t); };
   var mode = 'day', day = DAYS[0], sec = SECS.length ? SECS[0].id : 0, hlT = '', sel = null, traySel = null, hist = [], fut = [], dirty = false;
   var tShort = function (id) { var n = T[id] || ''; var p = n.split(' '); return p.length > 1 ? p[0] + ' ' + p[p.length - 1][0] + '.' : n; };
   var cell = function (s, d, p) { return G[s] && G[s][d] && G[s][d][p] || null; };
-  var setCell = function (s, d, p, c) { G[s] = G[s] || {}; G[s][d] = G[s][d] || {}; if (c && (c.s || c.t)) G[s][d][p] = c; else delete G[s][d][p]; };
+  var setCell = function (s, d, p, c) { G[s] = G[s] || {}; G[s][d] = G[s][d] || {}; if (c && (c.s || c.t || c.g)) G[s][d][p] = c; else delete G[s][d][p]; };
   var has = function (d, p) { return (PBD[d] || []).indexOf(+p) >= 0; };
   var blocked = function (kind, ref, d, p) { return !!(BL[kind] && BL[kind][ref] && BL[kind][ref][d] && BL[kind][ref][d][p]); };
   var secCls = {}; SECS.forEach(function (s) { secCls[s.id] = s.cls; });
@@ -105,18 +110,22 @@ $J = static fn ($x) => json_encode($x, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_AP
   /* ---------- checks ---------- */
   var check = function () {
     var busy = {}, prac = {}, tday = {}, out = { clash: {}, warn: {}, list: [] };
+    var gSeen = {};
     Object.keys(G).forEach(function (s) { Object.keys(G[s]).forEach(function (d) { Object.keys(G[s][d]).forEach(function (p) { var c = G[s][d][p], k = d + '-' + p;
-      if (c.t) { (busy[c.t] = busy[c.t] || {})[k] = (busy[c.t][k] || []).concat([+s]); tday[c.t] = tday[c.t] || {}; tday[c.t][d] = (tday[c.t][d] || 0) + 1; }
-      if (PRAC_EX && c.s && SUB[c.s] && SUB[c.s].ty === 'practical') prac[k] = (prac[k] || []).concat([+s]);
+      var who = c.g ? (gSeen[c.g + '@' + k] ? [] : gTs(c.g)) : (c.t ? [c.t] : []), tag = c.g ? 'g' + c.g : +s; if (c.g) gSeen[c.g + '@' + k] = 1;
+      who.forEach(function (t) { (busy[t] = busy[t] || {})[k] = (busy[t][k] || []).concat([tag]); tday[t] = tday[t] || {}; tday[t][d] = (tday[t][d] || 0) + 1; });
+      if (PRAC_EX && !c.g && c.s && SUB[c.s] && SUB[c.s].ty === 'practical') prac[k] = (prac[k] || []).concat([+s]);
       var w = [];
       if (blocked('class', secCls[s], d, p)) w.push('class not available');
       if (c.s && blocked('subject', c.s, d, p)) w.push((SUB[c.s] || {}).n + ' not available then');
-      if (c.t && blocked('teacher', c.t, d, p)) w.push((T[c.t] || '') + ' not available then');
+      (c.g ? gTs(c.g) : (c.t ? [c.t] : [])).forEach(function (t) { if (blocked('teacher', t, d, p)) w.push((T[t] || '') + ' not available then'); });
       if (w.length) { out.warn[s + '-' + k] = w; out.list.push({ w: 1, s: +s, d: +d, p: +p, t: secLab[s] + ' ' + SHORT[d] + ' P' + p + ': ' + w.join(', ') }); }
     }); }); });
+    var tagLab = function (x) { return typeof x === 'string' ? (GR[x.slice(1)] || {}).short || 'combined' : secLab[x]; };
+    var tagSecs = function (x) { return typeof x === 'string' ? gSecs(x.slice(1)) : [x]; };
     Object.keys(busy).forEach(function (t) { Object.keys(busy[t]).forEach(function (k) { var ss = busy[t][k]; if (ss.length > 1) { var dp = k.split('-');
-      ss.forEach(function (s) { out.clash[s + '-' + k] = (T[t] || '') + ' is also in ' + ss.filter(function (x) { return x !== s; }).map(function (x) { return secLab[x]; }).join(', '); });
-      out.list.unshift({ e: 1, s: ss[0], d: +dp[0], p: +dp[1], t: (T[t] || '') + ' in ' + ss.map(function (x) { return secLab[x]; }).join(' and ') + ', ' + SHORT[dp[0]] + ' P' + dp[1] }); } }); });
+      ss.forEach(function (x) { tagSecs(x).forEach(function (s) { out.clash[s + '-' + k] = (T[t] || '') + ' is also in ' + ss.filter(function (y) { return y !== x; }).map(tagLab).join(', '); }); });
+      out.list.unshift({ e: 1, s: tagSecs(ss[0])[0], d: +dp[0], p: +dp[1], t: (T[t] || '') + ' in ' + ss.map(tagLab).join(' and ') + ', ' + SHORT[dp[0]] + ' P' + dp[1] }); } }); });
     Object.keys(prac).forEach(function (k) { var ss = prac[k]; if (ss.length > 1) { var dp = k.split('-'); ss.forEach(function (s) { (out.warn[s + '-' + k] = out.warn[s + '-' + k] || []).push('practical also in ' + ss.filter(function (x) { return x !== s; }).map(function (x) { return secLab[x]; }).join(', ')); });
       out.list.push({ w: 1, s: ss[0], d: +dp[0], p: +dp[1], t: 'Two practicals at once: ' + ss.map(function (x) { return secLab[x]; }).join(', ') + ', ' + SHORT[dp[0]] + ' P' + dp[1] }); } });
     Object.keys(tday).forEach(function (t) { var mx = (TS[t] || {}).max_day || 99; Object.keys(tday[t]).forEach(function (d) { if (tday[t][d] > mx) out.list.push({ w: 1, t: (T[t] || '') + ': ' + tday[t][d] + ' periods on ' + SHORT[d] + ' (most ' + mx + ')', d: +d }); }); });
@@ -127,6 +136,8 @@ $J = static fn ($x) => json_encode($x, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_AP
   var remaining = function (s) { var have = {}, out = [];
     Object.keys(G[s] || {}).forEach(function (d) { Object.keys(G[s][d]).forEach(function (p) { var c = G[s][d][p]; if (c.s) have[c.s] = (have[c.s] || 0) + 1; }); });
     Object.keys(LOAD[s] || {}).forEach(function (sub) { var n = (LOAD[s][sub] || 0) - (have[sub] || 0); if (n > 0) out.push({ s: +sub, n: n, t: ST[s] && ST[s][sub] ? +ST[s][sub] : null }); });
+    Object.keys(GR).forEach(function (g) { if (gSecs(g).indexOf(+s) < 0) return; var n = GR[g].periods;
+      Object.keys(G[s] || {}).forEach(function (d) { Object.keys(G[s][d]).forEach(function (p) { if (+G[s][d][p].g === +g) n--; }); }); if (n > 0) out.push({ g: +g, n: n }); });
     return out; };
 
   /* ---------- drawing ---------- */
@@ -135,10 +146,14 @@ $J = static fn ($x) => json_encode($x, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_AP
     var c = cell(s, d, p), k = s + '-' + d + '-' + p, cls = ['cl'], tip = [];
     if (!c) { cls.push('free'); if (blocked('class', secCls[s], d, p)) cls.push('na'); }
     else { if (c.l) cls.push('lk'); if (chk.clash[k]) { cls.push('clash'); tip.push(chk.clash[k]); } if (chk.warn[k]) { cls.push('warn'); tip.push(chk.warn[k].join('; ')); } }
-    if (hlT) cls.push(c && +c.t === +hlT ? 'hl' : 'dim');
+    if (hlT) cls.push(c && teaches(c, hlT) ? 'hl' : 'dim');
     if (sel && sel.s === s && sel.d === d && sel.p === p) cls.push('sel');
-    var body = c ? '<b style="border-left:3px solid ' + (col[c.s] || 'var(--muted)') + ';padding-left:4px">' + esc(c.s ? (SUB[c.s] || {}).sh || '?' : 'Duty') + '</b><small>' + (c.t ? esc(tShort(c.t)) : '<span style="color:var(--c-red)">no teacher</span>') + '</small>' + (c.l ? '<span class="lki" aria-label="locked">🔒</span>' : '') : '<b>Free</b>';
-    var title = (c ? ((SUB[c.s] || {}).n || 'Period') + (c.t ? ' · ' + (T[c.t] || '') : '') : 'Free') + ' · ' + secLab[s] + ' ' + SHORT[d] + ' P' + p + (tip.length ? ' — ' + tip.join(' · ') : '');
+    if (c && c.g) cls.push('grp');
+    var gr = c && c.g ? GR[c.g] || { short: 'Combined', opts: [], secs: [] } : null;
+    var body = !c ? '<b>Free</b>' : gr ? '<b style="border-left:3px solid var(--school);padding-left:4px">⇄ ' + esc(gr.short) + '</b><small>' + esc(gr.opts.map(function (o) { return o.name; }).join(' / ')) + '</small>' + (c.l ? '<span class="lki" aria-label="locked">🔒</span>' : '')
+      : '<b style="border-left:3px solid ' + (col[c.s] || 'var(--muted)') + ';padding-left:4px">' + esc(c.s ? (SUB[c.s] || {}).sh || '?' : 'Duty') + '</b><small>' + (c.t ? esc(tShort(c.t)) : '<span style="color:var(--c-red)">no teacher</span>') + '</small>' + (c.l ? '<span class="lki" aria-label="locked">🔒</span>' : '');
+    var title = (!c ? 'Free' : gr ? gr.name + ' (with ' + gr.secs.filter(function (x) { return +x !== +s; }).map(function (x) { return secLab[x]; }).join(', ') + '): ' + gr.opts.map(function (o) { return o.name + ' · ' + (T[o.t] || 'no teacher') + (o.room ? ' · ' + o.room : ''); }).join('; ')
+      : ((SUB[c.s] || {}).n || 'Period') + (c.t ? ' · ' + (T[c.t] || '') : '')) + ' · ' + secLab[s] + ' ' + SHORT[d] + ' P' + p + (tip.length ? ' — ' + tip.join(' · ') : '');
     return '<td><div class="' + cls.join(' ') + '" data-s="' + s + '" data-d="' + d + '" data-p="' + p + '" draggable="' + (c && !c.l ? 'true' : 'false') + '" tabindex="0" role="button" title="' + esc(title) + '" aria-label="' + esc(title) + '">' + body + '</div></td>';
   };
   var draw = function () {
@@ -169,13 +184,24 @@ $J = static fn ($x) => json_encode($x, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_AP
     $('#trayFor').textContent = s ? '· ' + secLab[s] : '';
     if (!s) { $('#tray').innerHTML = '<span class="small muted">Tap a period of a class (or switch to By class) to see its lessons still to place.</span>'; return; }
     var r = remaining(s);
-    $('#tray').innerHTML = r.map(function (x) { return '<span class="tk' + (traySel && traySel.sec === s && traySel.s === x.s ? ' sel' : '') + '" draggable="true" data-tray="' + x.s + '" data-sec="' + s + '" data-t="' + (x.t || '') + '" role="button" tabindex="0">' + esc((SUB[x.s] || {}).sh || '?') + ' × ' + x.n + '<small>' + (x.t ? esc(tShort(x.t)) : 'no teacher') + '</small></span>'; }).join('') || '<span class="small muted">All lessons placed ✓</span>';
+    $('#tray').innerHTML = r.map(function (x) { if (x.g) return '<span class="tk' + (traySel && traySel.g === x.g ? ' sel' : '') + '" draggable="true" data-tray="g' + x.g + '" data-sec="' + s + '" data-g="' + x.g + '" role="button" tabindex="0" title="Goes into ' + esc(gSecs(x.g).map(function (y) { return secLab[y]; }).join(' + ')) + ' at once">⇄ ' + esc(GR[x.g].short) + ' × ' + x.n + '<small>' + esc(gSecs(x.g).map(function (y) { return secLab[y]; }).join(' + ')) + '</small></span>';
+      return '<span class="tk' + (traySel && traySel.sec === s && traySel.s === x.s ? ' sel' : '') + '" draggable="true" data-tray="' + x.s + '" data-sec="' + s + '" data-t="' + (x.t || '') + '" role="button" tabindex="0">' + esc((SUB[x.s] || {}).sh || '?') + ' × ' + x.n + '<small>' + (x.t ? esc(tShort(x.t)) : 'no teacher') + '</small></span>'; }).join('') || '<span class="small muted">All lessons placed ✓</span>';
   };
   var drawEdit = function (chk) {
     var b = $('#edit');
     if (!sel) { b.innerHTML = '<h3>Period</h3><p class="small muted" style="margin:0">Tap a period to change its subject or teacher, lock it, or clear it.</p>'; return; }
     var s = sel.s, d = sel.d, p = sel.p, c = cell(s, d, p) || {}, subs = Object.keys(LOAD[s] || {});
-    var free = function (t) { var busyIn = null; Object.keys(G).forEach(function (x) { if (+x !== s) { var o = cell(x, d, p); if (o && +o.t === +t) busyIn = secLab[x]; } }); return busyIn; };
+    if (c.g) { var gr = GR[c.g] || { name: 'Combined period', opts: [], secs: [] }, k0 = s + '-' + d + '-' + p;
+      b.innerHTML = '<h3>⇄ ' + esc(gr.name) + '</h3><div class="ep"><div class="ehint">' + SHORT[d] + ' P' + p + ' in ' + esc(gr.secs.map(function (x) { return secLab[x]; }).join(' + ')) + ' at once.</div>' +
+        '<div class="tl">' + gr.opts.map(function (o) { return '<div><span><b>' + esc(o.name) + '</b> · ' + esc(T[o.t] || 'no teacher') + '</span><span>' + esc(o.room || '') + '</span></div>'; }).join('') + '</div>' +
+        (chk.clash[k0] ? '<div class="ehint bad">✕ ' + esc(chk.clash[k0]) + '</div>' : '') + (chk.warn[k0] ? '<div class="ehint" style="color:var(--c-amber)">! ' + esc(chk.warn[k0].join('; ')) + '</div>' : '') +
+        '<div class="row"><button type="button" class="btn btn-ghost" id="eLock">' + (c.l ? '🔓 Unlock' : '🔒 Lock') + '</button><button type="button" class="btn btn-ghost" id="eClr">Take out</button><button type="button" class="btn btn-ghost" id="eDone">Done</button></div>' +
+        '<div class="ehint">Tap another period of ' + esc(secLab[s]) + ' to move it there: all its sections move together.</div></div>';
+      $('#eLock').onclick = function () { var on = c.l ? 0 : 1; change(function () { gr.secs.forEach(function (x) { var o = cell(x, d, p); if (o && +o.g === +c.g) o.l = on; }); }); };
+      $('#eClr').onclick = function () { change(function () { gr.secs.forEach(function (x) { var o = cell(x, d, p); if (o && +o.g === +c.g) setCell(x, d, p, null); }); }); sel = null; draw(); };
+      $('#eDone').onclick = function () { sel = null; draw(); };
+      return; }
+    var free = function (t) { var busyIn = null; Object.keys(G).forEach(function (x) { if (+x !== s) { var o = cell(x, d, p); if (o && teaches(o, t)) busyIn = o.g ? (GR[o.g] || {}).short : secLab[x]; } }); return busyIn; };
     var topts = Object.keys(T).map(function (t) { var b2 = free(t), na = blocked('teacher', t, d, p); return [t, b2, na]; }).sort(function (a, b2) { return (!!a[1] + !!a[2]) - (!!b2[1] + !!b2[2]) || (T[a[0]] > T[b2[0]] ? 1 : -1); });
     var k = s + '-' + d + '-' + p;
     b.innerHTML = '<h3>' + esc(secLab[s]) + ' · ' + SHORT[d] + ' P' + p + ((TIMES[d] || {})[p] ? ' <span class="small muted">' + TIMES[d][p][0] + '–' + TIMES[d][p][1] + '</span>' : '') + '</h3><div class="ep">' +
@@ -193,7 +219,8 @@ $J = static fn ($x) => json_encode($x, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_AP
   var drawTeacher = function (chk) {
     $('#tLock').hidden = !hlT; $('#tInfo').hidden = !hlT; if (!hlT) return;
     var n = 0, per = chk.tday[hlT] || {}, locked = 0, total = 0;
-    Object.keys(G).forEach(function (s) { Object.keys(G[s]).forEach(function (d) { Object.keys(G[s][d]).forEach(function (p) { var c = G[s][d][p]; if (+c.t === +hlT) { total++; if (c.l) locked++; } }); }); });
+    var seenG = {};
+    Object.keys(G).forEach(function (s) { Object.keys(G[s]).forEach(function (d) { Object.keys(G[s][d]).forEach(function (p) { var c = G[s][d][p]; if (!teaches(c, hlT)) return; if (c.g) { if (seenG[c.g + '@' + d + '-' + p]) return; seenG[c.g + '@' + d + '-' + p] = 1; } total++; if (c.l) locked++; }); }); });
     $('#tInfoN').textContent = T[hlT] + ' · ' + total + ' periods';
     $('#tInfoL').innerHTML = DAYS.map(function (d) { return '<div><span>' + SHORT[d] + '</span><b>' + (per[d] || 0) + ' / ' + ((TS[hlT] || {}).max_day || '–') + '</b></div>'; }).join('');
     $('#tLock').textContent = locked === total && total ? '🔓 Unlock teacher' : '🔒 Lock teacher';
@@ -206,36 +233,53 @@ $J = static fn ($x) => json_encode($x, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_AP
   $('#redo').onclick = function () { if (!fut.length) return; hist.push(snap()); G = JSON.parse(fut.pop()); dirty = true; draw(); };
   document.addEventListener('keydown', function (e) { if (!(e.ctrlKey || e.metaKey) || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; var k = e.key.toLowerCase();
     if (k === 'z' && !e.shiftKey) { e.preventDefault(); $('#undo').click(); } else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); $('#redo').click(); } else if (k === 's') { e.preventDefault(); $('#save').click(); } });
-  var swap = function (a, b) {   // same section only
+  // sections that move when a and b swap: the section itself, plus every section of a combined period involved
+  var moveSecs = function (a, b) { var ca = cell(a.s, a.d, a.p), cb = cell(b.s, b.d, b.p), out = [a.s];
+    [ca, cb].forEach(function (c) { if (c && c.g) gSecs(c.g).forEach(function (x) { if (out.indexOf(+x) < 0) out.push(+x); }); }); return out; };
+  var swap = function (a, b) {   // same section; a combined period takes its other sections along
     if (a.s !== b.s) { U.notify.error('Lessons move within the same class. Use the editor panel to change another class.'); return false; }
     if (!has(b.d, b.p) || !has(a.d, a.p)) return false;
-    var ca = cell(a.s, a.d, a.p), cb = cell(b.s, b.d, b.p);
-    if ((ca && ca.l) || (cb && cb.l)) { U.notify.error('Unlock the period first.'); return false; }
-    change(function () { setCell(a.s, a.d, a.p, cb ? JSON.parse(JSON.stringify(cb)) : null); setCell(b.s, b.d, b.p, ca ? JSON.parse(JSON.stringify(ca)) : null); });
+    var ss = moveSecs(a, b);
+    if (ss.some(function (x) { var ca = cell(x, a.d, a.p), cb = cell(x, b.d, b.p); return (ca && ca.l) || (cb && cb.l); })) { U.notify.error(ss.length > 1 ? 'Unlock the periods first (' + ss.map(function (x) { return secLab[x]; }).join(', ') + ' move together).' : 'Unlock the period first.'); return false; }
+    change(function () { ss.forEach(function (x) { var ca = cell(x, a.d, a.p), cb = cell(x, b.d, b.p); setCell(x, a.d, a.p, cb ? JSON.parse(JSON.stringify(cb)) : null); setCell(x, b.d, b.p, ca ? JSON.parse(JSON.stringify(ca)) : null); }); });
+    if (ss.length > 1) U.notify.info('Moved together in ' + ss.map(function (x) { return secLab[x]; }).join(' + ') + '.');
     return true;
   };
   var placeTray = function (tk, to) {   // lesson from the tray into a period (what was there goes back to the tray)
+    if (tk.g) { var gs = gSecs(tk.g); if (gs.indexOf(to.s) < 0) { U.notify.error('That combined period belongs to ' + gs.map(function (x) { return secLab[x]; }).join(' + ') + '.'); return; }
+      if (!has(to.d, to.p)) return; if (gs.some(function (x) { var o = cell(x, to.d, to.p); return o && o.l; })) { U.notify.error('Unlock that period in every section first.'); return; }
+      var out = gs.filter(function (x) { return cell(x, to.d, to.p); }).map(function (x) { return secLab[x]; });
+      traySel = null; change(function () { gs.forEach(function (x) { setCell(x, to.d, to.p, { s: GR[tk.g].sub || null, t: null, g: +tk.g, l: 0 }); }); });
+      U.notify.info('Placed in ' + gs.map(function (x) { return secLab[x]; }).join(' + ') + (out.length ? '; what was there in ' + out.join(', ') + ' went back to “To place”' : '') + '.'); return; }
     if (+tk.sec !== to.s) { U.notify.error('That lesson belongs to ' + secLab[tk.sec] + '.'); return; }
     if (!has(to.d, to.p)) return; var o = cell(to.s, to.d, to.p); if (o && o.l) { U.notify.error('Unlock the period first.'); return; }
     traySel = null; change(function () { setCell(to.s, to.d, to.p, { s: +tk.s, t: tk.t ? +tk.t : null, l: 0 }); });
   };
 
   /* ---------- where can a period go? ---------- */
-  var busyElse = function (t, d, p, notSec) { if (!t) return false; return Object.keys(G).some(function (x) { if (+x === notSec) return false; var o = cell(x, d, p); return o && +o.t === +t; }); };
-  var ruleIssue = function (c, s, d, p) { return c && ((c.s && blocked('subject', c.s, d, p)) || (c.t && blocked('teacher', c.t, d, p)) || blocked('class', secCls[s], d, p)); };
-  // moving a (from) into b (to) and b back into a
+  // is teacher t busy at d-p outside the sections in ex (a section id or a list)?
+  var busyElse = function (t, d, p, ex) { if (!t) return false; ex = [].concat(ex).map(Number); return Object.keys(G).some(function (x) { if (ex.indexOf(+x) >= 0) return false; return teaches(cell(x, d, p), t); }); };
+  var cellTs = function (c) { return !c ? [] : c.g ? gTs(c.g) : (c.t ? [c.t] : []); };
+  var ruleIssue = function (c, s, d, p) { return c && ((c.s && blocked('subject', c.s, d, p)) || cellTs(c).some(function (t) { return blocked('teacher', t, d, p); }) || blocked('class', secCls[s], d, p)); };
+  // moving a (from) into b (to) and b back into a, with the sections that move along
   var swapState = function (a, b) {
-    var ca = cell(a.s, a.d, a.p), cb = cell(b.s, b.d, b.p);
-    if (!has(b.d, b.p) || (cb && cb.l)) return 'lock';
-    if ((ca && busyElse(ca.t, b.d, b.p, a.s)) || (cb && busyElse(cb.t, a.d, a.p, a.s))) return 'clash';
-    if (ruleIssue(ca, b.s, b.d, b.p) || ruleIssue(cb, a.s, a.d, a.p)) return 'warn';
-    return 'ok';
+    if (!has(b.d, b.p)) return 'lock';
+    var ss = moveSecs(a, b), st = 'ok';
+    for (var i = 0; i < ss.length; i++) { var x = ss[i], ca = cell(x, a.d, a.p), cb = cell(x, b.d, b.p);
+      if ((ca && ca.l) || (cb && cb.l)) return 'lock';
+      if (cellTs(ca).some(function (t) { return busyElse(t, b.d, b.p, ss); }) || cellTs(cb).some(function (t) { return busyElse(t, a.d, a.p, ss); })) return 'clash';
+      if (ruleIssue(ca, x, b.d, b.p) || ruleIssue(cb, x, a.d, a.p)) st = 'warn'; }
+    return st;
   };
-  var trayState = function (tk, b) { var cb = cell(b.s, b.d, b.p); if (+tk.sec !== b.s || !has(b.d, b.p) || (cb && cb.l)) return 'lock';
+  var trayState = function (tk, b) {
+    if (tk.g) { var gs = gSecs(tk.g); if (gs.indexOf(b.s) < 0 || !has(b.d, b.p) || gs.some(function (x) { var o = cell(x, b.d, b.p); return o && o.l; })) return 'lock';
+      if (gTs(tk.g).some(function (t) { return busyElse(t, b.d, b.p, gs); })) return 'clash';
+      return gs.some(function (x) { return ruleIssue({ s: GR[tk.g].sub, g: +tk.g }, x, b.d, b.p); }) || gs.some(function (x) { return cell(x, b.d, b.p); }) ? 'warn' : 'ok'; }
+    var cb = cell(b.s, b.d, b.p); if (+tk.sec !== b.s || !has(b.d, b.p) || (cb && cb.l)) return 'lock';
     var c = { s: +tk.s, t: tk.t ? +tk.t : null }; if (busyElse(c.t, b.d, b.p, b.s)) return 'clash'; return ruleIssue(c, b.s, b.d, b.p) ? 'warn' : 'ok'; };
   var markTargets = function (from, tk) {
     clearTargets(); var any = false;
-    $$('.cl[data-s]').forEach(function (el) { var b = at(el); if (from ? b.s !== from.s || (b.d === from.d && b.p === from.p) : +tk.sec !== b.s) return;
+    $$('.cl[data-s]').forEach(function (el) { var b = at(el); if (from ? b.s !== from.s || (b.d === from.d && b.p === from.p) : (tk.g ? gSecs(tk.g).indexOf(b.s) < 0 : +tk.sec !== b.s)) return;
       var st = from ? swapState(from, b) : trayState(tk, b); if (st === 'lock') return; any = true; el.classList.add(st === 'ok' ? 'ok-drop' : st === 'warn' ? 'warn-drop' : 'no-drop'); });
     $('#legend').hidden = !any;
   };
@@ -246,7 +290,8 @@ $J = static fn ($x) => json_encode($x, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_AP
   var dragFrom = null, dragTray = null;
   $('#sheet').addEventListener('dragstart', function (e) { var el = e.target.closest('.cl[data-s]'); if (!el) return; dragFrom = at(el); dragTray = null; el.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', 'cell'); } catch (x) {}
     markTargets(dragFrom, null); });
-  $('#tray').addEventListener('dragstart', function (e) { var tk = e.target.closest('[data-tray]'); if (!tk) return; dragTray = { s: tk.dataset.tray, sec: tk.dataset.sec, t: tk.dataset.t }; dragFrom = null; try { e.dataTransfer.setData('text/plain', 'tray'); } catch (x) {} if (mode === 'day' || +tk.dataset.sec === sec) markTargets(null, dragTray); });
+  var tkOf = function (tk) { return tk.dataset.g ? { g: +tk.dataset.g, sec: tk.dataset.sec } : { s: tk.dataset.tray, sec: tk.dataset.sec, t: tk.dataset.t }; };
+  $('#tray').addEventListener('dragstart', function (e) { var tk = e.target.closest('[data-tray]'); if (!tk) return; dragTray = tkOf(tk); dragFrom = null; try { e.dataTransfer.setData('text/plain', 'tray'); } catch (x) {} if (mode === 'day' || +tk.dataset.sec === sec) markTargets(null, dragTray); });
   document.addEventListener('dragend', function () { $$('.cl').forEach(function (c) { c.classList.remove('drag'); }); clearTargets(); });
   $('#sheet').addEventListener('dragover', function (e) { var el = e.target.closest('.cl[data-s]'); if (!el || (!dragFrom && !dragTray)) return; e.preventDefault(); $$('.cl.over').forEach(function (c) { c.classList.remove('over'); }); el.classList.add('over'); });
   $('#sheet').addEventListener('drop', function (e) { var el = e.target.closest('.cl[data-s]'); if (!el) return; e.preventDefault(); var to = at(el);
@@ -259,13 +304,14 @@ $J = static fn ($x) => json_encode($x, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_AP
     sel = (sel && sel.s === to.s && sel.d === to.d && sel.p === to.p) ? null : to; draw();
   });
   $('#sheet').addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.cl[data-s]')) { e.preventDefault(); e.target.click(); } });
-  $('#tray').addEventListener('click', function (e) { var tk = e.target.closest('[data-tray]'); if (!tk) return; traySel = traySel && traySel.s === tk.dataset.tray ? null : { s: tk.dataset.tray, sec: tk.dataset.sec, t: tk.dataset.t }; sel = null; draw(); if (traySel) U.notify.info('Now tap a period of ' + secLab[tk.dataset.sec] + ' to put it there.'); });
+  $('#tray').addEventListener('click', function (e) { var tk = e.target.closest('[data-tray]'); if (!tk) return; var n = tkOf(tk); traySel = traySel && (n.g ? traySel.g === n.g : traySel.s === n.s) ? null : n; sel = null; draw();
+    if (traySel) U.notify.info('Now tap a period of ' + (n.g ? gSecs(n.g).map(function (x) { return secLab[x]; }).join(' or ') : secLab[tk.dataset.sec]) + ' to put it there.'); });
   $('#days').addEventListener('click', function (e) { var b = e.target.closest('[data-day]'); if (b) { day = +b.dataset.day; draw(); } });
   $$('[data-mode]').forEach(function (b) { b.onclick = function () { mode = b.dataset.mode; $$('[data-mode]').forEach(function (x) { x.classList.toggle('on', x === b); }); $('#secSel').hidden = mode !== 'class'; if (sel) sec = sel.s; $('#secSel').value = sec; draw(); }; });
   $('#secSel').innerHTML = SECS.map(function (s) { return '<option value="' + s.id + '">' + esc(s.label) + '</option>'; }).join(''); $('#secSel').onchange = function () { sec = +this.value; sel = null; draw(); };
   $('#tSel').innerHTML += Object.keys(T).sort(function (a, b) { return T[a] > T[b] ? 1 : -1; }).map(function (t) { return '<option value="' + t + '">' + esc(T[t]) + '</option>'; }).join('');
   $('#tSel').onchange = function () { hlT = this.value; draw(); };
-  $('#tLock').onclick = function () { if (!hlT) return; var cells = []; Object.keys(G).forEach(function (s) { Object.keys(G[s]).forEach(function (d) { Object.keys(G[s][d]).forEach(function (p) { if (+G[s][d][p].t === +hlT) cells.push(G[s][d][p]); }); }); });
+  $('#tLock').onclick = function () { if (!hlT) return; var cells = []; Object.keys(G).forEach(function (s) { Object.keys(G[s]).forEach(function (d) { Object.keys(G[s][d]).forEach(function (p) { if (teaches(G[s][d][p], hlT)) cells.push(G[s][d][p]); }); }); });
     var lockAll = cells.some(function (c) { return !c.l; }); change(function () { cells.forEach(function (c) { c.l = lockAll ? 1 : 0; }); }); U.notify.info(T[hlT] + ': ' + cells.length + ' periods ' + (lockAll ? 'locked' : 'unlocked') + '.'); };
   $('#stat').addEventListener('click', function (e) { var b = e.target.closest('[data-jump]'); if (!b) return; var x = ($('#issues')._list || []).filter(function (i) { return b.dataset.jump === 'e' ? i.e : i.w; })[0]; if (x) jump(x); });
   $('#issues').addEventListener('click', function (e) { var b = e.target.closest('[data-issue]'); if (b) jump($('#issues')._list[+b.dataset.issue]); });
@@ -273,7 +319,7 @@ $J = static fn ($x) => json_encode($x, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_AP
   $('#ver').onchange = function () { var go = function () { location.href = <?= $J($base . '/tt/editor/') ?> + $('#ver').value; }; dirty ? U.confirm({ title: 'Leave without saving?', text: 'Your changes to this timetable are not saved.', confirmText: 'Leave' }).then(function (y) { y ? go() : ($('#ver').value = VID); }) : go(); };
   $('#regen').addEventListener('click', function (e) { if (dirty) { e.preventDefault(); U.notify.error('Save first, so the locks are kept.'); } });
   $('#save').onclick = function () {
-    var cells = []; Object.keys(G).forEach(function (s) { Object.keys(G[s]).forEach(function (d) { Object.keys(G[s][d]).forEach(function (p) { var c = G[s][d][p]; cells.push({ sec: +s, d: +d, p: +p, s: c.s || 0, t: c.t || 0, l: c.l ? 1 : 0 }); }); }); });
+    var cells = []; Object.keys(G).forEach(function (s) { Object.keys(G[s]).forEach(function (d) { Object.keys(G[s][d]).forEach(function (p) { var c = G[s][d][p]; cells.push({ sec: +s, d: +d, p: +p, s: c.s || 0, t: c.t || 0, g: c.g || 0, l: c.l ? 1 : 0 }); }); }); });
     var b = this; b.disabled = true;
     ewtPost(<?= $J($base . '/tt/editor/' . $v['id']) ?>, { data: JSON.stringify({ sections: SECS.map(function (s) { return s.id; }), cells: cells }) }).then(function (j) { b.disabled = false;
       if (j.error) { U.notify.error(j.error, { duration: 9000 }); return; } dirty = false; draw(); U.notify.success(j.message); }).catch(function () { b.disabled = false; U.notify.error('Not saved. Try again.'); });

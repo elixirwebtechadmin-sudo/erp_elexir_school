@@ -23,10 +23,20 @@ class Home extends BaseController
         $days   = $tt->settings()['days'];
         $week   = [];
         if ($v) {
+            $groups = $tt->groups();
+            $labels = array_column($tt->sections(), 'label', 'id');
             foreach ($tt->grid((int) $v['id']) as $sec => $ds) {
                 foreach ($ds as $d => $ps) {
                     foreach ($ps as $p => $c) {
-                        if ((int) $c['t'] === $uid) {
+                        if ($c['g'] && isset($groups[$c['g']])) {   // combined period: my option, students of all its sections
+                            $g = $groups[$c['g']];
+                            foreach ($g['opts'] as $i => $o) {
+                                if ((int) $o['teacher_id'] === $uid && ! isset($week[$d][$p])) {
+                                    $week[$d][$p] = ['sec' => Timetable::optionSection($g, $i), 'sub' => $o['subject_id'] ?: $c['s'], 'opt' => $o['name'],
+                                        'with' => implode(' + ', array_map(static fn ($x) => $labels[$x] ?? '?', $g['secs'])), 'room' => $tt->roomLabel($o)];
+                                }
+                            }
+                        } elseif ((int) $c['t'] === $uid) {
                             $week[$d][$p] = ['sec' => $sec, 'sub' => $c['s']];
                         }
                     }

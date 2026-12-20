@@ -172,7 +172,9 @@ class TimetableSetup extends BaseSchool
 
         return $this->render('tt_setup', ['title' => 'Timetable Setup', 'page' => 'tt-setup', 's' => $s, 'sections' => $tt->sections(), 'classes' => $tt->classes(),
             'chosen' => array_column($tt->genSections(), 'id'), 'secSubjects' => $tt->sectionSubjects(), 'loads' => $tt->loads(), 'subjects' => $tt->subjects(),
-            'st' => $tt->subjectTeachers(), 'ct' => $tt->classTeachers(), 'teachers' => $tt->teachers(), 'ts' => $tt->teacherSettings()] + $this->base($tt));
+            'st' => $tt->subjectTeachers(), 'ct' => $tt->classTeachers(), 'teachers' => $tt->teachers(), 'ts' => $tt->teacherSettings(),
+            'groups' => array_map(static fn ($g) => ['id' => $g['id'], 'name' => $g['name'], 'short' => $g['short'], 'periods' => $g['periods'], 'secs' => $g['secs'], 'teachers' => $g['teachers'], 'sub' => $g['subject_id'], 'opts' => count($g['opts'])], $tt->groups()),
+            'replaced' => $tt->replaced()] + $this->base($tt));
     }
 
     public function saveSetup(string $slug)
@@ -193,18 +195,25 @@ class TimetableSetup extends BaseSchool
         $over    = [];
         $pbd     = $tt->periodsByDay();
         $week    = array_sum(array_map('count', $pbd));
+        $repl   = $tt->replaced();
+        $gWeek  = [];
+        foreach ($tt->groups() as $g) {
+            foreach ($g['secs'] as $gs) {
+                $gWeek[$gs] = ($gWeek[$gs] ?? 0) + $g['periods'];
+            }
+        }
         foreach ((array) ($in['loads'] ?? []) as $sec => $subs) {
             $sec = (int) $sec;
             if (! in_array($sec, $all, true)) {
                 continue;
             }
-            $sum = 0;
+            $sum = $gWeek[$sec] ?? 0;   // combined periods take periods too
             foreach ((array) $subs as $sub => $n) {
                 $sub = (int) $sub;
                 $n   = max(0, min(30, (int) $n));
                 if (in_array($sub, $secSubs[$sec] ?? [], true)) {
                     $rows[] = ['school_id' => $tt->school, 'session_id' => $tt->session, 'section_id' => $sec, 'subject_id' => $sub, 'periods' => $n];
-                    $sum += $n;
+                    isset($repl[$sec][$sub]) || $sum += $n;
                 }
             }
             if ($sum > $week) {

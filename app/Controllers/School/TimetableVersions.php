@@ -42,8 +42,12 @@ class TimetableVersions extends BaseSchool
         $loads = $tt->loads();
         $gen   = $tt->genSections();
         $sum   = 0;
+        $repl  = $tt->replaced();
         foreach ($gen as $s) {
-            $sum += array_sum($loads[$s['id']] ?? []);
+            $sum += array_sum(array_diff_key($loads[$s['id']] ?? [], $repl[$s['id']] ?? []));
+        }
+        foreach ($tt->groups() as $g) {   // a combined period fills a period in each of its sections
+            $sum += $g['periods'] * count(array_intersect($g['secs'], array_map('intval', array_column($gen, 'id'))));
         }
 
         return $this->render('tt_versions', ['title' => 'Generate Timetable', 'page' => 'tt-versions', 'versions' => $vs, 'gen' => $gen, 'allSections' => count($tt->sections()), 'weekly' => $sum,
@@ -78,7 +82,7 @@ class TimetableVersions extends BaseSchool
                 'stats' => json_encode($r['stats'] + ['base' => $base ?: null, 'best' => $i === 0]), 'created_by' => (int) $this->me['id']]);
             $vid   = (int) $this->db->insertID();
             $ids[] = $vid;
-            $rows  = array_map(static fn ($c) => ['version_id' => $vid, 'section_id' => $c[0], 'day' => $c[1], 'period_no' => $c[2], 'subject_id' => $c[3], 'teacher_id' => $c[4], 'locked' => $c[5]], $r['cells']);
+            $rows  = array_map(static fn ($c) => ['version_id' => $vid, 'section_id' => $c[0], 'day' => $c[1], 'period_no' => $c[2], 'subject_id' => $c[3], 'teacher_id' => $c[4], 'group_id' => $c[6] ?? null, 'locked' => $c[5]], $r['cells']);
             foreach (array_chunk($rows, 500) as $chunk) {
                 $this->db->table('tt_entries')->insertBatch($chunk);
             }
@@ -117,7 +121,7 @@ class TimetableVersions extends BaseSchool
         $this->db->table('tt_versions')->insert(['school_id' => $tt->school, 'session_id' => $tt->session, 'name' => mb_substr('Copy of ' . $v['name'], 0, 80), 'status' => 'Draft',
             'score' => $v['score'], 'stats' => json_encode($v['stats']), 'created_by' => (int) $this->me['id']]);
         $nid = (int) $this->db->insertID();
-        $this->db->query('INSERT INTO tt_entries (version_id, section_id, day, period_no, subject_id, teacher_id, locked) SELECT ?, section_id, day, period_no, subject_id, teacher_id, locked FROM tt_entries WHERE version_id = ?', [$nid, $id]);
+        $this->db->query('INSERT INTO tt_entries (version_id, section_id, day, period_no, subject_id, teacher_id, group_id, locked) SELECT ?, section_id, day, period_no, subject_id, teacher_id, group_id, locked FROM tt_entries WHERE version_id = ?', [$nid, $id]);
 
         return $this->json(['message' => 'Copied as a draft: “Copy of ' . $v['name'] . '”.', 'id' => $nid]);
     }
@@ -150,11 +154,27 @@ class TimetableVersions extends BaseSchool
         return $this->json(['message' => '“' . $v['name'] . '” deleted.']);
     }
 
-    /** "teacher, day, period" of each teacher clash in a version */
+    /** "teacher, day, period" of each teacher clash in a version (a combined period keeps each of its option teachers busy once) */
     protected function clashes(int $vid): array
     {
-        return array_map(static fn ($r) => $r['name'] . ', ' . Timetable::SHORT[(int) $r['day']] . ' P' . $r['period_no'], $this->db->query('SELECT u.name, e.day, e.period_no FROM tt_entries e JOIN users u ON u.id = e.teacher_id
-            WHERE e.version_id = ? AND e.teacher_id IS NOT NULL GROUP BY e.teacher_id, e.day, e.period_no, u.name HAVING COUNT(*) > 1 LIMIT 10', [$vid])->getResultArray());
+        return array_map(static fn ($r) => $r['name'] . ', ' . Timetable::SHORT[(int) $r['day']] . ' P' . $r['period_no'], $this->db->query('SELECT u.name, z.day, z.period_no FROM (
+                SELECT e.teacher_id t, e.day, e.period_no FROM tt_entries e WHERE e.version_id = ? AND e.teacher_id IS NOT NULL AND e.group_id IS NULL
+                UNION ALL
+                SELECT o.teacher_id, x.day, x.period_no FROM (SELECT DISTINCT group_id, day, period_no FROM tt_entries WHERE version_id = ? AND group_id IS NOT NULL) x
+                    JOIN tt_group_options o ON o.group_id = x.group_id WHERE o.teacher_id IS NOT NULL
+            ) z JOIN users u ON u.id = z.t GROUP BY z.t, z.day, z.period_no, u.name HAVING COUNT(*) > 1 LIMIT 10', [$vid, $vid])->getResultArray());
+    }
+
+    /** Combined periods for the browser: id => {name, short, secs, opts: [{name, t, room, sub}]} */
+    protected function groupsJs(Timetable $tt): array
+    {
+        $out = [];
+        foreach ($tt->groups() as $g) {
+            $out[$g['id']] = ['name' => $g['name'], 'short' => $g['short'], 'sub' => $g['subject_id'], 'periods' => $g['periods'], 'secs' => $g['secs'],
+                'opts' => array_map(fn ($o) => ['name' => $o['name'], 't' => $o['teacher_id'], 'sub' => $o['subject_id'], 'room' => $tt->roomLabel($o)], $g['opts'])];
+        }
+
+        return $out;
     }
 
     /* ------------------------------------------------------------------ editor */
@@ -172,14 +192,19 @@ class TimetableVersions extends BaseSchool
             return redirect()->to($this->url('tt/editor/' . $a['id']));
         }
         $v = $this->version($tt, $id) ?? throw PageNotFoundException::forPageNotFound('Timetable not found');
-        // lessons wanted per section + subject (to show what is still to place)
+        // lessons wanted per section + subject (to show what is still to place); subjects taught in combined periods are left out
         $loads = $tt->loads();
+        foreach ($tt->replaced() as $sec => $subs) {
+            foreach ($subs as $sub => $g) {
+                unset($loads[$sec][$sub]);
+            }
+        }
         $st    = $tt->subjectTeachers();
         $all   = $this->db->table('tt_versions')->select('id, name, status')->where(['school_id' => $tt->school, 'session_id' => $tt->session])->orderBy('id', 'DESC')->get()->getResultArray();
 
         return $this->render('tt_editor', ['title' => 'Timetable Editor', 'page' => 'tt-editor', 'v' => $v, 'all' => $all, 'grid' => $tt->grid($id), 'sections' => $tt->sections(),
             'subjects' => $tt->subjects(), 'teachers' => $tt->teachers(), 'loads' => $loads, 'st' => $st, 'days' => $tt->settings()['days'], 'pbd' => $tt->periodsByDay(), 'times' => $tt->periodTimes(),
-            'blocks' => $tt->blocks(), 'ts' => $tt->teacherSettings(), 'settings' => $tt->settings(), 'ct' => $tt->classTeachers()]);
+            'blocks' => $tt->blocks(), 'ts' => $tt->teacherSettings(), 'settings' => $tt->settings(), 'ct' => $tt->classTeachers(), 'groups' => $this->groupsJs($tt)]);
     }
 
     /** Save the editor: the full grid of the sections sent; refuses teacher clashes */
@@ -196,17 +221,39 @@ class TimetableVersions extends BaseSchool
         $subs  = $tt->subjects();
         $tch   = $tt->teachers();
         $pbd   = $tt->periodsByDay();
+        $grps  = $tt->groups();
         $rows  = [];
+        $gAt   = [];   // group => "d-p" => [sections]
         foreach ((array) ($in['cells'] ?? []) as $c) {
             $sec = (int) ($c['sec'] ?? 0);
             $d   = (int) ($c['d'] ?? 0);
             $p   = (int) ($c['p'] ?? 0);
             $sub = (int) ($c['s'] ?? 0) ?: null;
             $t   = (int) ($c['t'] ?? 0) ?: null;
-            if (! in_array($sec, $send, true) || ! in_array($p, $pbd[$d] ?? [], true) || ($sub && ! isset($subs[$sub])) || ($t && ! isset($tch[$t])) || (! $sub && ! $t)) {
+            $g   = (int) ($c['g'] ?? 0) ?: null;
+            if ($g) {   // a combined period: it belongs to its sections, its teachers come from the options
+                if (! isset($grps[$g]) || ! in_array($sec, $grps[$g]['secs'], true)) {
+                    continue;
+                }
+                $sub = $grps[$g]['subject_id'];
+                $t   = null;
+                $gAt[$g][$d . '-' . $p][] = $sec;
+            }
+            if (! in_array($sec, $send, true) || ! in_array($p, $pbd[$d] ?? [], true) || ($sub && ! isset($subs[$sub])) || ($t && ! isset($tch[$t])) || (! $sub && ! $t && ! $g)) {
                 continue;
             }
-            $rows[$sec . '-' . $d . '-' . $p] = ['version_id' => $id, 'section_id' => $sec, 'day' => $d, 'period_no' => $p, 'subject_id' => $sub, 'teacher_id' => $t, 'locked' => empty($c['l']) ? 0 : 1];
+            $rows[$sec . '-' . $d . '-' . $p] = ['version_id' => $id, 'section_id' => $sec, 'day' => $d, 'period_no' => $p, 'subject_id' => $sub, 'teacher_id' => $t, 'group_id' => $g, 'locked' => empty($c['l']) ? 0 : 1];
+        }
+        $labels = array_column($tt->sections(), 'label', 'id');
+        foreach ($gAt as $g => $slots) {
+            foreach ($slots as $dp => $secsIn) {
+                $missing = array_diff(array_intersect($grps[$g]['secs'], $send), $secsIn);
+                if ($missing) {
+                    [$d, $p] = explode('-', $dp);
+
+                    return $this->json(['error' => 'Not saved: ' . $grps[$g]['name'] . ' on ' . Timetable::SHORT[(int) $d] . ' P' . $p . ' must be in all its sections (missing ' . implode(', ', array_map(static fn ($s) => $labels[$s] ?? '?', $missing)) . ').']);
+                }
+            }
         }
         $this->db->transBegin();
         if ($send) {
@@ -244,7 +291,7 @@ class TimetableVersions extends BaseSchool
         $all = $this->db->table('tt_versions')->select('id, name, status')->where(['school_id' => $tt->school, 'session_id' => $tt->session])->orderBy('id', 'DESC')->get()->getResultArray();
         $title = ['class' => 'Class Timetable', 'teacher' => 'Teacher Timetable', 'school' => 'Full School Timetable'][$kind];
 
-        return $this->render('tt_view', ['title' => $title, 'page' => 'tt-view-' . $kind, 'kind' => $kind, 'v' => $v, 'all' => $all, 'grid' => $v ? $tt->grid((int) $v['id']) : [],
+        return $this->render('tt_view', ['title' => $title, 'page' => 'tt-view-' . $kind, 'kind' => $kind, 'v' => $v, 'all' => $all, 'grid' => $v ? $tt->grid((int) $v['id']) : [], 'groups' => $this->groupsJs($tt),
             'sections' => $tt->sections(), 'subjects' => $tt->subjects(), 'teachers' => $tt->teachers(), 'days' => $tt->settings()['days'], 'pbd' => $tt->periodsByDay(), 'plans' => array_combine($tt->settings()['days'], array_map(fn ($d) => $tt->dayPlan($d), $tt->settings()['days'])),
             'ct' => $tt->classTeachers(), 'maxP' => $tt->maxPeriod()]);
     }

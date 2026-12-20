@@ -239,6 +239,11 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->get('staff-promotion/history', 'StaffPromotion::historyData/$1');
     $routes->post('staff-promotion/save', 'StaffPromotion::save/$1');
     $routes->post('staff-promotion/undo/(:num)', 'StaffPromotion::undo/$1/$2');
+    $routes->get('tt/groups', 'TimetableGroups::index/$1');                                     // combined periods (PCM / PCB…)
+    $routes->post('tt/groups', 'TimetableGroups::save/$1');
+    $routes->post('tt/groups/(:num)/delete', 'TimetableGroups::delete/$1/$2');
+    $routes->get('tt/groups/(:num)/students', 'TimetableGroups::students/$1/$2');
+    $routes->post('tt/groups/(:num)/choices', 'TimetableGroups::saveChoices/$1/$2');
     $routes->get('tt/substitutes', 'TimetableSubs::index/$1');
     $routes->post('tt/leave', 'TimetableSubs::saveLeave/$1');
     $routes->post('tt/leave/(:num)/delete', 'TimetableSubs::deleteLeave/$1/$2');

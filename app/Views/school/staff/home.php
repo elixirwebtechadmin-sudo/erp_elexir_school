@@ -68,6 +68,7 @@ main{max-width:1000px;margin:0 auto;padding:16px;display:grid;grid-template-colu
         <?php $c = $week[$today][$p] ?? null; $cv = $coverAt[$p] ?? null; $away = $c && array_key_exists($p, $coveredMine); ?>
         <div class="si<?= $cv ? ' cover' : (! $c ? ' free' : '') ?><?= $away ? ' away' : '' ?>" data-s="<?= $s['start'] ?>" data-e="<?= $s['end'] ?>"><div class="tm"><b>P<?= $p ?></b><?= $fmt($s['start']) ?></div>
           <div class="w"><?php if ($cv): ?><b>Class <?= esc($labels[$cv['section_id']] ?? '') ?> · <?= esc($sub($cv['subject_id'])) ?><span class="tag">COVER</span></b><small>For <?= esc($cv['absent'] ?? '') ?><?= $cv['note'] ? ' · ' . esc($cv['note']) : '' ?></small>
+          <?php elseif ($c && ! empty($c['opt'])): ?><b><?= esc($c['opt']) ?> · <?= esc($c['with']) ?> students</b><small>In <?= esc($c['room'] ?: $labels[$c['sec']] ?? '') ?><?= $away ? ' · covered by ' . esc($coveredMine[$p] ?: 'no one') : '' ?></small>
           <?php elseif ($c): ?><b>Class <?= esc($labels[$c['sec']] ?? '') ?> · <?= esc($sub($c['sub'])) ?></b><?= $away ? '<small>Covered by ' . esc($coveredMine[$p] ?: 'no one') . '</small>' : '' ?>
           <?php else: ?><b>Free</b><?php endif ?></div></div>
       <?php endforeach ?>
@@ -81,7 +82,7 @@ main{max-width:1000px;margin:0 auto;padding:16px;display:grid;grid-template-colu
     <h2>My week <small><?= esc($v['name']) ?></small></h2>
     <div class="wk"><table><thead><tr><th></th><?php $mp = 0; foreach ($plans as $pl) { foreach ($pl as $s) { $mp = max($mp, (int) $s['period_no']); } } for ($i = 1; $i <= $mp; $i++): ?><th>P<?= $i ?></th><?php endfor ?></tr></thead><tbody>
     <?php foreach ($days as $d): $per = array_map('intval', array_column(array_filter($plans[$d], static fn ($s) => $s['type'] === 'Period'), 'period_no')); ?><tr><td class="d"><?= Timetable::SHORT[$d] ?> <small class="muted"><?= count($week[$d] ?? []) ?></small></td>
-      <?php for ($i = 1; $i <= $mp; $i++): $c = $week[$d][$i] ?? null; ?><td class="<?= $d === $today ? 't' : '' ?>"><?= ! in_array($i, $per, true) ? '' : ($c ? '<b>' . esc($labels[$c['sec']] ?? '') . '</b><small>' . esc($c['sub'] ? ($subjects[$c['sub']]['short_name'] ?: $subjects[$c['sub']]['name']) : '') . '</small>' : '<small>—</small>') ?></td><?php endfor ?></tr>
+      <?php for ($i = 1; $i <= $mp; $i++): $c = $week[$d][$i] ?? null; ?><td class="<?= $d === $today ? 't' : '' ?>"><?= ! in_array($i, $per, true) ? '' : ($c ? (! empty($c['opt']) ? '<b>' . esc($c['opt']) . '</b><small>' . esc($c['with']) . '</small>' : '<b>' . esc($labels[$c['sec']] ?? '') . '</b><small>' . esc($c['sub'] ? ($subjects[$c['sub']]['short_name'] ?: $subjects[$c['sub']]['name']) : '') . '</small>') : '<small>—</small>') ?></td><?php endfor ?></tr>
     <?php endforeach ?></tbody></table></div>
   </section>
   <?php if ($leaves): ?><section class="cd"><h2>My leave days</h2><div class="ls"><?php foreach ($leaves as $l): ?><div><span><b><?= date('D d M', strtotime($l['date'])) ?></b> <?= $l['periods'] ? '· periods ' . esc($l['periods']) : '· whole day' ?></span><span class="muted"><?= esc($l['reason'] ?? '') ?></span></div><?php endforeach ?></div></section><?php endif ?>

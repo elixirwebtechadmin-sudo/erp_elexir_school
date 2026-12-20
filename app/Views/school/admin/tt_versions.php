@@ -69,7 +69,7 @@ $withLocks = array_filter($versions, static fn ($v) => (int) $v['locks'] > 0);
         <?php endif ?>
         <?php if (! empty($st['unplaced']) || ! empty($st['bent']) || ! empty($st['auto']) || ! empty($st['warnings'])): ?>
         <details class="tvd"><summary><?= ! empty($st['unplaced']) ? count($st['unplaced']) . ' lesson(s) not placed · ' : '' ?><?= ! empty($st['bent']) ? count($st['bent']) . ' limit(s) bent · ' : '' ?>details</summary><ul>
-          <?php foreach ($st['unplaced'] ?? [] as $u): ?><li style="color:var(--c-red)">Not placed: <?= esc(($secLabel[$u['sec']] ?? '?') . ' ' . ($subName[$u['sub']] ?? '?')) ?> × <?= (int) $u['n'] ?> — add them by hand in the editor, or free the teacher / class</li><?php endforeach ?>
+          <?php foreach ($st['unplaced'] ?? [] as $u): ?><li style="color:var(--c-red)">Not placed: <?= esc($u['name'] ?? (($secLabel[$u['sec']] ?? '?') . ' ' . ($subName[$u['sub']] ?? '?'))) ?> × <?= (int) $u['n'] ?> — add them by hand in the editor, or free the teacher / class</li><?php endforeach ?>
           <?php foreach ($st['bent'] ?? [] as $b): ?><li style="color:var(--c-amber)">More than the “a day” / “in a row” limit: <?= esc($b) ?></li><?php endforeach ?>
           <?php foreach ($st['warnings'] ?? [] as $w): ?><li><?= esc($w) ?></li><?php endforeach ?>
           <?php foreach ($st['auto'] ?? [] as $a): ?><li class="muted">Teacher picked: <?= esc($a) ?></li><?php endforeach ?>
