@@ -31,6 +31,11 @@ $monthsTxt = static function (array $ms) use ($mn, $order): string {
 };
 $allMonths = $monthsTxt(array_merge(...array_map(static fn ($h) => $h['months'], array_values($byHead) ?: [['months' => []]])));
 $amt       = static fn ($v) => number_format((float) $v, 2);
+$acts      = $acts ?? [];
+$isAct     = ($p['kind'] ?? '') === 'activity';
+if ($isAct) {
+    $allMonths = implode(', ', array_column($acts, 'name'));
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -90,7 +95,7 @@ table.l tr.net td{font-size:13px;font-weight:800;background:#faf7f2}
       <span class="copy"><?= $copy ?></span>
     </header>
     <?php $cf = $p['mode'] === Fees::CARRY_MODE; ?>
-    <div class="ttl"><?= $cf ? 'FEES CARRIED FORWARD (NOT A PAYMENT)' : (($p['kind'] ?? 'fees') === 'transport' ? 'TRANSPORT FEE RECEIPT' : 'FEE RECEIPT') ?></div>
+    <div class="ttl"><?= $cf ? 'FEES CARRIED FORWARD (NOT A PAYMENT)' : (($p['kind'] ?? 'fees') === 'transport' ? 'TRANSPORT FEE RECEIPT' : ($isAct ? 'ACTIVITY FEE RECEIPT' : 'FEE RECEIPT')) ?></div>
     <div class="info">
       <div><span>Receipt no.</span><b><?= esc($p['receipt_no']) ?></b></div>
       <div><span>Date</span><b><?= date('d-m-Y', strtotime($p['paid_on'])) ?></b></div>
@@ -99,11 +104,19 @@ table.l tr.net td{font-size:13px;font-weight:800;background:#faf7f2}
       <div><span>Class</span><b><?= esc($e['class_name'] . ' - ' . $e['section']) ?><?= $e['roll_no'] ? ' · Roll ' . esc($e['roll_no']) : '' ?></b></div>
       <div><span>Session</span><b><?= esc($e['session_label']) ?></b></div>
       <div><span>Father</span><b><?= esc($e['father_name'] ?: '—') ?></b></div>
-      <div><span>Fee for</span><b><?= esc($allMonths ?: '—') ?></b></div>
+      <div><span><?= $isAct ? 'Activity' : 'Fee for' ?></span><b><?= esc($allMonths ?: '—') ?></b></div>
       <div><span><?= $cf ? 'Moved' : 'Paid by' ?></span><b><?= esc($p['mode']) ?><?= $p['reference'] ? ' · ' . esc($p['reference']) : '' ?></b></div>
       <?php if ($e['concession_on'] && $e['concession_name']): ?><div><span>Concession</span><b><?= esc($e['concession_name']) ?></b></div><?php endif ?>
     </div>
     <table class="l">
+      <?php if ($isAct): ?>
+      <thead><tr><th style="width:30px">#</th><th>Activity</th><th>Dates</th><th class="n">Discount</th><th class="n">Amount (₹)</th></tr></thead>
+      <tbody>
+      <?php foreach ($acts as $i => $a): ?>
+        <tr><td><?= $i + 1 ?></td><td><?= esc($a['name']) ?><?= $a['discount_reason'] ? ' <span style="color:#777;font-size:10px">(' . esc($a['discount_reason']) . ')</span>' : '' ?></td><td><?= date('d M', strtotime($a['starts_on'])) ?> – <?= date('d M Y', strtotime($a['ends_on'])) ?></td><td class="n"><?= (float) $a['discount'] ? $amt($a['discount']) : '—' ?></td><td class="n"><?= $amt($a['net']) ?></td></tr>
+      <?php endforeach ?>
+      </tbody>
+      <?php else: ?>
       <thead><tr><th style="width:30px">#</th><th>Fee head</th><th>Months</th><th class="n">Discount</th><th class="n">Amount (₹)</th></tr></thead>
       <tbody>
       <?php $n = 0; foreach ($byHead as $h): ?>
@@ -111,8 +124,10 @@ table.l tr.net td{font-size:13px;font-weight:800;background:#faf7f2}
       <?php endforeach ?>
       <?php if (! $byHead): ?><tr><td colspan="5" style="color:#777">Late fine only</td></tr><?php endif ?>
       </tbody>
+      <?php endif ?>
       <tfoot>
-        <tr><td colspan="4" class="n">Fee heads</td><td class="n"><?= $amt($p['heads_amount']) ?></td></tr>
+        <tr><td colspan="4" class="n"><?= $isAct ? 'Activity fees' : 'Fee heads' ?></td><td class="n"><?= $amt($p['heads_amount']) ?></td></tr>
+        <?php if ($isAct && (float) $p['discount']): ?><tr><td colspan="4" class="n">Discount</td><td class="n">− <?= $amt($p['discount']) ?></td></tr><?php endif ?>
         <?php if ((float) $p['fine']): ?><tr><td colspan="4" class="n">Late fine</td><td class="n">+ <?= $amt($p['fine']) ?></td></tr><?php endif ?>
         <?php if ((float) $p['adjustment']): ?><tr><td colspan="4" class="n">Adjustment</td><td class="n">− <?= $amt($p['adjustment']) ?></td></tr><?php endif ?>
         <tr class="net"><td colspan="4" class="n"><?= $cf ? 'Moved to next session as Previous Due' : 'Amount received' ?></td><td class="n">₹ <?= $amt($p['amount']) ?></td></tr>
@@ -124,7 +139,7 @@ table.l tr.net td{font-size:13px;font-weight:800;background:#faf7f2}
     <?php if ($cx): ?><div class="cxnote">Cancelled on <?= date('d-m-Y', strtotime($p['cancelled_at'])) ?><?= $p['cancelled_by_name'] ? ' by ' . esc($p['cancelled_by_name']) : '' ?><?= $p['cancel_reason'] ? ': ' . esc($p['cancel_reason']) : '' ?></div><?php endif ?>
       <?php if ($cf): ?><div class="words">No money was received. These unpaid fees are now billed in the next session as “Previous Due”.</div><?php endif ?>
     <div class="bot">
-      <div style="font-size:10.5px;color:#555">Balance for the session after this receipt: <b>₹ <?= $amt(max(0, $balance)) ?></b><br>Received by <?= esc($p['by_name'] ?: '—') ?> · Printed <?= date('d-m-Y h:i A') ?></div>
+      <div style="font-size:10.5px;color:#555"><?php if (! $isAct): ?>Balance for the session after this receipt: <b>₹ <?= $amt(max(0, $balance)) ?></b><br><?php endif ?>Received by <?= esc($p['by_name'] ?: '—') ?> · Printed <?= date('d-m-Y h:i A') ?></div>
       <div class="sg">Cashier / Accountant</div>
     </div>
   </section>

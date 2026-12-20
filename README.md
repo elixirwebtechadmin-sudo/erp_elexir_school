@@ -207,6 +207,14 @@ A multi-school ERP on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**. It h
 - **Timetable:** the child’s class timetable in use, a tab per day (today first, the current period highlighted) with times, teachers and breaks, and a whole-week view; a substitute teacher today or tomorrow is shown on that period.
 - **Library & E-Books:** books borrowed now with return dates (late days and fine so far), returned books, and the e-book shelf for the child’s class with covers; tap to read in the app (download only if the school allows it).
 
+### Activity fees (optional: sports, summer camp, trips…)
+
+- **Activities:** name, type, details for parents, venue, timing, **activity from–to**, **payment from–to** (extend the last date any time – every extension is kept and shown), optional seats limit, "parents can pay online", on / off; **fee for each class** (tick classes, "all classes", "same fee for ticked"). Cards show payment open / opens soon / closed, paid vs. students in those classes, amount collected and online payments to verify.
+- **Collect Activity Fee:** find the student (class / section / search), tick the activities they join, a **discount** with reason per activity, mode, reference, date – one receipt for all (`SPS/A/2627/00001`). Activities already paid show **Paid** with the receipt no. and can't be collected again (also blocked on the server). After the last date it can still be collected as "late" with a confirmation.
+- **Receipts** are normal fee receipts (type "Activity"): they print as "Activity fee receipt", appear in Fee Receipts (filter "Activity fees only"), the day's collection and the student's fee page; cancelling one lets the activity be paid again.
+- **Parents' panel → Activities** (with a count of open, unpaid activities in the menu): details, dates, fee and status. With the school's **UPI ID** set (Activities → "UPI for parents"), parents tap **Pay with a UPI app** (amount filled in), then send the UPI transaction ID / UTR and an optional screenshot. The office checks it in **Activity Payments → Online – to verify** and clicks **Verify** (receipt made, parent sees Paid) or **Reject** with a reason (the parent can pay again). A UTR can be used only once. Without a UPI ID parents see "pay at the school office".
+- **Activity Payments:** paid, **not paid** (per activity, with phone numbers and a Collect button), rejected, cancelled; filters by activity, class, section, mode, office / online and dates; totals and CSV.
+
 ### Working session: only me or whole school
 
 - Click the session in the top bar (also on phones): pick a session and choose

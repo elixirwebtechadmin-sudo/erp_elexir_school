@@ -110,7 +110,7 @@ class FeeReports extends BaseSchool
         if ($m = (string) $this->request->getGet('mode')) {
             $b->where('p.mode', $m);
         }
-        if (in_array($k = (string) $this->request->getGet('kind'), ['fees', 'transport'], true)) {
+        if (in_array($k = (string) $this->request->getGet('kind'), ['fees', 'transport', 'activity'], true)) {
             $b->where('p.kind', $k);
         }
         if (($s = (string) $this->request->getGet('status')) !== '') {
@@ -135,7 +135,7 @@ class FeeReports extends BaseSchool
             'file'    => 'fee-receipts',
             'csv'     => ['Receipt no.' => 'receipt_no', 'Date' => 'paid_on', 'Student' => 'name', 'Adm. no.' => 'admission_no', 'Class' => fn ($r) => $r['class_name'] . '-' . $r['section'],
                 'Mode' => 'mode', 'Reference' => 'reference', 'Fee heads' => 'heads_amount', 'Discount' => 'discount', 'Fine' => 'fine', 'Adjustment' => 'adjustment',
-                'Amount received' => 'amount', 'Type' => fn ($r) => $r['kind'] === 'transport' ? 'Transport' : 'Fees', 'Status' => 'status', 'By' => 'by_name'],
+                'Amount received' => 'amount', 'Type' => fn ($r) => ['transport' => 'Transport', 'activity' => 'Activity'][$r['kind']] ?? 'Fees', 'Status' => 'status', 'By' => 'by_name'],
         ]);
     }
 

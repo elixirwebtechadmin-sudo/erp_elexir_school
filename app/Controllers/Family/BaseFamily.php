@@ -80,6 +80,11 @@ abstract class BaseFamily extends BaseController
                 WHERE r.enrollment_id = ? AND r.opened_at IS NULL AND m.status = "Sent" GROUP BY m.type', [$this->enrollment['id']])->getResultArray() as $r) {
             $out[\App\Libraries\Messaging::box($r['type'])] += (int) $r['n'];
         }
+        // activities open for payment that the child hasn't paid (or sent a payment for)
+        $out['activities'] = (int) $this->db->query('SELECT COUNT(*) n FROM activities a JOIN activity_fees f ON f.activity_id = a.id AND f.class_id = ?
+            WHERE a.school_id = ? AND a.session_id = ? AND a.active = 1 AND CURDATE() BETWEEN a.pay_from AND a.pay_till
+            AND NOT EXISTS (SELECT 1 FROM activity_payments p WHERE p.activity_id = a.id AND p.enrollment_id = ? AND p.live = 1)',
+            [$this->enrollment['class_id'], $this->school['id'], $this->enrollment['session_id'], $this->enrollment['id']])->getRow()->n;
 
         return $out;
     }

@@ -189,7 +189,7 @@ class Fees
 
     public function nextReceiptNo(array $school, array $session, string $kind = 'fees'): string
     {
-        $prefix = $school['code'] . match ($kind) { 'transport' => '/T/', 'carry' => '/CF/', default => '/R/' } . $session['short_code'] . '/';
+        $prefix = $school['code'] . match ($kind) { 'transport' => '/T/', 'carry' => '/CF/', 'activity' => '/A/', default => '/R/' } . $session['short_code'] . '/';
         $row    = $this->db->query('SELECT MAX(CAST(SUBSTRING(receipt_no, ?) AS UNSIGNED)) n FROM fee_payments WHERE school_id = ? AND receipt_no LIKE ?',
             [strlen($prefix) + 1, $school['id'], $prefix . '%'])->getRow();
 
@@ -287,6 +287,9 @@ class Fees
             $this->db->query('UPDATE student_fees SET paid = GREATEST(0, paid - ?), discount = GREATEST(0, discount - ?) WHERE id = ?', [$l['paid'], $l['discount'], $l['student_fee_id']]);
         }
         $this->db->table('fee_payments')->where('id', $paymentId)->update(['status' => 'Cancelled', 'cancel_reason' => $reason ?: null, 'cancelled_by' => $by, 'cancelled_at' => date('Y-m-d H:i:s')]);
+        if (($p['kind'] ?? '') === 'activity') {   // the activity can be paid again
+            $this->db->table('activity_payments')->where('payment_id', $paymentId)->update(['status' => 'cancelled', 'live' => null]);
+        }
         $this->db->transComplete();
 
         return $p;

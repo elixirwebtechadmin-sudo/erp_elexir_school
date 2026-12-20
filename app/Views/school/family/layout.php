@@ -25,7 +25,7 @@ $icons = [
     'info' => '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
 ];
 $nav = [
-    'Main'   => [['dashboard', '', 'home', 'Dashboard'], ['attendance', 'attendance', 'check', 'Attendance'], ['fees', 'fees', 'card', 'Fees & Payments'],
+    'Main'   => [['dashboard', '', 'home', 'Dashboard'], ['attendance', 'attendance', 'check', 'Attendance'], ['fees', 'fees', 'card', 'Fees & Payments'], ['activities', 'activities', 'trophy', 'Activities'],
         ['homework', 'messages/homework', 'book', 'Homework & Diary'], ['results', 'results', 'chart', 'Exams & Results'], ['timetable', 'timetable', 'clock', 'Timetable']],
     'School' => [['notices', 'messages/notices', 'mega', 'Circulars & Notices'], ['library', 'library', 'book', 'Library & E-Books'], ['transport', 'transport', 'bus', 'Transport'], ['profile', 'profile', 'user', 'Profile & Settings']],
 ];
@@ -47,6 +47,7 @@ $cls   = $e ? 'Class ' . $e['class_name'] . '-' . $e['section'] . ' · Roll ' . 
 <link rel="stylesheet" href="<?= base_url('assets/sa.css') ?>">
 <link rel="stylesheet" href="<?= base_url('assets/school.css') ?>">
 <style>:root{--school:<?= $color ?>}.p-hero{background:linear-gradient(135deg,color-mix(in srgb,var(--school) 80%,#000),var(--school))}</style>
+<meta name="csrf-name" content="<?= csrf_token() ?>"><meta name="csrf-hash" content="<?= csrf_hash() ?>">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('ewt-theme')||'light'}catch(e){}</script>
 <style>.nbadge{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:#B3261E;color:#fff;font-size:11px;font-weight:800;display:inline-grid;place-items:center}</style>
 </head>
@@ -128,5 +129,6 @@ $cls   = $e ? 'Class ' . $e['class_name'] . '-' . $e['section'] . ' · Roll ' . 
   <?php if (session('errors')): ?>U.notify.error(<?= json_encode(implode(' ', (array) session('errors'))) ?>);<?php endif ?>
 })();
 </script>
+<?= $this->renderSection('scripts') ?>
 </body>
 </html>

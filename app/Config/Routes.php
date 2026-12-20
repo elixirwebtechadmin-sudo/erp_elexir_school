@@ -240,6 +240,22 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->get('staff-promotion/history', 'StaffPromotion::historyData/$1');
     $routes->post('staff-promotion/save', 'StaffPromotion::save/$1');
     $routes->post('staff-promotion/undo/(:num)', 'StaffPromotion::undo/$1/$2');
+    // activity fees (optional: sports, summer camp…)
+    $routes->get('activities', 'Activities::index/$1');
+    $routes->post('activities', 'Activities::save/$1');
+    $routes->post('activities/upi', 'Activities::upi/$1');
+    $routes->post('activities/(:num)/extend', 'Activities::extend/$1/$2');
+    $routes->post('activities/(:num)/delete', 'Activities::delete/$1/$2');
+    $routes->get('activities/collect', 'Activities::collectPage/$1');
+    $routes->get('activities/students', 'Activities::students/$1');
+    $routes->get('activities/student/(:num)', 'Activities::student/$1/$2');
+    $routes->post('activities/collect/(:num)', 'Activities::collect/$1/$2');
+    $routes->get('activities/payments', 'Activities::payments/$1');
+    $routes->get('activities/payments/list', 'Activities::paymentsList/$1');
+    $routes->get('activities/payments/summary', 'Activities::summary/$1');
+    $routes->post('activities/payments/(:num)/verify', 'Activities::verify/$1/$2');
+    $routes->post('activities/payments/(:num)/reject', 'Activities::reject/$1/$2');
+    $routes->get('activities/payments/(:num)/proof', 'Activities::proof/$1/$2');
     // misc. account: deposit / non-deposit items
     $routes->get('misc/items', 'MiscAccount::itemsPage/$1');
     $routes->post('misc/items', 'MiscAccount::saveItem/$1');
@@ -399,6 +415,8 @@ $routes->group('s/(:segment)/parent', ['namespace' => 'App\Controllers\Family', 
     $routes->get('attendance', 'Pages::attendance/$1');
     $routes->get('results', 'Pages::results/$1');
     $routes->get('fees', 'Pages::fees/$1');
+    $routes->get('activities', 'Activities::index/$1');                                              // optional activity fees: see, pay by UPI
+    $routes->post('activities/(:num)/pay', 'Activities::pay/$1/$2');
     $routes->get('transport', 'Pages::transport/$1');
     $routes->get('transport/live', 'Pages::transportLive/$1');
     $routes->get('profile', 'Pages::profile/$1');

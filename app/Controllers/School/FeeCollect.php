@@ -154,8 +154,10 @@ class FeeCollect extends BaseSchool
         $order = array_column($this->db->table('session_months')->select('month_no, position')->where(['school_id' => $this->sid(), 'session_id' => $e['session_id']])->get()->getResultArray(), 'position', 'month_no');
         $balance = (float) $this->db->query('SELECT COALESCE(SUM(amount - concession - paid - discount), 0) d FROM student_fees WHERE enrollment_id = ?', [$e['id']])->getRow()->d;
 
-        return view('school/fee_receipt', ['school' => $this->school, 'p' => $p, 'e' => $e, 'lines' => $lines, 'order' => $order, 'balance' => $balance,
-            'back' => $this->url(($p['kind'] === 'transport' ? 'transport/collect/' : 'fees/student/') . $e['id'])]);
+        $acts = $p['kind'] === 'activity' ? $this->db->query('SELECT ap.*, a.name, a.starts_on, a.ends_on, a.category FROM activity_payments ap JOIN activities a ON a.id = ap.activity_id WHERE ap.payment_id = ? ORDER BY ap.id', [$pid])->getResultArray() : [];
+
+        return view('school/fee_receipt', ['school' => $this->school, 'p' => $p, 'e' => $e, 'lines' => $lines, 'order' => $order, 'balance' => $balance, 'acts' => $acts,
+            'back' => $p['kind'] === 'activity' ? $this->url('activities/collect?e=' . $e['id']) : $this->url(($p['kind'] === 'transport' ? 'transport/collect/' : 'fees/student/') . $e['id'])]);
     }
 
     public function cancel(string $slug, int $pid)
@@ -164,6 +166,10 @@ class FeeCollect extends BaseSchool
             $p = $this->fees()->cancel($this->sid(), $pid, mb_substr(trim(strip_tags((string) $this->request->getPost('reason'))), 0, 255), (int) $this->me['id']);
         } catch (RuntimeException $ex) {
             return redirect()->back()->with('error', $ex->getMessage());
+        }
+
+        if (($p['kind'] ?? '') === 'activity') {
+            return redirect()->to($this->url('activities/collect?e=' . $p['enrollment_id']))->with('success', 'Receipt ' . $p['receipt_no'] . ' cancelled. The activity can be paid again.');
         }
 
         return redirect()->to($this->url((($p['kind'] ?? 'fees') === 'transport' ? 'transport/collect/' : 'fees/student/') . $p['enrollment_id']))->with('success', 'Receipt ' . $p['receipt_no'] . ' cancelled. Its amount is due again.');
