@@ -239,6 +239,28 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->get('staff-promotion/history', 'StaffPromotion::historyData/$1');
     $routes->post('staff-promotion/save', 'StaffPromotion::save/$1');
     $routes->post('staff-promotion/undo/(:num)', 'StaffPromotion::undo/$1/$2');
+    // misc. account: deposit / non-deposit items
+    $routes->get('misc/items', 'MiscAccount::itemsPage/$1');
+    $routes->post('misc/items', 'MiscAccount::saveItem/$1');
+    $routes->post('misc/items/(:num)/delete', 'MiscAccount::deleteItem/$1/$2');
+    $routes->get('misc/items/(:num)/history', 'MiscAccount::itemHistory/$1/$2');
+    $routes->get('misc/opening', 'MiscAccount::openingPage/$1');
+    $routes->get('misc/purchase', 'MiscAccount::purchasePage/$1');
+    $routes->get('misc/purchase/list', 'MiscAccount::purchaseList/$1');
+    $routes->post('misc/purchase', 'MiscAccount::savePurchase/$1');
+    $routes->get('misc/purchase/(:num)/bill', 'MiscAccount::bill/$1/$2');
+    $routes->post('misc/purchase/(:num)/cancel', 'MiscAccount::cancelPurchase/$1/$2');
+    $routes->get('misc/sale', 'MiscAccount::salePage/$1');
+    $routes->post('misc/sale', 'MiscAccount::saveSale/$1');
+    $routes->get('misc/buyers', 'MiscAccount::buyers/$1');
+    $routes->get('misc/sale/(:num)', 'MiscAccount::receipt/$1/$2');
+    $routes->post('misc/sale/(:num)/collect', 'MiscAccount::collect/$1/$2');
+    $routes->post('misc/sale/(:num)/cancel', 'MiscAccount::cancelSale/$1/$2');
+    $routes->get('misc/sales', 'MiscAccount::salesReport/$1');
+    $routes->get('misc/sales/list', 'MiscAccount::salesList/$1');
+    $routes->get('misc/sales/summary', 'MiscAccount::salesSummary/$1');
+    $routes->get('misc/stock', 'MiscAccount::stockReport/$1');
+    $routes->get('misc/profit-loss', 'MiscAccount::profitLoss/$1');
     // tools management (inventory)
     $routes->get('inv/locations', 'InvMasters::locations/$1');
     $routes->post('inv/buildings', 'InvMasters::saveBuilding/$1');

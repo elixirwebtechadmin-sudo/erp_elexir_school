@@ -17,6 +17,9 @@
 .pf-file{border:1.5px dashed var(--line);border-radius:14px;padding:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .pf-file img{width:64px;height:64px;object-fit:cover;border-radius:10px}
 .pf-tagnote{font-size:12px;color:var(--muted)}
+
+.pf-tot input,.pf-tot select{min-height:40px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface-2);padding:0 12px;font:inherit;color:var(--ink);outline:none}
+.pf-tot input:focus,.pf-tot select:focus{border-color:var(--gold,#E0A100);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold,#E0A100) 18%,transparent)}
 </style>
 <section class="page-head">
   <div><h1>New purchase</h1><p>Next number: <b><?= esc($next) ?></b>. Items go into the store you choose. Every asset gets its own tag; you can type serial numbers now or later.</p></div>

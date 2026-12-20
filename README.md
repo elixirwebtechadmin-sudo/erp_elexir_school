@@ -207,6 +207,21 @@ A multi-school ERP on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**. It h
 - **Timetable:** the child’s class timetable in use, a tab per day (today first, the current period highlighted) with times, teachers and breaks, and a whole-week view; a substitute teacher today or tomorrow is shown on that period.
 - **Library & E-Books:** books borrowed now with return dates (late days and fine so far), returned books, and the e-book shelf for the child’s class with covers; tap to read in the app (download only if the school allows it).
 
+### Misc. Account (Deposit Item / NON Deposit Item)
+
+- Two separate registers, switched with tabs on every page (the last one used is remembered): **Deposit Item** and **NON Deposit Item** – each with its own items, stock, numbering and reports.
+- **Add Item:** name, category, unit, code, HSN, purchase rate, sale rate, GST on sale, low-stock alert; stock, average cost, margin and stock value; item history.
+- **Add Opening Stock:** quantity and cost per unit of what you already have (numbered `DO/2627/0001`, `NO/…`).
+- **Purchase:** vendor **picked from the vendor list or typed in** (name and phone), bill no., lines with qty, rate and GST, discount, other charges, amount paid and mode, bill file (PDF / photo). Numbered `DP/…`, `NP/…`. Stock goes up; the **weighted average cost** is updated (the bill discount is shared over the lines). Cancel while nothing from it was sold.
+- **Sale:** buyer **from the ERP** – search students of the current session by name, admission no. or parent's phone, or staff by name / code – **or typed in** ("Other": name, phone, details). Items with stock shown, sale rate filled in (editable), GST, discount, amount received (part payment allowed), mode and UPI / cheque ref. Printable cash memo / receipt (`DS/2627/0001`, `NS/…`), "Save & new sale", receive the balance later, cancel (items go back into stock).
+- **Sales Report:** dates, buyer type, payment mode, dues, cancelled, item; totals for sales, received, due, profit and each payment mode; CSV / print; opens the receipt.
+- **Stock Report:** for any dates – opening, received, sold, returns / cancelled, closing, average cost, value at cost and at sale price; low / out-of-stock filters.
+- **Profit/Loss Report:** per item – quantity sold, net sales (without GST, after discount), cost of goods sold, profit / loss and margin; totals, purchases in the period and current stock value.
+
+### Sidebar
+
+- The selected menu item is scrolled to the middle of the sidebar on every page; opening a group brings its items into view; a thin scrollbar shows there is more.
+
 ### Tools Management (inventory & assets)
 
 - **Buildings & Rooms:** buildings, rooms (one by one or many at once, e.g. `101-110`), room type, floor and the staff member in charge. Mark rooms as a **Primary store** or **Temporary store** (a wing or lab cupboard); each store keeps its own stock.
