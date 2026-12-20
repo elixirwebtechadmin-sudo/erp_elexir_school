@@ -239,6 +239,48 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->get('staff-promotion/history', 'StaffPromotion::historyData/$1');
     $routes->post('staff-promotion/save', 'StaffPromotion::save/$1');
     $routes->post('staff-promotion/undo/(:num)', 'StaffPromotion::undo/$1/$2');
+    // tools management (inventory)
+    $routes->get('inv/locations', 'InvMasters::locations/$1');
+    $routes->post('inv/buildings', 'InvMasters::saveBuilding/$1');
+    $routes->post('inv/buildings/(:num)/delete', 'InvMasters::deleteBuilding/$1/$2');
+    $routes->post('inv/rooms', 'InvMasters::saveRoom/$1');
+    $routes->post('inv/rooms/bulk', 'InvMasters::bulkRooms/$1');
+    $routes->post('inv/rooms/(:num)/delete', 'InvMasters::deleteRoom/$1/$2');
+    $routes->get('inv/items', 'InvMasters::items/$1');
+    $routes->post('inv/items', 'InvMasters::saveItem/$1');
+    $routes->post('inv/items/(:num)/delete', 'InvMasters::deleteItem/$1/$2');
+    $routes->get('inv/vendors', 'InvMasters::vendors/$1');
+    $routes->post('inv/vendors', 'InvMasters::saveVendor/$1');
+    $routes->post('inv/vendors/(:num)/delete', 'InvMasters::deleteVendor/$1/$2');
+    $routes->get('inv/purchases', 'InvPurchases::index/$1');
+    $routes->get('inv/purchases/list', 'InvPurchases::list/$1');
+    $routes->get('inv/purchases/new', 'InvPurchases::new/$1');
+    $routes->post('inv/purchases', 'InvPurchases::save/$1');
+    $routes->get('inv/purchases/(:num)', 'InvPurchases::show/$1/$2');
+    $routes->get('inv/purchases/(:num)/bill', 'InvPurchases::bill/$1/$2');
+    $routes->post('inv/purchases/(:num)/cancel', 'InvPurchases::cancel/$1/$2');
+    $routes->get('inv/issue', 'InvStock::issuePage/$1');
+    $routes->post('inv/issue', 'InvStock::issue/$1');
+    $routes->get('inv/stock', 'InvStock::stock/$1');
+    $routes->post('inv/stock/adjust', 'InvStock::adjust/$1');
+    $routes->post('inv/stock/transfer', 'InvStock::transfer/$1');
+    $routes->get('inv/stock/(:num)/ledger', 'InvStock::ledger/$1/$2');
+    $routes->get('inv/issues', 'InvStock::issues/$1');
+    $routes->get('inv/issues/list', 'InvStock::issuesList/$1');
+    $routes->post('inv/issues/(:num)/act', 'InvStock::issueAct/$1/$2');
+    $routes->get('inv/issues/(:num)/history', 'InvStock::issueHistory/$1/$2');
+    $routes->get('inv/assets', 'InvAssets::index/$1');
+    $routes->get('inv/assets/list', 'InvAssets::list/$1');
+    $routes->get('inv/assets/(:num)', 'InvAssets::show/$1/$2');
+    $routes->post('inv/assets/act', 'InvAssets::act/$1');
+    $routes->post('inv/assets/add', 'InvAssets::addExisting/$1');
+    $routes->get('inv/requests', 'InvAssets::requests/$1');
+    $routes->get('inv/maintenance', 'InvAssets::maintenance/$1');
+    $routes->get('inv/maintenance/list', 'InvAssets::maintenanceList/$1');
+    $routes->get('inv/holdings', 'InvReports::holdings/$1');
+    $routes->get('inv/holdings/data', 'InvReports::holdingData/$1');
+    $routes->get('inv/log', 'InvReports::log/$1');
+    $routes->get('inv/log/list', 'InvReports::logList/$1');
     $routes->get('staff-chat', 'StaffChat::index/$1');                                              // staff chat (all groups)
     $routes->get('staff-chat/poll', 'StaffChat::poll/$1');
     $routes->get('staff-chat/older', 'StaffChat::older/$1');
@@ -315,6 +357,9 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
 // Parent / student panel: /s/{slug}/parent
 $routes->group('s/(:segment)/staff', ['namespace' => 'App\Controllers\Staff', 'filter' => 'schoolauth:staff'], static function ($routes) {
     $routes->get('/', 'Home::index/$1');                                                              // teacher: my timetable & cover duties
+    $routes->get('items', 'Items::index/$1');                                                         // my items (tools management)
+    $routes->post('items/issue/(:num)', 'Items::issueAct/$1/$2');
+    $routes->post('items/asset/(:num)', 'Items::assetAct/$1/$2');
     $routes->get('chat', 'Chat::index/$1');                                                           // staff chat
     $routes->get('chat/unread', 'Chat::unread/$1');
     $routes->get('chat/poll', 'Chat::poll/$1');

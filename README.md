@@ -207,6 +207,25 @@ A multi-school ERP on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**. It h
 - **Timetable:** the child’s class timetable in use, a tab per day (today first, the current period highlighted) with times, teachers and breaks, and a whole-week view; a substitute teacher today or tomorrow is shown on that period.
 - **Library & E-Books:** books borrowed now with return dates (late days and fine so far), returned books, and the e-book shelf for the child’s class with covers; tap to read in the app (download only if the school allows it).
 
+### Tools Management (inventory & assets)
+
+- **Buildings & Rooms:** buildings, rooms (one by one or many at once, e.g. `101-110`), room type, floor and the staff member in charge. Mark rooms as a **Primary store** or **Temporary store** (a wing or lab cupboard); each store keeps its own stock.
+- **Items:** two kinds –
+  - **Consumable** (chalk, markers, paper, sanitiser): counted by quantity and unit, low-stock alert level, usual reorder quantity, optional **expiry tracking** (expiry asked on each purchase; the earliest expiry is issued first)
+  - **Asset** (projector, bench, laptop): every unit gets its own tag, e.g. `SPS/PRJ/0001`
+  - Category, last purchase price, **restock from** (vendor) and a restock contact note
+- **Vendors** with contact, phone (Call / WhatsApp), GSTIN and what was bought from them.
+- **Purchases:** vendor, bill no. and date, the store it goes into, lines with qty, rate, GST and (for assets) serial numbers and warranty, discount, other charges, payment status, and the **bill uploaded** as a PDF or photo (private, up to 10 MB). Numbered `PUR/2627/0001`. Printable; can be cancelled only while nothing from it was used.
+- **Issue Items:** to a staff member (optionally where it is used) or to a room; consumables from the store you pick (quantity in each store is shown), assets by ticking tags (search, "tick first N").
+- **Consumable Stock:** quantity in each store, with staff, consumed, value at the last price; filters by store, category, low stock and expiry; **adjust** (opening stock, damaged, lost, expired…), **move between stores**, stock history; **Restock** box grouping low items by vendor with **Call** and **WhatsApp order** (ready message listing the items and quantities); expired / expiring-in-30-days batches with "remove from stock".
+- **Issued Consumables:** issued, returned, consumed, still held. Staff ask to return or mark items used up; the office **accepts a return** (all or part) into a store and the quantity can be issued again; "take back" and "consumed" from the office too.
+- **Asset Register:** every tagged unit with status (in store, with staff, in room, in maintenance, scrapped, disposed), filters by status, building, room, category, item, staff and warranty ending; tick several for bulk actions. Each asset has details, repair count and cost, the purchase and bill, and a **timeline** of everything that happened. Actions: issue, place in room, move, **transfer to other staff**, return to store, send for **maintenance** / back (to the same staff or room, with cost), **scrap**, **dispose** (sold, discarded, donated… with the amount), edit. **Add existing assets** the school already owns (straight into a room or a store).
+- **Return Requests:** returns and problems raised by staff, to accept, decline or send for maintenance.
+- **Maintenance:** what is out for repair, late, back, and the cost this year.
+- **Room & Staff Holdings:** pick a room or store to see everything in it (assets, stock kept there with expiry, consumables given to it) or a staff member to see what they hold, filtered by category and type; printable.
+- **Inventory Log:** every movement with from/to staff and room, amounts, notes and who did it; filters and CSV.
+- **Staff portal → My items** (`/s/{slug}/staff/items`, also a button on the teacher's page): assets and consumables they hold; return, report a problem, mark used up, withdraw a request.
+
 ### Staff Chat (school ↔ staff)
 
 - **Staff Connect → Staff Chat Groups:** the school admin makes groups and picks who is in them:

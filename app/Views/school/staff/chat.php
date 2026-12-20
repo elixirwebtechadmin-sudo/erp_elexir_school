@@ -24,6 +24,7 @@
   <span class="mk"><?php if ($school['logo_url']): ?><img src="<?= base_url($school['logo_url']) ?>" alt=""><?php else: ?><?= esc($school['code']) ?><?php endif ?></span>
   <span class="nm"><b><?= esc($me['name']) ?></b><small><?= esc($school['name']) ?> · Staff Chat</small></span>
   <a href="<?= esc($base, 'attr') ?>">Timetable</a>
+  <a href="<?= esc($base . '/items', 'attr') ?>">My items</a>
   <a href="<?= esc(site_url('s/' . $school['slug'] . '/logout'), 'attr') ?>">Sign out</a>
 </header>
 <div class="wrap">

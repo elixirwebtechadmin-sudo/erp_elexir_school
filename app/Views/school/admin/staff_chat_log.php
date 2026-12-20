@@ -30,7 +30,7 @@
 (function () {
   var U = EwtUI, esc = U.escape, $ = function (s) { return document.querySelector(s); };
   var BASE = <?= $J($base . '/staff-chat') ?>, ACT = <?= $J($actions) ?>;
-  var tone = { sent: 'green', deleted: 'red', undone: 'blue', restored: 'blue', group_deleted: 'red', member_removed: 'amber', admin_removed: 'amber', group_archived: 'amber' };
+  var tone = { sent: 'green', deleted: 'red', undone: 'blue', restored: 'blue', group_deleted: 'red', member_removed: 'orange', admin_removed: 'orange', group_archived: 'orange' };
   var dt = new U.DataTable('#clTable', { title: 'Staff chat log', filename: 'staff-chat-log', pageSize: 25, pageSizes: [25, 50, 100], toolbar: $('#clF'), searchPlaceholder: 'Search text, person, group or file…',
     server: { url: BASE + '/log/list', params: function () { return { group: $('#fG').value, user: $('#fU').value, action: $('#fA').value, from: $('#fFrom').value, to: $('#fTo').value }; } },
     columns: [
