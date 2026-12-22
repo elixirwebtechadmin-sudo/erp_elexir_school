@@ -217,6 +217,18 @@ A multi-school ERP on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**. It h
 - Staff open the panel from **Office panel** on their timetable page. They see only their modules in the menu; "View" pages show a *View only* note and changes are refused by the server; other pages are refused. With a class scope they only get their sections' students (student lists and profiles, attendance marking and reports, fee and activity-fee collection, messages to classes / students, sale buyer search) and see a note saying so.
 - Login Mgmt and Roles & Permissions stay with school admins. Staff with the Staff module can't change school admins or their own record; only admins (or full Configuration) can change the session for the whole school; a school holiday needs access to all classes.
 
+### Fee Reports
+One menu with every fee report; each has filters (month / up to month, from–to dates, class, section, area, school or bus fees, payment mode), totals, CSV download and an A4 print (landscape when wide), and can be bookmarked (filters stay in the address).
+- **Yearly Fee Report** / **Monthly Busfee Report**: student × month of the session – paid, due or billed in each month – with billed, paid, discount and due totals.
+- **Monthly Fee Due Report** / **Monthly Bus Report**: students with dues for a month (or up to it), months due, parents’ numbers (masked without the phone permission).
+- **Monthly Fee Paid Report**: what was paid against a month’s fees, with the receipt numbers.
+- **Fee Report** / **Bus Due Report**: defaulters up to a month with months pending, last payment, optional minimum due.
+- **Download Fee Paid Reports** / **Bus Paid Report**: student-wise money received between dates, one column per fee head.
+- **Daily Collection Report**, **Print Daily Collection Reports** (grouped by mode with sub-totals and signature lines), **Day Fees Summary** (one line a day, money by mode, cancelled count), **Voucher Report** (receipt-wise with each head), **Cancelled Fees Report**.
+- **Fee Due Headwise**, **Fee Paid Headwise** (class × head), **Fee Paid Headwise Report New** (each head: billed, concession, received in dates / in all, discount, still due), **Fee Concession Report** (class × head concession).
+- **U-Dise Report**: class-wise enrolment by General / SC / ST / OBC and boys / girls (students without a category are listed as “Not set”).
+- Carried-forward dues are never counted as money received. Staff need the **Fee Reports** permission; class / section scope applies.
+
 ### Security deposit & refund
 
 - **Fee Heads → “Refundable security deposit”**: the head is charged to **new admissions only** and **only once** (in the first of its fee months), even if several months are ticked. Set its amount in Fee Structure and its month in Fee Months as usual; it is collected with other fees.

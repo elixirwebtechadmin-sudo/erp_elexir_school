@@ -155,6 +155,9 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->post('fees/student/(:num)/regenerate', 'FeeCollect::regenerate/$1/$2');
     $routes->get('fees/receipt/(:num)', 'FeeCollect::receipt/$1/$2');
     $routes->post('fees/receipt/(:num)/cancel', 'FeeCollect::cancel/$1/$2');
+    $routes->get('fee-reports/([a-z-]+)', 'FeeReportsPlus::index/$1/$2');                              // Fee Reports menu (all reports)
+    $routes->get('fee-reports/([a-z-]+)/data', 'FeeReportsPlus::data/$1/$2');
+    $routes->get('fee-reports/([a-z-]+)/print', 'FeeReportsPlus::print/$1/$2');
     $routes->get('fees/concession', 'FeeReports::concessionStudents/$1');                          // fee management: reports
     $routes->get('fees/concession/list', 'FeeReports::concessionStudentsList/$1');
     $routes->get('fees/concession-report', 'FeeReports::concessionReport/$1');
