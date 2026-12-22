@@ -30,7 +30,44 @@ class Pages extends BaseFamily
             }
         }
 
-        return $this->render('results', ['title' => 'Exams & Results', 'page' => 'results', 'exams' => $exams]);
+        return $this->render('results', ['title' => 'Exams & Results', 'page' => 'results', 'exams' => $exams, 'coming' => $this->comingExams()]);
+    }
+
+    /** Published exams of the child's class (not finished more than 15 days ago): papers and hall ticket state */
+    private function comingExams(): array
+    {
+        if (! $this->enrollment) {
+            return [];
+        }
+        $lib = new \App\Libraries\HallTickets($this->db, (int) $this->school['id']);
+        $out = [];
+        foreach ($this->db->query('SELECT x.id FROM exams x JOIN exam_classes ec ON ec.exam_id = x.id AND ec.class_id = ? WHERE x.school_id = ? AND x.session_id = ? AND x.published = 1
+            AND (x.ends_on IS NULL OR x.ends_on >= ?) ORDER BY x.starts_on', [$this->enrollment['class_id'], $this->school['id'], $this->enrollment['session_id'], date('Y-m-d', strtotime('-15 days'))])->getResultArray() as $r) {
+            $x  = $lib->exam((int) $r['id']);
+            $st = $lib->students($x, [], [(int) $this->enrollment['id']])[0] ?? null;
+            $out[] = ['exam' => $x, 'papers' => $lib->schedule($x['id'], (int) $this->enrollment['class_id'])[(int) $this->enrollment['class_id']] ?? [], 'held' => $st['held'] ?? false, 'due' => $st['due'] ?? 0, 'ticket_no' => $st['ticket_no'] ?? null];
+        }
+
+        return $out;
+    }
+
+    /** The child's hall ticket (published exam, not held for fee dues) */
+    public function hallTicket(string $slug, string $id)
+    {
+        $lib = new \App\Libraries\HallTickets($this->db, (int) $this->school['id']);
+        $x   = $this->enrollment ? $lib->exam((int) $id) : null;
+        if (! $x || ! $x['published'] || $x['session_id'] !== (int) $this->enrollment['session_id'] || ! in_array((int) $this->enrollment['class_id'], array_column($x['classes'], 'id'), true)) {
+            return redirect()->to($this->url('results'))->with('error', 'This hall ticket is not available.');
+        }
+        $rows = $lib->students($x, [], [(int) $this->enrollment['id']]);
+        if (! $rows || $rows[0]['held']) {
+            return redirect()->to($this->url('results'))->with('error', 'The hall ticket is held until the fees due are paid. Please contact the school office.');
+        }
+        $this->db->table('hall_ticket_prints')->insert(['exam_id' => $x['id'], 'enrollment_id' => $rows[0]['id'], 'by_parent' => 1, 'printed_by' => $this->me['id']]);
+        $sign = $this->db->table('id_card_settings')->select('signature_url')->where(['school_id' => $this->school['id'], 'kind' => 'student'])->get()->getRow()->signature_url ?? null;
+        $ses  = $this->db->table('academic_sessions')->select('label')->where('id', $x['session_id'])->get()->getRowArray();
+
+        return view('school/hall_ticket_print', ['school' => $this->school, 'exam' => $x, 'rows' => $rows, 'held' => [], 'sched' => $lib->schedule($x['id']), 'sign' => $sign, 'session' => $ses, 'base' => $this->url(), 'parent' => true]);
     }
 
     public function fees(string $slug)

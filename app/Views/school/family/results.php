@@ -1,7 +1,17 @@
 <?= $this->extend('school/family/layout') ?>
 <?= $this->section('content') ?>
 <section class="page-head"><div><h1>Exams &amp; results</h1><p><?= esc($child['name']) ?> · <?= esc($e['session'] ?? '') ?></p></div></section>
-<?php if (! $exams): ?><div class="card empty">Results will show here once the school publishes them.</div><?php endif ?>
+<?php $fmtT = static fn ($t) => $t ? date('g:i A', strtotime('2000-01-01 ' . $t)) : ''; foreach ($coming as $c): $x = $c['exam']; ?>
+  <section class="card blue">
+    <div class="card-head"><span class="hic"><?= ic('cal') ?></span><h2><?= esc($x['name']) ?><small><?= $x['starts_on'] ? d_fmt($x['starts_on']) . ($x['ends_on'] && $x['ends_on'] !== $x['starts_on'] ? ' – ' . d_fmt($x['ends_on']) : '') : 'Dates coming soon' ?></small></h2>
+      <?php if ($c['held']): ?><span class="pill red" style="margin-left:auto">Hall ticket on hold</span><?php elseif ($c['papers']): ?><a class="btn btn-brand" style="margin-left:auto" target="_blank" href="<?= esc($base . '/hall-ticket/' . $x['id'], 'attr') ?>">Hall ticket</a><?php endif ?></div>
+    <?php if ($c['held']): ?><p class="muted" style="margin:0 0 10px">The hall ticket will be available once the fees due (₹<?= number_format($c['due'], 2) ?>) are paid. Please contact the school office.</p><?php endif ?>
+    <?php if ($c['papers']): ?><div class="table-wrap"><table class="simple-table"><thead><tr><th>Date</th><th>Subject</th><th>Time</th></tr></thead><tbody>
+      <?php foreach ($c['papers'] as $p): ?><tr><td><?= d_fmt($p['date']) ?> <small class="muted"><?= date('D', strtotime($p['date'])) ?></small></td><td><b><?= esc($p['subject']) ?></b></td><td><?= $p['start'] ? esc($fmtT($p['start']) . ($p['end'] ? ' – ' . $fmtT($p['end']) : '')) : '' ?></td></tr><?php endforeach ?>
+    </tbody></table></div><?php endif ?>
+  </section>
+<?php endforeach ?>
+<?php if (! $exams && ! $coming): ?><div class="card empty">Results will show here once the school publishes them.</div><?php endif ?>
 <?php foreach ($exams as $x): $o = array_sum(array_column($x['subjects'], 'marks_obtained')); $m = array_sum(array_column($x['subjects'], 'max_marks')); $p = $m ? round($o / $m * 100, 1) : 0; ?>
   <section class="card purple">
     <div class="card-head"><span class="hic"><?= ic('trophy') ?></span><h2><?= esc($x['name']) ?><small><?= $x['date'] ? d_fmt($x['date']) : '' ?></small></h2><span class="pill <?= $p >= 75 ? 'green' : ($p >= 50 ? 'orange' : 'red') ?>" style="margin-left:auto"><?= $p ?>%</span></div>

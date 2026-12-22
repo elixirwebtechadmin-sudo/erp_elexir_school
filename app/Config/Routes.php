@@ -241,6 +241,19 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->post('staff-promotion/save', 'StaffPromotion::save/$1');
     $routes->post('staff-promotion/undo/(:num)', 'StaffPromotion::undo/$1/$2');
     // ID cards (students: transport / regular; staff)
+    // Exams & hall tickets
+    $routes->get('exams', 'Exams::index/$1');
+    $routes->post('exams/save', 'Exams::save/$1');
+    $routes->post('exams/(:num)/delete', 'Exams::delete/$1/$2');
+    $routes->get('exams/schedule', 'Exams::schedule/$1');
+    $routes->get('exams/schedule/data', 'Exams::scheduleData/$1');
+    $routes->post('exams/schedule/save', 'Exams::saveSchedule/$1');
+    $routes->get('exams/timetable', 'Exams::timetable/$1');
+    $routes->get('exams/tickets', 'Exams::tickets/$1');
+    $routes->get('exams/tickets/data', 'Exams::ticketData/$1');
+    $routes->get('exams/tickets/print', 'Exams::print/$1');
+    $routes->post('exams/tickets/release', 'Exams::release/$1');
+    $routes->post('exams/tickets/printed', 'Exams::printed/$1');
     // HR & Payroll
     $routes->get('attendance/staff', 'StaffAttendance::index/$1');
     $routes->get('attendance/staff/day', 'StaffAttendance::dayData/$1');
@@ -517,6 +530,7 @@ $routes->group('s/(:segment)/parent', ['namespace' => 'App\Controllers\Family', 
     $routes->get('attendance', 'Pages::attendance/$1');
     $routes->get('results', 'Pages::results/$1');
     $routes->get('fees', 'Pages::fees/$1');
+    $routes->get('hall-ticket/(:num)', 'Pages::hallTicket/$1/$2');                                     // published exam: download the hall ticket
     $routes->get('activities', 'Activities::index/$1');                                              // optional activity fees: see, pay by UPI
     $routes->post('activities/(:num)/pay', 'Activities::pay/$1/$2');
     $routes->get('transport', 'Pages::transport/$1');

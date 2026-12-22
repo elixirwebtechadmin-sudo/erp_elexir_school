@@ -217,6 +217,14 @@ A multi-school ERP on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**. It h
 - Staff open the panel from **Office panel** on their timetable page. They see only their modules in the menu; "View" pages show a *View only* note and changes are refused by the server; other pages are refused. With a class scope they only get their sections' students (student lists and profiles, attendance marking and reports, fee and activity-fee collection, messages to classes / students, sale buyer search) and see a note saying so.
 - Login Mgmt and Roles & Permissions stay with school admins. Staff with the Staff module can't change school admins or their own record; only admins (or full Configuration) can change the session for the whole school; a school holiday needs access to all classes.
 
+### Exams & hall tickets
+
+- **Exam Management → Add Exam**: exam name and short code (used in the hall ticket number, e.g. `HY26/admission no.`), the classes that take it, and how the hall ticket looks: title, photo, barcode, father’s name, room and maximum marks of each paper, reporting-time note, signature labels (the principal’s signature image from Student ID Card design is used), instructions (one per line). **Hold hall tickets if fees are due** (fees due up to the first paper or up to today, above an amount you choose). **Publish to parents** shows the timetable and the hall ticket in the parent app.
+- **Assign Subject & Date**: per class, tick the subjects that have a paper and give date, start / end time, max marks, room and a note. “Fill dates” gives one paper a day from a date (Sundays skipped, optional day gap) with the same times and marks; “Same dates for” copies them to other classes with those subjects. Two papers of a class at the same time are refused. The exam’s first / last date follow the papers.
+- **View Exam Timetable**: dates × classes, printable.
+- **Hall Tickets**: students of the exam’s classes with hall ticket no., fees due, held / released and printed; print all shown, chosen students, or one; release a held ticket (with a reason) or hold it again. Two tickets to an A4 page; held ones are left out of a print. Every print (office or parent) is logged.
+- Parents: Exams & Results shows a published exam’s papers and a **Hall ticket** button (or “on hold” with the amount due).
+
 ### HR & Payroll
 
 Salary months are the school's session months (Fee Management → Fee Months order), April–March by default.
