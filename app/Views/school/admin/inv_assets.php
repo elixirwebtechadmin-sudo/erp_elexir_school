@@ -38,7 +38,7 @@
   var staffOpts = function (v) { return INV.opts(STAFF, v, function (s) { return s.name + (s.des ? ' · ' + s.des : ''); }, 'Choose…'); };
   var roomOpts = function (L, v, e) { return INV.opts(L, v, function (r) { return r.label + (r.store_kind === 'temporary' ? ' (temporary store)' : r.store ? ' (store)' : ''); }, e); };
   var COND = '<option value="">(no change)</option><option>New</option><option>Good</option><option>Fair</option><option>Poor</option><option>Damaged</option>';
-  var today = new Date().toISOString().slice(0, 10);
+  var today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   function fields(a, one) {
     switch (a) {
       case 'issue': return [{ name: 'staff_id', label: 'Staff member', type: 'select', options: staffOpts(), full: false }, { name: 'room_id', label: 'Where it will be used (optional)', type: 'select', options: roomOpts(ROOMS, '', '—'), full: false }, { name: 'note', label: 'Note (optional)' }];

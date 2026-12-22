@@ -100,7 +100,7 @@
   document.getElementById('pList').addEventListener('click', function (e) {
     var b = e.target.closest('[data-mark]'); if (!b) return;
     var go = function (date) { ewtPost(BASE + '/syllabus/progress/mark', { section: secS.value, chapter: b.dataset.mark, done: b.dataset.v, date: date || '' }).then(function (j) { if (j.error) return EwtUI.notify.error(j.error); EwtUI.notify.success(j.message); one(); }); };
-    if (b.dataset.v === '1') INV.ask('Mark chapter finished', [{ name: 'date', label: 'Finished on', type: 'date', value: new Date().toISOString().slice(0, 10) }], 'Mark finished').then(function (v) { if (v) go(v.date); });
+    if (b.dataset.v === '1') INV.ask('Mark chapter finished', [{ name: 'date', label: 'Finished on', type: 'date', value: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) }], 'Mark finished').then(function (v) { if (v) go(v.date); });
     else go();
   });
   document.getElementById('pgAll').addEventListener('click', function (e) {

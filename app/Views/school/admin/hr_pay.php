@@ -45,7 +45,7 @@
     var tot = list.reduce(function (a, r) { return a + (+r.net); }, 0);
     INV.ask('Pay ' + list.length + ' salar' + (list.length === 1 ? 'y' : 'ies') + ' · ' + money(tot), [
       { type: 'html', html: '<p class="iv-small" style="margin:0">' + list.slice(0, 12).map(function (r) { return esc(r.name) + ' ' + money(r.net); }).join(' · ') + (list.length > 12 ? ' · +' + (list.length - 12) + ' more' : '') + '</p>' },
-      { name: 'date', label: 'Paid on', type: 'date', value: new Date().toISOString().slice(0, 10), full: false },
+      { name: 'date', label: 'Paid on', type: 'date', value: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), full: false },
       { name: 'pay_mode', label: 'Paid by', type: 'select', options: MODES.map(function (m) { return '<option' + (m === DEF ? ' selected' : '') + '>' + m + '</option>'; }).join(''), full: false },
       { name: 'reference', label: 'Cheque / UTR / batch no. (optional)' }
     ], 'Mark paid').then(function (v) { if (v) ewtPost(BASE + '/pay', Object.assign(v, { 'ids[]': list.map(function (r) { return r.id; }) })).then(done); });

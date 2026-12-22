@@ -80,7 +80,7 @@
       { name: 'user_id', label: 'Staff', type: 'select', options: o(STAFF, over && over.user_id, function (s) { return s.name + (s.designation ? ' · ' + s.designation : ''); }, '— Choose —') },
       { name: 'type_id', label: 'Leave type', type: 'select', options: o(active, over && over.type_id, function (t) { return t.name + ' (' + t.code + ')' + (+t.paid ? '' : ' – unpaid'); }), full: false },
       { type: 'html', html: '<div id="lvBal" class="iv-small iv-muted"></div>', full: false },
-      { name: 'from_date', label: 'From', type: 'date', value: over ? over.from_date : new Date().toISOString().slice(0, 10), full: false },
+      { name: 'from_date', label: 'From', type: 'date', value: over ? over.from_date : new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), full: false },
       { name: 'to_date', label: 'To', type: 'date', value: over ? over.to_date : '', full: false },
       { type: 'html', html: '<label class="iv-chk"><input type="checkbox" name="half_day" value="1"' + (over && over.half_day ? ' checked' : '') + '> Half day (one date only)</label>' },
       { name: 'reason', label: 'Reason (optional)', value: over ? over.reason : '', ph: 'e.g. Fever, family function' },

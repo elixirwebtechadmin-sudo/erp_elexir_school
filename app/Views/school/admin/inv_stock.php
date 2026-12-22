@@ -30,7 +30,7 @@
 (function () {
   var U = EwtUI, esc = INV.esc, $ = function (s) { return document.querySelector(s); };
   var ROWS = <?= $J($rows) ?>, STORES = <?= $J($stores) ?>, EXP = <?= $J($expiring) ?>, BASE = <?= $J($base . '/inv/') ?>, SCHOOL = <?= $J($school_name) ?>;
-  var today = new Date().toISOString().slice(0, 10);
+  var today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   var storeName = function (id) { var s = STORES.filter(function (x) { return +x.id === +id; })[0]; return s ? s.label : 'Store'; };
   var inStore = function (r) { var f = $('#fStore').value; return f ? (+r.by[f] || 0) : +r.stock; };
   var low = function (r) { return +r.min_stock > 0 && +r.stock <= +r.min_stock; };

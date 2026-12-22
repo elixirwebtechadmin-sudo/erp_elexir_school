@@ -88,7 +88,7 @@
   var cur = null, f = $('#spForm');
   st.on('action', function (e) { var r = e.row; cur = r; f.reset();
     $('#spT').textContent = 'Promote / change · ' + r.name; $('#spNow').innerHTML = 'Now: <b>' + esc(r.designation || 'no designation') + '</b>' + (r.department ? ' · ' + esc(r.department) : '') + (r.staff_category ? ' · ' + esc(r.staff_category) : '');
-    $('#spOn').value = new Date().toISOString().slice(0, 10); $('#spDes').value = r.designation || ''; $('#spDep').value = r.department || ''; $('#spCat').value = r.staff_category || 'Teaching';
+    $('#spOn').value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10); $('#spDes').value = r.designation || ''; $('#spDep').value = r.department || ''; $('#spCat').value = r.staff_category || 'Teaching';
     openModal('spModal'); setTimeout(function () { $('#spDes').select(); }, 80); });
   f.addEventListener('submit', function (e) { e.preventDefault(); if (!$('#spOn').value) { U.notify.error('Choose the date it takes effect.'); return; }
     $('#spBtn').disabled = true;

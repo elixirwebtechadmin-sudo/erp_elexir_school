@@ -92,7 +92,9 @@ class Fees
         $hostelId = array_map('intval', array_column(array_filter($heads, static fn ($h) => $h['hostel_only']), 'id'));
         $hFrom    = $enr['hostel_from'] && isset($pos[$enr['hostel_from']]) ? $pos[$enr['hostel_from']] : -1;
         $hTo      = $enr['hostel_to'] && isset($pos[$enr['hostel_to']]) ? $pos[$enr['hostel_to']] : 99;
-        $keep = [];
+        $keep    = [];
+        $deposit = array_flip(array_map('intval', array_column(array_filter($heads, static fn ($h) => ! empty($h['is_deposit'])), 'id')));   // security deposit: billed once
+        $billed  = [];
         foreach ($months as $m) {
             if (! $m['fees_collection']) {
                 continue;
@@ -101,6 +103,12 @@ class Fees
                 [$amount, $conc] = $yearly[$hid] ?? [0, 0];
                 if ($amount <= 0) {
                     continue;
+                }
+                if (isset($deposit[$hid])) {
+                    if (isset($billed[$hid])) {
+                        continue;
+                    }
+                    $billed[$hid] = true;
                 }
                 if (in_array($hid, $hostelId, true) && ($m['position'] < $hFrom || $m['position'] > $hTo)) {
                     continue;

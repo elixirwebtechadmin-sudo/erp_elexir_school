@@ -28,6 +28,7 @@
         <label><input type="checkbox" name="for_old" value="1" checked><span>Old students<small>Students continuing from an earlier session</small></span></label>
         <label><input type="checkbox" name="for_new" value="1" checked><span>New admission students<small>Students in their first session at the school</small></span></label>
         <label><input type="checkbox" name="hostel_only" value="1"><span>Hostel students only<small>Charged only to students marked as hostel</small></span></label>
+        <label><input type="checkbox" name="is_deposit" value="1"><span>Refundable security deposit<small>New admissions only, taken once (in its first fee month); paid back or adjusted in Security Deposit Refund before the TC</small></span></label>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-brand" type="submit"><?= ic('check') ?><span id="fhBtn">Add fee head</span></button><button class="btn btn-ghost" type="button" id="fhCancel" style="display:none">Cancel edit</button></div>
     </form>
@@ -42,13 +43,13 @@
       <?php foreach ($heads as $i => $h): ?>
         <tr>
           <td class="muted"><?= $i + 1 ?></td>
-          <td><b><?= esc($h['name']) ?></b></td>
+          <td><b><?= esc($h['name']) ?></b><?= ! empty($h['is_deposit']) ? ' <span class="yes" style="background:#EDE9FE;color:#6D28D9">Security deposit</span>' : '' ?></td>
           <td class="c"><?= $h['for_old'] ? '<span class="yes">Yes</span>' : '<span class="no">No</span>' ?></td>
           <td class="c"><?= $h['for_new'] ? '<span class="yes">Yes</span>' : '<span class="no">No</span>' ?></td>
           <td class="c"><?= $h['hostel_only'] ? '<span class="yes">Yes</span>' : '<span class="no">No</span>' ?></td>
           <td class="c hm muted"><?= (int) $h['bill_lines'] ?></td>
           <td><div class="ra">
-            <button type="button" class="act" data-edit='<?= esc(json_encode(['id' => (int) $h['id'], 'name' => $h['name'], 'for_old' => (int) $h['for_old'], 'for_new' => (int) $h['for_new'], 'hostel_only' => (int) $h['hostel_only']]), 'attr') ?>' title="Edit" aria-label="Edit <?= esc($h['name'], 'attr') ?>"><?= ic('edit', 'width:15px;height:15px') ?></button>
+            <button type="button" class="act" data-edit='<?= esc(json_encode(['id' => (int) $h['id'], 'name' => $h['name'], 'for_old' => (int) $h['for_old'], 'for_new' => (int) $h['for_new'], 'hostel_only' => (int) $h['hostel_only'], 'is_deposit' => (int) ($h['is_deposit'] ?? 0)]), 'attr') ?>' title="Edit" aria-label="Edit <?= esc($h['name'], 'attr') ?>"><?= ic('edit', 'width:15px;height:15px') ?></button>
             <form method="post" action="<?= esc($base . '/fees/heads/' . $h['id'] . '/delete', 'attr') ?>" data-confirm="Its amounts in the fee structure and its unpaid bill lines are removed too. A head with payments can’t be deleted." data-confirm-title="Delete <?= esc($h['name'], 'attr') ?>?" data-danger data-confirm-text="Delete" style="display:contents"><?= csrf_field() ?><button class="act" type="submit" title="Delete" aria-label="Delete <?= esc($h['name'], 'attr') ?>" style="color:var(--c-red)"><?= ic('trash', 'width:15px;height:15px') ?></button></form>
           </div></td>
         </tr>
@@ -67,12 +68,14 @@
 (function () {
   var f = document.getElementById('fhForm'), cancel = document.getElementById('fhCancel');
   var reset = function () { f.reset(); f.elements.id.value = ''; document.getElementById('fhTitle').textContent = 'Add fee head'; document.getElementById('fhBtn').textContent = 'Add fee head'; cancel.style.display = 'none'; };
-  cancel.onclick = reset;
+  cancel.onclick = function () { reset(); dep(); };
+  function dep() { var d = f.elements.is_deposit.checked; if (d) { f.elements.for_old.checked = false; f.elements.for_new.checked = true; f.elements.hostel_only.checked = false; } f.elements.for_old.disabled = d; f.elements.hostel_only.disabled = d; }
+  f.elements.is_deposit.onchange = dep;
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-edit]'); if (!b) return;
     var h = JSON.parse(b.dataset.edit);
     f.elements.id.value = h.id; f.elements.name.value = h.name;
-    f.elements.for_old.checked = !!h.for_old; f.elements.for_new.checked = !!h.for_new; f.elements.hostel_only.checked = !!h.hostel_only;
+    f.elements.for_old.checked = !!h.for_old; f.elements.for_new.checked = !!h.for_new; f.elements.hostel_only.checked = !!h.hostel_only; f.elements.is_deposit.checked = !!h.is_deposit; dep();
     document.getElementById('fhTitle').textContent = 'Edit ' + h.name; document.getElementById('fhBtn').textContent = 'Save changes'; cancel.style.display = '';
     f.elements.name.focus(); f.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });

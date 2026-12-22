@@ -66,7 +66,7 @@
     var t = cur.t, who = t === 'room' ? ROOMS.filter(function (r) { return r.id === cur.id; })[0] : STAFF.filter(function (s) { return s.id === cur.id; })[0];
     var cats = []; [].concat(data.assets, data.cons, data.stock).forEach(function (x) { if (x.category && cats.indexOf(x.category) < 0) cats.push(x.category); }); cats.sort();
     var ok = function (x) { return (!cat || x.category === cat) && (!q || (x.item + ' ' + (x.tag || '') + ' ' + (x.serial_no || '') + ' ' + (x.staff || '')).toLowerCase().indexOf(q) > -1); };
-    var A = data.assets.filter(ok), C = data.cons.filter(ok), S = data.stock.filter(ok), today = new Date().toISOString().slice(0, 10);
+    var A = data.assets.filter(ok), C = data.cons.filter(ok), S = data.stock.filter(ok), today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     var h = '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start"><div><h2 style="margin:0;font-size:18px">' + esc(t === 'room' ? who.label : who.name) + '</h2><div class="iv-small iv-muted">' +
       (t === 'room' ? esc(who.kind) + (who.store_kind ? ' · ' + (who.store_kind === 'primary' ? 'Primary store' : 'Temporary store') : '') + (data.in_charge ? ' · In charge: ' + esc(data.in_charge) : '') : esc(who.des || '') + (who.value ? ' · assets worth ' + INV.money(who.value) : '')) + '</div></div>' +
       '<div class="iv-acts hd-tools"><a class="btn btn-ghost" href="' + BASE + 'issue' + (t === 'room' ? '?to=room' : '') + '">Issue more</a><a class="btn btn-ghost" href="' + BASE + 'assets?' + t + '=' + cur.id + '">In asset register</a></div></div>' +

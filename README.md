@@ -217,6 +217,12 @@ A multi-school ERP on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**. It h
 - Staff open the panel from **Office panel** on their timetable page. They see only their modules in the menu; "View" pages show a *View only* note and changes are refused by the server; other pages are refused. With a class scope they only get their sections' students (student lists and profiles, attendance marking and reports, fee and activity-fee collection, messages to classes / students, sale buyer search) and see a note saying so.
 - Login Mgmt and Roles & Permissions stay with school admins. Staff with the Staff module can't change school admins or their own record; only admins (or full Configuration) can change the session for the whole school; a school holiday needs access to all classes.
 
+### Security deposit & refund
+
+- **Fee Heads → “Refundable security deposit”**: the head is charged to **new admissions only** and **only once** (in the first of its fee months), even if several months are ticked. Set its amount in Fee Structure and its month in Fee Months as usual; it is collected with other fees.
+- **Fee Management → Security Deposit Refund**: every student who paid a deposit – paid, held now, fees due, studying / left, TC. Settle a deposit: part can be **adjusted against fees due** (a fee receipt with mode “Deposit” is made, oldest dues first, up to today), part **deducted** with a reason (book lost, damage…), the rest is **paid back** (cash / bank / cheque / UPI, paid to). A refund voucher (DR/2627/0001…) prints with signatures; a settlement can be cancelled (its fee receipt is cancelled too) unless a TC has been issued.
+- **TC**: a Transfer Certificate can’t be issued while any security deposit is still held – the student’s TC form shows the amount and a link to settle it first.
+
 ### Exams & hall tickets
 
 - **Exam Management → Add Exam**: exam name and short code (used in the hall ticket number, e.g. `HY26/admission no.`), the classes that take it, and how the hall ticket looks: title, photo, barcode, father’s name, room and maximum marks of each paper, reporting-time note, signature labels (the principal’s signature image from Student ID Card design is used), instructions (one per line). **Hold hall tickets if fees are due** (fees due up to the first paper or up to today, above an amount you choose). **Publish to parents** shows the timetable and the hall ticket in the parent app.

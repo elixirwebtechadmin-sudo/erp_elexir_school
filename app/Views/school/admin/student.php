@@ -151,6 +151,9 @@ tr.cancelled td{opacity:.55;text-decoration:line-through}
   <form class="sheet" method="post" action="<?= esc($dUrl, 'attr') ?>" style="max-width:560px" data-confirm="<?= esc($st['name'], 'attr') ?> will be marked as left and their login switched off. You can cancel the TC later if needed." data-confirm-title="Issue the TC?" data-confirm-text="Issue TC" data-danger>
     <?= csrf_field() ?><input type="hidden" name="type" value="tc">
     <div class="sheet-head"><h2 id="tcT">Transfer Certificate</h2><button type="button" class="act" data-close aria-label="Close">✕</button></div>
+    <?php $dep = \App\Controllers\School\Deposits::held(db_connect(), (int) $school['id'], [(int) $st['id']])[(int) $st['id']] ?? null; if ($dep && $dep['held'] > 0): ?>
+    <p style="margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#FFF1DD;color:#92400E;font-size:13.5px"><b>Security deposit ₹<?= number_format($dep['held'], 2) ?> is still held.</b> Settle it first in <a href="<?= esc($base . '/fees/deposits?student=' . $st['id'], 'attr') ?>">Security Deposit Refund</a> (pay back or adjust against fees); then the TC can be issued.</p>
+    <?php endif ?>
     <div class="form-grid">
       <div class="field"><label for="tcLeave">Date of leaving</label><input id="tcLeave" name="leaving_date" type="date" required value="<?= date('Y-m-d') ?>" min="<?= esc($st['admitted_on']) ?>"></div>
       <div class="field"><label for="tcApplied">Application date</label><input id="tcApplied" name="applied_on" type="date" value="<?= date('Y-m-d') ?>" max="<?= date('Y-m-d') ?>"></div>

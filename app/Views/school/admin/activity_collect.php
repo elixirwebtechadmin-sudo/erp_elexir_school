@@ -49,7 +49,7 @@
   function open(id) {
     fetch(BASE + 'student/' + id, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (x) { return x.json(); }).then(function (j) {
       if (j.error) return U.notify.error(j.error);
-      var s = j.e, today = new Date().toISOString().slice(0, 10);
+      var s = j.e, today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
       var list = j.acts.map(function (a) {
         var p = a.pay, st = '';
         if (p && p.status === 'paid') st = '<span class="pill green">Paid</span><small>Receipt ' + esc(p.receipt_no || '') + ' · ' + INV.date(p.paid_on) + (+p.discount ? ' · discount ' + INV.money(p.discount) : '') + '</small>';

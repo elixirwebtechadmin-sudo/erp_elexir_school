@@ -19,7 +19,7 @@
 <?= view('school/admin/_inv') ?>
 <script>
 (function () {
-  var U = EwtUI, esc = INV.esc, $ = function (s) { return document.querySelector(s); }, BASE = <?= $J($base . '/inv/') ?>, ROOMS = <?= $J($rooms) ?>, today = new Date().toISOString().slice(0, 10);
+  var U = EwtUI, esc = INV.esc, $ = function (s) { return document.querySelector(s); }, BASE = <?= $J($base . '/inv/') ?>, ROOMS = <?= $J($rooms) ?>, today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   var STORES = ROOMS.filter(function (r) { return r.store && r.active; });
   var dt = new U.DataTable('#mTable', { title: 'Maintenance', filename: 'maintenance', pageSize: 25, toolbar: $('#mF'), searchPlaceholder: 'Search tag, item, vendor, problem…',
     server: { url: BASE + 'maintenance/list', params: function () { return { status: $('#fS').value }; } },

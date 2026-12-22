@@ -56,6 +56,12 @@ class FeeSetup extends BaseSchool
         }
         $row = ['name' => $name, 'for_old' => (int) (bool) $this->request->getPost('for_old'), 'for_new' => (int) (bool) $this->request->getPost('for_new'),
             'hostel_only' => (int) (bool) $this->request->getPost('hostel_only')];
+        $row['is_deposit'] = (int) (bool) $this->request->getPost('is_deposit');
+        if ($row['is_deposit']) {   // a security deposit is taken once, at admission
+            $row['for_new'] = 1;
+            $row['for_old'] = 0;
+            $row['hostel_only'] = 0;
+        }
         if (! $row['for_old'] && ! $row['for_new']) {
             return $back->with('error', 'Tick Old student, New admission or both, so the head is charged to someone.');
         }

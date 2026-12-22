@@ -71,6 +71,10 @@ class Documents extends BaseSchool
                 if (in_array($st['status'], ['Left', 'Alumni'], true)) {
                     return $back->with('error', 'A TC is already issued to ' . $st['name'] . '. Reprint it from the list below, or cancel it first.');
                 }
+                $dep = Deposits::held($this->db, (int) $this->school['id'], [(int) $studentId])[(int) $studentId] ?? null;
+                if ($dep && $dep['held'] > 0) {
+                    return $back->with('error', 'Security deposit of ₹' . number_format($dep['held'], 2) . ' is still held for ' . $st['name'] . '. Settle it in Fee Management → Security Deposit Refund (pay back / adjust against fees), then issue the TC.');
+                }
                 $leave = $date($p['leaving_date'] ?? '');
                 if (! $leave || $leave < $st['admitted_on']) {
                     return $back->with('error', 'Enter a leaving date on or after the admission date (' . d_fmt($st['admitted_on']) . ').');

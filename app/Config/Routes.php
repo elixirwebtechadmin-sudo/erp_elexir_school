@@ -241,6 +241,12 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->post('staff-promotion/save', 'StaffPromotion::save/$1');
     $routes->post('staff-promotion/undo/(:num)', 'StaffPromotion::undo/$1/$2');
     // ID cards (students: transport / regular; staff)
+    $routes->get('fees/deposits', 'Deposits::index/$1');
+    $routes->get('fees/deposits/data', 'Deposits::data/$1');
+    $routes->get('fees/deposits/(:num)', 'Deposits::show/$1/$2');
+    $routes->post('fees/deposits/(:num)/settle', 'Deposits::settle/$1/$2');
+    $routes->post('fees/deposits/refund/(:num)/cancel', 'Deposits::cancel/$1/$2');
+    $routes->get('fees/deposits/voucher/(:num)', 'Deposits::voucher/$1/$2');
     // Exams & hall tickets
     $routes->get('exams', 'Exams::index/$1');
     $routes->post('exams/save', 'Exams::save/$1');

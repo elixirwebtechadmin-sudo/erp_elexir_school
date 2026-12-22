@@ -60,7 +60,7 @@
       { name: 'category', label: 'Type', value: a ? a.category : '', ph: 'Sports, Summer camp…', full: false },
       { name: 'starts_on', label: 'Activity from', type: 'date', value: a ? a.starts_on : '', full: false },
       { name: 'ends_on', label: 'Activity to', type: 'date', value: a ? a.ends_on : '', full: false },
-      { name: 'pay_from', label: 'Payment starts', type: 'date', value: a ? a.pay_from : new Date().toISOString().slice(0, 10), full: false },
+      { name: 'pay_from', label: 'Payment starts', type: 'date', value: a ? a.pay_from : new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), full: false },
       { name: 'pay_till', label: 'Last date to pay', type: 'date', value: a ? a.pay_till : '', full: false, help: 'You can extend it later.' },
       { name: 'venue', label: 'Venue (optional)', value: a ? a.venue : '', full: false },
       { name: 'timing', label: 'Timing (optional)', value: a ? a.timing : '', ph: 'e.g. 7–9 AM, Mon–Fri', full: false },

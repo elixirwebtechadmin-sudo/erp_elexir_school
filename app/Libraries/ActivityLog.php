@@ -59,6 +59,8 @@ class ActivityLog
         '#/admin/tt/leave#'              => 'Staff leave saved',
         '#/admin/tt/substitute#'         => 'Substitute assigned',
         '#/idcards/(students|staff)/printed$#' => 'ID cards printed',
+        '#/fees/deposits/\d+/settle$#' => 'Security deposit settled / refunded',
+        '#/fees/deposits/refund/\d+/cancel$#' => 'Security deposit settlement cancelled',
         '#/leave-requests/\d+/approve$#' => 'Staff leave approved',
         '#/leave-requests/\d+/reject$#' => 'Staff leave rejected',
         '#/staff/leave/apply$#' => 'Leave applied (staff portal)',

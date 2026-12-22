@@ -50,7 +50,7 @@
   function done(j) { if (j.error) return U.notify.error(j.error); U.notify.success(j.message, { duration: 6000 }); setTimeout(function () { location.reload(); }, 900); }
   var c = document.getElementById('rcCollect');
   if (c) c.onclick = function () {
-    INV.ask('Receive payment · <?= esc($s['sale_no'], 'js') ?>', [{ name: 'amount', label: 'Amount (₹)', type: 'number', step: '0.01', min: 0, value: <?= $J($due) ?>, full: false }, { name: 'mode', label: 'Mode', type: 'select', full: false, options: MODES.map(function (m) { return '<option>' + m + '</option>'; }).join('') }, { name: 'txn_ref', label: 'UPI / cheque ref. (optional)', full: false }, { name: 'date', label: 'Date', type: 'date', value: new Date().toISOString().slice(0, 10), full: false }], 'Save payment')
+    INV.ask('Receive payment · <?= esc($s['sale_no'], 'js') ?>', [{ name: 'amount', label: 'Amount (₹)', type: 'number', step: '0.01', min: 0, value: <?= $J($due) ?>, full: false }, { name: 'mode', label: 'Mode', type: 'select', full: false, options: MODES.map(function (m) { return '<option>' + m + '</option>'; }).join('') }, { name: 'txn_ref', label: 'UPI / cheque ref. (optional)', full: false }, { name: 'date', label: 'Date', type: 'date', value: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), full: false }], 'Save payment')
       .then(function (v) { if (v) ewtPost(BASE + '/collect', v).then(done); });
   };
   var x = document.getElementById('rcCancel');
