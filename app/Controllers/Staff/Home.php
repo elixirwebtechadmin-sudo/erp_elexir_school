@@ -52,6 +52,30 @@ class Home extends BaseController
         // my periods today that someone else covers (I am on leave)
         $mine = array_column($db->query('SELECT s.period_no, u.name FROM tt_subs s LEFT JOIN users u ON u.id = s.sub_id WHERE s.school_id = ? AND s.absent_id = ? AND s.date = ?', [$school['id'], $uid, $from])->getResultArray(), 'name', 'period_no');
 
+        // class diary: today's periods to fill, and the last 14 days left unfilled
+        $diary = ['today' => 0, 'filled' => 0, 'late' => 0];
+        if ($v) {
+            $ls = new \App\Libraries\Lessons($db, (int) $school['id'], (int) ($ses['id'] ?? 0));
+            $lg = $ls->logs(date('Y-m-d', strtotime('-14 days')), $from, [$uid]);
+            foreach ($ls->teacherPeriods($from, $uid) as $r) {
+                if (\App\Libraries\Lessons::canFill($r, $uid)) {
+                    $diary['today']++;
+                    isset($lg[$from . '|' . $r['key']]) && $diary['filled']++;
+                }
+            }
+            $since = $ls->since();
+            for ($i = 1; $i <= 14 && $since; $i++) {
+                $d = date('Y-m-d', strtotime("-$i day"));
+                if ($d < $since) {
+                    break;
+                }
+                foreach ($ls->teacherPeriods($d, $uid) as $r) {
+                    \App\Libraries\Lessons::canFill($r, $uid) && ! isset($lg[$d . '|' . $r['key']]) && $diary['late']++;
+                }
+            }
+        }
+        $data['diary'] = $diary;
+
         return view('school/staff/home', $data + ['days' => $days, 'week' => $week, 'plans' => array_combine($days, array_map(static fn ($d) => $tt->dayPlan($d), $days)), 'today' => (int) date('N'),
             'labels' => array_column($tt->sections(), 'label', 'id'), 'subjects' => $tt->subjects(), 'covers' => $covers, 'leaves' => $leaves, 'coveredMine' => $mine,
             'ctOf' => array_keys(array_filter($tt->classTeachers(), static fn ($u) => (int) $u === $uid)), 'color' => preg_match('/^#[0-9A-Fa-f]{6}$/', (string) ($school['brand_color'] ?? '')) ? $school['brand_color'] : '#7A4F00']);

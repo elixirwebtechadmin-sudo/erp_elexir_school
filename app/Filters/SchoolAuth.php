@@ -83,7 +83,7 @@ class SchoolAuth implements FilterInterface
             return redirect()->to(site_url($base . '/' . $to));
         }
 
-        return redirect()->to(site_url($base . ($sub === '' ? '/profile' : '/' . (\App\Libraries\Permissions::firstPath($perms) ?? 'profile'))))->with('error', $msg);
+        return redirect()->to(site_url($base . ($sub === '' ? '/my-periods' : '/' . (\App\Libraries\Permissions::firstPath($perms) ?? 'my-periods'))))->with('error', $msg);
     }
 
     public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)

@@ -241,6 +241,31 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->post('staff-promotion/save', 'StaffPromotion::save/$1');
     $routes->post('staff-promotion/undo/(:num)', 'StaffPromotion::undo/$1/$2');
     // ID cards (students: transport / regular; staff)
+    // Syllabus & class diary
+    $routes->get('syllabus', 'Syllabus::index/$1');
+    $routes->get('syllabus/subjects', 'Syllabus::subjects/$1');
+    $routes->get('syllabus/data', 'Syllabus::data/$1');
+    $routes->post('syllabus/save', 'Syllabus::save/$1');
+    $routes->post('syllabus/bulk', 'Syllabus::bulk/$1');
+    $routes->post('syllabus/delete', 'Syllabus::delete/$1');
+    $routes->post('syllabus/move', 'Syllabus::move/$1');
+    $routes->post('syllabus/copy', 'Syllabus::copy/$1');
+    $routes->get('syllabus/progress', 'Syllabus::progress/$1');
+    $routes->get('syllabus/progress/data', 'Syllabus::progressData/$1');
+    $routes->get('syllabus/progress/overview', 'Syllabus::overview/$1');
+    $routes->post('syllabus/progress/mark', 'Syllabus::mark/$1');
+    $routes->get('syllabus/daily', 'Syllabus::daily/$1');
+    $routes->get('syllabus/daily/data', 'Syllabus::dailyData/$1');
+    $routes->get('syllabus/calendar', 'Syllabus::calendar/$1');
+    $routes->get('syllabus/calendar/data', 'Syllabus::calendarData/$1');
+    $routes->get('my-periods', 'MyPeriods::index/$1');
+    $routes->get('my-periods/data', 'MyPeriods::data/$1');
+    $routes->get('my-periods/form', 'MyPeriods::form/$1');
+    $routes->post('my-periods/save', 'MyPeriods::save/$1');
+    $routes->post('my-periods/delete', 'MyPeriods::delete/$1');
+    $routes->get('my-periods/calendar', 'MyPeriods::myCalendar/$1');
+    $routes->get('my-periods/calendar/data', 'MyPeriods::myCalendarData/$1');
+    $routes->get('my-periods/day', 'MyPeriods::myDay/$1');
     $routes->get('idcards/students', 'IdCardsController::students/$1');
     $routes->get('idcards/staff', 'IdCardsController::staff/$1');
     $routes->get('idcards/list/(student|staff)', 'IdCardsController::list/$1/$2');
@@ -410,6 +435,13 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
 // Parent / student panel: /s/{slug}/parent
 $routes->group('s/(:segment)/staff', ['namespace' => 'App\Controllers\Staff', 'filter' => 'schoolauth:staff'], static function ($routes) {
     $routes->get('/', 'Home::index/$1');                                                              // teacher: my timetable & cover duties
+    $routes->get('diary', 'Diary::page/$1');                                                          // class diary: fill my periods
+    $routes->get('my-periods/data', 'Diary::data/$1');
+    $routes->get('my-periods/form', 'Diary::form/$1');
+    $routes->get('my-periods/day', 'Diary::myDay/$1');
+    $routes->get('my-periods/calendar/data', 'Diary::myCalendarData/$1');
+    $routes->post('my-periods/save', 'Diary::save/$1');
+    $routes->post('my-periods/delete', 'Diary::delete/$1');
     $routes->get('items', 'Items::index/$1');                                                         // my items (tools management)
     $routes->post('items/issue/(:num)', 'Items::issueAct/$1/$2');
     $routes->post('items/asset/(:num)', 'Items::assetAct/$1/$2');

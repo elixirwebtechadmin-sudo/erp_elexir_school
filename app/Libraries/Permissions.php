@@ -30,6 +30,7 @@ class Permissions
         'communication' => ['Communication', ['Communication'], ['#^comm(/|$)#'], 'Circulars, notices, homework, diary, messages'],
         'library'       => ['Library', ['Library Mgmt'], ['#^library(/|$)#'], 'Books, issue / return, e-books'],
         'staff_connect' => ['Staff Chat (manage)', ['Staff Connect'], ['#^staff-chat(/|$)#'], 'Chat as the office, chat groups, chat log'],
+        'syllabus'      => ['Syllabus & Class Diary', ['Syllabus'], ['#^syllabus(/|$)#'], 'Syllabus setup, progress, daily lesson report, lesson calendar; "full" can fill periods for any teacher'],
         'timetable'     => ['Timetable', ['Timetable Setup', 'Timetable'], ['#^tt(/|$)#'], 'Timetable setup, generate, edit, substitutes'],
         'misc'          => ['Misc. Account', ['Misc. Account'], ['#^misc(/|$)#'], 'Deposit / non-deposit items, purchase, sale, reports'],
         'tools'         => ['Tools Management', ['Tools Management'], ['#^inv(/|$)#'], 'Stores, items, purchases, assets, issue / return'],
@@ -45,7 +46,7 @@ class Permissions
     public const ADMIN_ONLY = ['Login Mgmt', 'Roles & Permissions'];
 
     /** Open to everyone who can use the panel */
-    private const ALWAYS = ['#^(profile|my-session|m)(/|$)#'];
+    private const ALWAYS = ['#^(profile|my-session|m|my-periods)(/|$)#'];
 
     /** Lookups other pages read (GET only) */
     private const LOOKUPS = ['#^masters/list(/|$)#'];
@@ -185,7 +186,7 @@ class Permissions
         if (self::$current === null) {
             return true;
         }
-        if ($label === 'My Profile') {
+        if ($label === 'My Profile' || $label === 'My Periods') {
             return true;
         }
         if (in_array($label, self::ADMIN_ONLY, true)) {
@@ -206,7 +207,7 @@ class Permissions
         $first = [
             'dashboard' => '', 'calendar' => 'calendar', 'configuration' => 'config', 'admission' => 'admission', 'students' => 'students', 'staff' => 'staff', 'promotion' => 'promotion',
             'fees' => 'fees/collect', 'activity_fees' => 'activities/collect', 'transport' => 'transport/report', 'hostel' => 'hostel/students', 'attendance' => 'attendance/mark/class',
-            'communication' => 'comm/compose', 'library' => 'library/issue', 'staff_connect' => 'staff-chat', 'timetable' => 'tt/view/class', 'misc' => 'misc/sale', 'tools' => 'inv/issue', 'reports' => 'activity',
+            'communication' => 'comm/compose', 'library' => 'library/issue', 'staff_connect' => 'staff-chat', 'timetable' => 'tt/view/class', 'syllabus' => 'syllabus/progress', 'misc' => 'misc/sale', 'tools' => 'inv/issue', 'reports' => 'activity',
         ];
         foreach (array_keys(self::MODULES) as $k) {
             if (isset($perms[$k])) {

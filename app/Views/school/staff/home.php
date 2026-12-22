@@ -48,6 +48,7 @@ main{max-width:1000px;margin:0 auto;padding:16px;display:grid;grid-template-colu
   <span class="nm"><b><?= esc($me['name']) ?></b><small><?= esc($school['name']) ?><?= $ctOf ? ' · Class teacher of ' . esc(implode(', ', array_map(static fn ($s) => $labels[$s] ?? '', $ctOf))) : '' ?></small></span>
   <a href="<?= esc($base . '/staff/chat', 'attr') ?>" class="noprint" id="chatLink" style="position:relative">Chat<span id="chatN" hidden style="position:absolute;top:-7px;right:-7px;min-width:19px;height:19px;border-radius:99px;background:#FFD166;color:#1b1b1b;font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 5px"></span></a>
   <?php if (! empty($panel)): ?><a href="<?= esc($base . '/admin', 'attr') ?>" class="noprint">Office panel</a><?php endif ?>
+  <a href="<?= esc($base . '/staff/diary', 'attr') ?>" class="noprint">Class diary</a>
   <a href="<?= esc($base . '/staff/items', 'attr') ?>" class="noprint">My items</a>
   <button type="button" onclick="window.print()" class="noprint">Print</button>
   <a href="<?= esc($base . '/logout', 'attr') ?>" id="out">Sign out</a>
@@ -61,6 +62,12 @@ main{max-width:1000px;margin:0 auto;padding:16px;display:grid;grid-template-colu
     <div><small>Today</small><b><?= count($week[$today] ?? []) + count($todayCovers) ?></b></div>
     <div><small>Cover duties (7 days)</small><b><?= count($covers) ?></b></div>
   </section>
+  <?php if ($diary['today'] || $diary['late']): ?>
+  <a class="cd noprint" href="<?= esc($base . '/staff/diary', 'attr') ?>" style="display:flex;justify-content:space-between;gap:10px;align-items:center;text-decoration:none;color:inherit;border-color:<?= $diary['late'] ? 'color-mix(in srgb,var(--c-orange) 55%,var(--line))' : 'var(--line)' ?>">
+    <span><b style="display:block;font-size:15px">Class diary</b><small class="muted"><?= $diary['filled'] ?> of <?= $diary['today'] ?> periods filled today<?= $diary['late'] ? ' · <b style="color:var(--c-orange)">' . $diary['late'] . ' from earlier days not filled</b>' : '' ?></small></span>
+    <span style="background:var(--school);color:#fff;border-radius:12px;padding:9px 14px;font-weight:700;font-size:13px;white-space:nowrap">Fill periods</span>
+  </a>
+  <?php endif ?>
   <section class="cd">
     <h2>Today <small><?= date('l, d M Y') ?></small></h2>
     <?php if ($onLeave): ?><div class="note" style="margin-bottom:10px">You are on leave today<?= $onLeave['periods'] ? ' (periods ' . esc($onLeave['periods']) . ')' : '' ?>. Your periods are covered by others.</div><?php endif ?>
