@@ -322,7 +322,21 @@ $color = preg_match('/^#[0-9A-Fa-f]{6}$/', (string) ($school['brand_color'] ?? '
 .ses-list span{flex:1;font-weight:700}.ses-list small{font-size:11px;font-weight:700;color:var(--c-green)}
 .ses-scope small{display:block;color:var(--muted);font-size:12px;font-weight:400;margin-top:2px;line-height:1.35}
 .ses-acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.ses-cfg{font-size:12px;color:var(--muted);text-align:center}
-.ses-note{align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}#sidebar{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.22) transparent}#sidebar::-webkit-scrollbar{width:6px;display:block}#sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.22);border-radius:6px}</style>
+.ses-note{align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}#sidebar{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.22) transparent}#sidebar::-webkit-scrollbar{width:6px;display:block}#sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.22);border-radius:6px}
+/* tables: a boxed grid so rows and columns are easy to follow (phones keep the card view) */
+@media (min-width:761px){
+.ewt-dt .ewt-dt-scroll{border:1px solid var(--line);border-radius:14px;background:var(--surface);max-height:none}
+.ewt-dt .ewt-dt-table{border-collapse:separate;border-spacing:0}
+.ewt-dt .ewt-dt-table th{border-radius:0!important;border-bottom:1.5px solid var(--line);border-right:1px solid var(--line);color:var(--ink);opacity:.85;position:sticky;top:0;z-index:1}
+.ewt-dt .ewt-dt-table th>span,.ewt-dt .ewt-dt-table .ewt-dt-sort{padding:10px 12px}
+.ewt-dt .ewt-dt-table td{padding:9px 12px;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}
+.ewt-dt .ewt-dt-table th:last-child,.ewt-dt .ewt-dt-table td:last-child{border-right:0}
+.ewt-dt .ewt-dt-table tbody tr:last-child td{border-bottom:0}
+.ewt-dt .ewt-dt-table tbody tr:nth-child(even):not(.ewt-selected){background:color-mix(in srgb,var(--surface-2) 55%,transparent)}
+.ewt-dt .ewt-dt-table tbody tr:hover{background:color-mix(in srgb,var(--school) 7%,var(--surface))}
+.ewt-dt .ewt-dt-table td.ewt-num,.ewt-dt .ewt-dt-table th.ewt-num{font-variant-numeric:tabular-nums;white-space:nowrap}
+}
+</style>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('ewt-theme')||'light'}catch(e){}</script>
 </head>
 <body data-page="<?= esc($page, 'attr') ?>">

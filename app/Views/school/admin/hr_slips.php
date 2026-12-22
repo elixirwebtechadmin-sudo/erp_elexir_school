@@ -26,17 +26,17 @@
 (function () {
   var U = EwtUI, esc = INV.esc, BASE = <?= $J($base . '/hr') ?>, $ = function (s) { return document.querySelector(s); }, all = [];
   var SP = { paid: ['Paid', 'green'], locked: ['Locked', 'orange'], draft: ['Draft', ''] };
-  var money = function (v) { return '<span class="num">' + (+v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</span>'; };
+  var money = function (v) { return (+v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
   function print(ids) { window.open(BASE + '/payslips?month=' + $('#fMonth').value + (ids ? '&ids=' + ids.join(',') : '&status=' + $('#fSt').value), '_blank'); }
   var dt = new U.DataTable('#slTable', {
     title: 'Salary slips', filename: 'salary-slips', selectable: true, pageSize: 50, pageSizes: [25, 50, 100, 500], emptyText: 'No salary made for this month yet – make it in HR and Payroll → Monthly Salary.',
     columns: [
       { key: 'name', label: 'Staff', primary: true, sortable: true, render: function (r) { return '<b>' + esc(r.name) + '</b><div class="iv-small iv-muted">' + esc([r.code, r.designation].filter(Boolean).join(' · ')) + '</div>'; } },
       { key: 'department', label: 'Department', sortable: true, render: function (r) { return esc(r.department || '—'); } },
-      { key: 'paid_days', label: 'Paid days', sortable: true, render: function (r) { return '<span class="num">' + (+r.paid_days) + '</span>'; } },
-      { key: 'gross', label: 'Gross', sortable: true, render: function (r) { return money(r.gross); } },
-      { key: 'deductions', label: 'Deductions', sortable: true, render: function (r) { return money(r.deductions); } },
-      { key: 'net', label: 'Net pay', sortable: true, render: function (r) { return '<b>' + money(r.net) + '</b>'; } },
+      { key: 'paid_days', align: 'right', label: 'Paid days', sortable: true, render: function (r) { return String(+r.paid_days); } },
+      { key: 'gross', align: 'right', label: 'Gross', sortable: true, render: function (r) { return money(r.gross); } },
+      { key: 'deductions', align: 'right', label: 'Deductions', sortable: true, render: function (r) { return money(r.deductions); } },
+      { key: 'net', align: 'right', label: 'Net pay', sortable: true, render: function (r) { return '<b>' + money(r.net) + '</b>'; } },
       { key: 'status', label: 'Status', sortable: true, render: function (r) { var s = SP[r.status] || [r.status, '']; return '<span class="pill ' + s[1] + '">' + s[0] + '</span>' + (r.paid_on ? '<div class="iv-small iv-muted">' + INV.date(r.paid_on) + '</div>' : ''); } },
       { key: 'act', label: '', render: function () { return '<button type="button" class="btn btn-ghost" data-action="slip" style="padding:6px 10px">' + <?= $J(ic('print', 'width:14px;height:14px')) ?> + ' Slip</button>'; } }
     ],

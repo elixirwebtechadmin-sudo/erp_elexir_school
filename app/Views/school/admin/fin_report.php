@@ -10,8 +10,9 @@ $curM = (int) date('n'); isset($months[$curM]) || $curM = (int) array_key_last($
 .fr-tiles{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.fr-tiles div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px 13px;min-width:120px}
 .fr-tiles small{display:block;font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em}.fr-tiles b{font-size:17px}
 .fr-note{font-size:13px;color:var(--muted);margin:0 0 10px}
-.fr-tot{margin-top:10px;overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface-2)}.fr-tot table{border-collapse:collapse;font-size:12.5px;width:100%}.fr-tot td{padding:7px 10px;white-space:nowrap}.fr-tot td b{display:block;font-size:14px}
+.fr-tot{margin-top:10px;overflow-x:auto;border:1.5px solid color-mix(in srgb,var(--school) 35%,var(--line));border-radius:14px;background:color-mix(in srgb,var(--school) 6%,var(--surface))}.fr-tot table{border-collapse:collapse;font-size:12.5px;width:100%}.fr-tot td{padding:8px 12px;white-space:nowrap;border-right:1px solid var(--line)}.fr-tot td:last-child{border-right:0}.fr-tot td b{display:block;font-size:14.5px;font-variant-numeric:tabular-nums}
 td.num,th.num{text-align:right}
+@media (min-width:761px){#frTable .ewt-dt-table td{white-space:nowrap}}
 tr.fr-sub td{font-weight:800;background:var(--surface-2)}
 [hidden]{display:none!important}
 </style>
@@ -71,8 +72,9 @@ tr.fr-sub td{font-weight:800;background:var(--surface-2)}
     var n = document.getElementById('frNote'); n.hidden = !j.note; n.textContent = j.note || '';
     document.getElementById('frTiles').innerHTML = '<div><small>Rows</small><b>' + j.rows.filter(function (r) { return !r._sub; }).length + '</b></div>' + (j.tiles || []).map(function (t) { return '<div><small>' + esc(t[0]) + '</small><b>' + (t[2] ? '₹' + fmt({ type: 'money' }, t[1]) : esc(String(t[1]))) + '</b></div>'; }).join('');
     var cols = j.cols.map(function (c, i) {
-      return { key: c.key, label: c.label, sortable: !j.rows.some(function (r) { return r._sub; }), primary: i === 0 || c.key === 'name',
-        render: function (r) { var v = fmt(c, r[c.key]); return (c.type === 'money' || c.type === 'int') ? '<span style="display:block;text-align:right">' + (r._sub ? '<b>' + v + '</b>' : v) + '</span>' : (r._sub ? '<b>' + v + '</b>' : v); } };
+      var num = c.type === 'money' || c.type === 'int';
+      return { key: c.key, label: c.label, align: num ? 'right' : undefined, sortable: !j.rows.some(function (r) { return r._sub; }), primary: i === 0 || c.key === 'name',
+        render: function (r) { var v = fmt(c, r[c.key]); return r._sub ? '<b>' + v + '</b>' : v; } };
     });
     document.getElementById('frTable').innerHTML = '';
     dt = new U.DataTable('#frTable', { title: TITLE, filename: TITLE.toLowerCase().replace(/[^a-z0-9]+/g, '-'), columns: cols, data: j.rows, pageSize: 50, pageSizes: [25, 50, 100, 500, 5000], emptyText: 'Nothing for these filters.' });
