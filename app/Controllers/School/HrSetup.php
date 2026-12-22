@@ -155,7 +155,7 @@ class HrSetup extends HrBase
         if ($name === '' || $code === '') {
             return $this->err('Enter the name and a short code (e.g. CL).');
         }
-        $data = ['name' => mb_substr($name, 0, 50), 'code' => substr($code, 0, 8), 'paid' => ($p['paid'] ?? '1') === '1' ? 1 : 0, 'days' => round((float) ($p['days'] ?? 0), 1),
+        $data = ['name' => mb_substr($name, 0, 50), 'code' => substr($code, 0, 8), 'paid' => ($p['paid'] ?? '1') === '1' ? 1 : 0, 'days' => round((float) ($p['days'] ?? 0), 1), 'doc_from_days' => max(0, min(99, (int) ($p['doc_from'] ?? 0))),
             'color' => preg_match('/^#[0-9A-Fa-f]{6}$/', (string) ($p['color'] ?? '')) ? $p['color'] : '#2563EB', 'active' => ($p['active'] ?? '1') === '1' ? 1 : 0];
         if ($id) {
             $this->db->table('leave_types')->where(['id' => $id, 'school_id' => $this->school['id']])->update($data);

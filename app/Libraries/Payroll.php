@@ -96,7 +96,7 @@ class Payroll
         $b = $this->db->table('leave_types')->where('school_id', $this->school);
         $active && $b->where('active', 1);
 
-        return array_map(static fn ($t) => ['id' => (int) $t['id'], 'name' => $t['name'], 'code' => $t['code'], 'paid' => (int) $t['paid'], 'days' => (float) $t['days'], 'color' => $t['color'], 'active' => (int) $t['active'], 'sort' => (int) $t['sort']],
+        return array_map(static fn ($t) => ['id' => (int) $t['id'], 'name' => $t['name'], 'code' => $t['code'], 'paid' => (int) $t['paid'], 'days' => (float) $t['days'], 'doc_from' => (int) ($t['doc_from_days'] ?? 0), 'color' => $t['color'], 'active' => (int) $t['active'], 'sort' => (int) $t['sort']],
             $b->orderBy('sort, id')->get()->getResultArray());
     }
 

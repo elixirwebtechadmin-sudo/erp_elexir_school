@@ -46,19 +46,21 @@ main{max-width:760px;margin:0 auto;padding:14px;display:grid;gap:14px}
   </div></section>
   <section class="cd"><h2>Apply for leave</h2>
     <form class="f" id="lf">
-      <div class="full"><label for="t">Leave type</label><select id="t" name="type_id"><?php foreach ($types as $t): ?><option value="<?= $t['id'] ?>"><?= esc($t['name']) ?><?= $t['paid'] ? ' – ' . (float) ($bal[$t['id']]['balance'] ?? 0) . ' left' : ' (unpaid)' ?></option><?php endforeach ?></select></div>
+      <div class="full"><label for="t">Leave type</label><select id="t" name="type_id"><?php foreach ($types as $t): ?><option value="<?= $t['id'] ?>" data-doc="<?= (int) $t['doc_from'] ?>"><?= esc($t['name']) ?><?= $t['paid'] ? ' – ' . (float) ($bal[$t['id']]['balance'] ?? 0) . ' left' : ' (unpaid)' ?></option><?php endforeach ?></select></div>
       <div><label for="a">From</label><input type="date" id="a" name="from_date" value="<?= date('Y-m-d', strtotime('+1 day')) ?>"></div>
       <div><label for="b">To</label><input type="date" id="b" name="to_date" value="<?= date('Y-m-d', strtotime('+1 day')) ?>"></div>
-      <div class="full"><label class="chk"><input type="checkbox" name="half_day" value="1"> Half day (one date only)</label></div>
+      <div class="full" id="dur" style="font-size:13.5px;font-weight:700;color:var(--school)"></div>
+      <div class="full"><label class="chk"><input type="checkbox" name="half_day" value="1" id="hd"> Half day (one date only)</label></div>
       <div class="full"><label for="r">Reason</label><textarea id="r" name="reason" rows="3" placeholder="e.g. Fever – doctor advised rest"></textarea></div>
-      <div class="full"><button class="go" type="submit">Apply</button></div>
+      <div class="full"><label for="dc">Document <span id="dReq" style="font-weight:400;color:var(--muted,#7a6a55)">(optional)</span></label><input type="file" id="dc" name="doc" accept="application/pdf,image/jpeg,image/png,image/webp" style="padding:9px 10px"><small style="display:block;color:var(--muted,#7a6a55);font-size:12px;margin-top:3px">PDF or photo, up to 5 MB – e.g. medical certificate, invitation</small></div>
+      <div class="full"><button class="go" type="submit">Submit application</button></div>
     </form>
   </section>
   <section class="cd"><h2>My applications</h2>
     <?php foreach ($rows as $r): ?>
       <div class="li"><div class="h"><b><?= esc($r['code']) ?> · <?= date('d M', strtotime($r['from_date'])) ?><?= $r['to_date'] !== $r['from_date'] ? ' – ' . date('d M Y', strtotime($r['to_date'])) : ' ' . date('Y', strtotime($r['from_date'])) ?> · <?= (float) $r['days'] ?> day(s)</b>
         <span class="tag t-<?= $r['status'] ?>"><?= ['pending' => 'Waiting', 'approved' => 'Approved', 'rejected' => 'Rejected', 'cancelled' => 'Cancelled'][$r['status']] ?></span></div>
-        <small><?= esc($r['reason'] ?? '') ?><?= $r['self_applied'] ? '' : ' · entered by the office' ?></small>
+        <small><?= esc($r['reason'] ?? '') ?><?= $r['self_applied'] ? '' : ' · entered by the office' ?><?php if ($r['doc_path']): ?> · <a href="<?= esc($base . '/leave/' . $r['id'] . '/doc', 'attr') ?>" target="_blank" rel="noopener">📎 <?= esc($r['doc_name']) ?></a><?php endif ?></small>
         <?php if ($r['decided_at']): ?><small><?= $r['status'] === 'approved' ? 'Approved' : 'Decided' ?> by <?= esc($r['decided_name'] ?? '') ?> on <?= date('d M Y', strtotime($r['decided_at'])) ?><?= $r['decision_note'] ? ' · “' . esc($r['decision_note']) . '”' : '' ?></small><?php endif ?>
         <?php if ($r['status'] === 'pending' || ($r['status'] === 'approved' && $r['from_date'] > date('Y-m-d'))): ?><button type="button" data-c="<?= $r['id'] ?>">Cancel</button><?php endif ?>
       </div>
@@ -72,7 +74,18 @@ main{max-width:760px;margin:0 auto;padding:14px;display:grid;gap:14px}
   var BASE = <?= $J($base . '/leave') ?>, h = document.querySelector('meta[name=csrf-hash]'), n = document.querySelector('meta[name=csrf-name]').content;
   function post(u, fd) { fd.set(n, h.content); return fetch(u, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); }).then(function (j) { if (j.csrf) h.content = j.csrf; return j; }); }
   var a = document.getElementById('a'), b = document.getElementById('b');
-  a.onchange = function () { if (!b.value || b.value < a.value) b.value = a.value; };
+  var t = document.getElementById('t'), hd = document.getElementById('hd');
+  function dur() {
+    var d = 0, x = new Date(a.value + 'T00:00:00'), y = new Date((b.value || a.value) + 'T00:00:00');
+    if (isNaN(x) || isNaN(y) || y < x) { document.getElementById('dur').textContent = 'The “to” date is before the “from” date.'; return; }
+    for (var c = new Date(x); c <= y; c.setDate(c.getDate() + 1)) if (c.getDay() !== 0) d++;
+    if (hd.checked && a.value === b.value) d = 0.5;
+    document.getElementById('dur').textContent = 'Duration: ' + d + ' day' + (d === 1 ? '' : 's') + ' (Sundays not counted; school holidays are left out when approved)';
+    var need = +t.selectedOptions[0].dataset.doc, req = need === 1 || (need > 1 && d >= need);
+    document.getElementById('dReq').textContent = req ? '(required for this leave)' : '(optional)'; document.getElementById('dReq').style.color = req ? '#B91C1C' : '';
+  }
+  a.onchange = function () { if (!b.value || b.value < a.value) b.value = a.value; dur(); };
+  b.onchange = dur; t.onchange = dur; hd.onchange = dur; dur();
   document.getElementById('lf').onsubmit = function (e) {
     e.preventDefault(); var btn = this.querySelector('.go'); btn.disabled = true;
     post(BASE + '/apply', new FormData(this)).then(function (j) { btn.disabled = false; if (j.error) return EwtUI.notify.error(j.error); EwtUI.notify.success(j.message); setTimeout(function () { location.reload(); }, 1200); }).catch(function () { btn.disabled = false; EwtUI.notify.error('Could not reach the school server.'); });

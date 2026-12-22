@@ -49,6 +49,7 @@ main{max-width:1000px;margin:0 auto;padding:16px;display:grid;grid-template-colu
   <span class="mk"><?php if ($school['logo_url']): ?><img src="<?= base_url($school['logo_url']) ?>" alt=""><?php else: ?><?= esc($school['code']) ?><?php endif ?></span>
   <span class="nm"><b><?= esc($me['name']) ?></b><small><?= esc($school['name']) ?><?= $ctOf ? ' · Class teacher of ' . esc(implode(', ', array_map(static fn ($s) => $labels[$s] ?? '', $ctOf))) : '' ?></small></span>
   <a href="<?= esc($base . '/staff/chat', 'attr') ?>" class="noprint" id="chatLink" style="position:relative">Chat<span id="chatN" hidden style="position:absolute;top:-7px;right:-7px;min-width:19px;height:19px;border-radius:99px;background:#FFD166;color:#1b1b1b;font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 5px"></span></a>
+  <?php if (isset($approve) && $approve !== null): ?><a href="<?= esc($base . '/admin/leave-requests', 'attr') ?>" class="noprint">Leave approvals<?= $approve ? ' (' . (int) $approve . ')' : '' ?></a><?php endif ?>
   <?php if (! empty($marks)): ?><a href="<?= esc($base . '/admin/exams/marks', 'attr') ?>" class="noprint">Marks entry</a><?php endif ?>
   <?php if (! empty($panel)): ?><a href="<?= esc($base . '/admin', 'attr') ?>" class="noprint">Office panel</a><?php endif ?>
   <?php if ($total): ?><a href="<?= esc($base . '/staff/diary', 'attr') ?>" class="noprint">Class diary</a><?php endif ?>

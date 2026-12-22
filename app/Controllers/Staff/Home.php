@@ -22,6 +22,8 @@ class Home extends BaseController
         $data   = ['school' => $school, 'me' => $me, 'v' => $v, 'base' => site_url('s/' . $school['slug']),
             'panel' => $perm = (new \App\Libraries\Permissions($db))->forUser((int) $school['id'], (int) $me['id'])];   // given office-panel modules
         $data['marks'] = isset($perm['marks_entry']) || isset($perm['marks_all']);
+        $data['approve'] = ($perm['leave_approve'] ?? null) === 'full'
+            ? $db->table('staff_leaves')->where(['school_id' => $school['id'], 'status' => 'pending', 'user_id !=' => $uid])->countAllResults() : null;   // leave applications waiting for this approver
         $days   = $tt->settings()['days'];
         $week   = [];
         if ($v) {

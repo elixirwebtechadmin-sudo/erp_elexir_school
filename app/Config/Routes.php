@@ -283,6 +283,8 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->get('leave-requests/data', 'LeaveRequests::data/$1');
     $routes->post('leave-requests/(:num)/approve', 'LeaveRequests::approve/$1/$2');
     $routes->post('leave-requests/(:num)/reject', 'LeaveRequests::reject/$1/$2');
+    $routes->get('leave-requests/(:num)/doc', 'LeaveRequests::doc/$1/$2');
+    $routes->get('hr/leave/(:num)/doc', 'LeaveRequests::doc/$1/$2');
     // HR & Payroll
     $routes->get('attendance/staff', 'StaffAttendance::index/$1');
     $routes->get('attendance/staff/day', 'StaffAttendance::dayData/$1');
@@ -542,6 +544,7 @@ $routes->group('s/(:segment)/staff', ['namespace' => 'App\Controllers\Staff', 'f
     $routes->post('attendance/check', 'Attend::check/$1');
     $routes->get('leave', 'Leave::index/$1');                                                         // my leave: apply, balance, applications
     $routes->post('leave/apply', 'Leave::apply/$1');
+    $routes->get('leave/(:num)/doc', 'Leave::doc/$1/$2');                                                 // my leave document
     $routes->post('leave/(:num)/cancel', 'Leave::cancel/$1/$2');                                            // self check-in inside the campus radius
     $routes->get('items', 'Items::index/$1');                                                         // my items (tools management)
     $routes->post('items/issue/(:num)', 'Items::issueAct/$1/$2');

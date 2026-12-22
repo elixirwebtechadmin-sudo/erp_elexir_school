@@ -31,6 +31,12 @@ class LeaveRequests extends HrBase
         return $this->json(['rows' => $rows, 'pending' => $this->db->table('staff_leaves')->where(['school_id' => $this->school['id'], 'status' => 'pending'])->countAllResults()]);
     }
 
+    /** The document attached to an application (anyone who can open Leave Requests) */
+    public function doc(string $slug, string $id)
+    {
+        return \App\Libraries\LeaveDocs::send($this->response, $this->db->table('staff_leaves')->where(['id' => (int) $id, 'school_id' => $this->school['id']])->get()->getRowArray());
+    }
+
     /** How many timetable periods the teacher has on the leave days (that will need a substitute) */
     private function periodsAway(int $u, string $from, string $to): int
     {

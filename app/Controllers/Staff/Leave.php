@@ -74,16 +74,31 @@ class Leave extends BaseController
         if ($clash) {
             return $this->reply(['error' => 'You already have leave (or an application) on some of these dates.']);
         }
+        $doc = \App\Libraries\LeaveDocs::store($this->request->getFile('doc'), (int) $school['id']);
+        if (is_string($doc)) {
+            return $this->reply(['error' => $doc]);
+        }
+        if (! $doc && \App\Libraries\LeaveDocs::needed($type, $days)) {
+            return $this->reply(['error' => 'Attach a document (PDF or photo, e.g. medical certificate) for ' . $type['name'] . ($type['doc_from'] > 1 ? ' of ' . $type['doc_from'] . ' days or more' : '') . '.']);
+        }
         $over = 0;
         if ($type['paid']) {
             $b    = $pay->leaveBalances([(int) $me['id']])[(int) $me['id']][$type['id']]['balance'] ?? 0;
             $pend = (float) ($db->query('SELECT COALESCE(SUM(days), 0) d FROM staff_leaves WHERE school_id = ? AND user_id = ? AND type_id = ? AND status = "pending"', [$school['id'], $me['id'], $type['id']])->getRow()->d ?? 0);
             $over = $days > $b - $pend ? 1 : 0;
         }
-        $db->table('staff_leaves')->insert(['school_id' => $school['id'], 'session_id' => $pay->session, 'user_id' => $me['id'], 'type_id' => $type['id'], 'from_date' => $from, 'to_date' => $to,
+        $db->table('staff_leaves')->insert(($doc ?? []) + ['school_id' => $school['id'], 'session_id' => $pay->session, 'user_id' => $me['id'], 'type_id' => $type['id'], 'from_date' => $from, 'to_date' => $to,
             'half_day' => $half ? 1 : 0, 'days' => $days, 'reason' => mb_substr($why, 0, 255), 'self_applied' => 1, 'over_balance' => $over, 'status' => 'pending', 'created_by' => $me['id']]);
 
         return $this->reply(['ok' => true, 'message' => 'Leave applied: ' . $type['code'] . ' · ' . $days . ' day(s) from ' . date('d-m-Y', strtotime($from)) . ' – waiting for approval' . ($over ? '. More than your balance – the office may approve part of it as leave without pay.' : '')]);
+    }
+
+    /** My own leave document */
+    public function doc(string $slug, string $id)
+    {
+        [$db, $me, $school] = $this->ctx();
+
+        return \App\Libraries\LeaveDocs::send($this->response, $db->table('staff_leaves')->where(['id' => (int) $id, 'school_id' => $school['id'], 'user_id' => $me['id']])->get()->getRowArray());
     }
 
     public function cancel(string $slug, string $id)

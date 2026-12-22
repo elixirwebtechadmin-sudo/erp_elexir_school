@@ -58,7 +58,7 @@
       { key: 'code', label: 'Type', render: function (r) { return '<span class="lv-dot" style="background:' + esc(r.color) + '"></span><b>' + esc(r.code) + '</b>' + (+r.paid ? '' : ' <span class="pill red">Unpaid</span>'); } },
       { key: 'from_date', label: 'Dates', render: function (r) { return INV.date(r.from_date) + (r.to_date !== r.from_date ? ' – ' + INV.date(r.to_date) : '') + (+r.half_day ? ' <span class="pill blue">Half day</span>' : ''); } },
       { key: 'days', label: 'Days', render: function (r) { return '<b>' + (+r.days) + '</b>'; } },
-      { key: 'reason', label: 'Reason', render: function (r) { return esc(r.reason || '—') + '<div class="iv-small iv-muted">by ' + esc(r.created_name || '—') + ' · ' + INV.when(r.created_at) + '</div>'; } },
+      { key: 'reason', label: 'Reason', render: function (r) { return esc(r.reason || '—') + (r.doc_path ? ' <a href="' + BASE + '/' + r.id + '/doc" target="_blank" rel="noopener">📎</a>' : '') + '<div class="iv-small iv-muted">by ' + esc(r.created_name || '—') + ' · ' + INV.when(r.created_at) + '</div>'; } },
       { key: 'x', label: '', sortable: false, render: function (r) { return r.status === 'approved' ? '<button type="button" class="btn btn-ghost" data-action="cancel" style="color:var(--c-red)">Cancel</button>' : r.status === 'pending' ? '<a class="btn btn-ghost" href="' + <?= $J($base . '/leave-requests') ?> + '">Waiting – open</a>' : '<span class="pill">' + (r.status === 'rejected' ? 'Rejected' : 'Cancelled') + '</span>'; } }
     ] });
   dt.on('action', function (e) {
@@ -162,6 +162,7 @@
       { name: 'reward', label: 'If no leave in the month', type: 'select', options: Object.keys(RW).map(function (k) { return '<option value="' + k + '"' + (r && r.reward === k ? ' selected' : '') + '>' + RW[k] + '</option>'; }).join(''), full: false },
       { name: 'reward_amount', label: 'Fixed amount (₹)', type: 'number', min: 0, value: r ? r.reward_amount : '', full: false },
       { name: 'reward_name', label: 'Shown on payslip as', value: r ? r.reward_name : 'Leave compensation', full: false },
+      { name: 'doc_from', label: 'Document (PDF / photo) needed when applying', type: 'select', full: false, options: [[0, 'Optional'], [1, 'Always'], [2, '2 days or more'], [3, '3 days or more'], [5, '5 days or more'], [7, '7 days or more']].map(function (o) { return '<option value="' + o[0] + '"' + (t && +t.doc_from === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') },
       { name: 'active', label: 'In use', type: 'select', options: '<option value="1">Yes</option><option value="0"' + (r && !+r.active ? ' selected' : '') + '>No</option>' }
     ], 'Save').then(function (v) { if (v) ewtPost(BASE + '/rule', Object.assign(v, { id: r ? r.id : '' })).then(function (j) { if (j.error) return U.notify.error(j.error); U.notify.success(j.message); rules(); }); });
   }
@@ -174,7 +175,7 @@
   function types() {
     $('#tList').innerHTML = TYPES.map(function (t, i) {
       return '<div class="iv-li"><span><span class="lv-dot" style="background:' + esc(t.color) + '"></span><b>' + esc(t.name) + '</b> <span class="iv-tag">' + esc(t.code) + '</span> ' + (+t.paid ? '<span class="pill green">Paid</span>' : '<span class="pill red">Unpaid – cuts salary</span>') + (+t.active ? '' : ' <span class="pill">Off</span>') +
-        '<small>' + (+t.paid ? (+t.days) + ' day(s) a session by default' : 'No limit') + '</small></span><button type="button" class="btn btn-ghost" data-ti="' + i + '">Edit</button></div>';
+        '<small>' + (+t.paid ? (+t.days) + ' day(s) a session by default' : 'No limit') + (+t.doc_from ? ' · document ' + (+t.doc_from === 1 ? 'always needed' : 'needed from ' + t.doc_from + ' days') : '') + '</small></span><button type="button" class="btn btn-ghost" data-ti="' + i + '">Edit</button></div>';
     }).join('');
   }
   function editType(t) {
@@ -184,6 +185,7 @@
       { name: 'color', label: 'Colour', type: 'color', value: t ? t.color : '#2563EB', full: false },
       { name: 'paid', label: 'Pay', type: 'select', options: '<option value="1">Paid leave</option><option value="0"' + (t && !+t.paid ? ' selected' : '') + '>Unpaid (cuts salary)</option>', full: false },
       { name: 'days', label: 'Days a session (default)', type: 'number', value: t ? t.days : 0, step: '0.5', min: 0, full: false },
+      { name: 'doc_from', label: 'Document (PDF / photo) needed when applying', type: 'select', full: false, options: [[0, 'Optional'], [1, 'Always'], [2, '2 days or more'], [3, '3 days or more'], [5, '5 days or more'], [7, '7 days or more']].map(function (o) { return '<option value="' + o[0] + '"' + (t && +t.doc_from === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') },
       { name: 'active', label: 'In use', type: 'select', options: '<option value="1">Yes</option><option value="0"' + (t && !+t.active ? ' selected' : '') + '>No</option>' }
     ], 'Save').then(function (v) { if (v) ewtPost(BASE + '/type', Object.assign(v, { id: t ? t.id : '' })).then(function (j) { if (j.error) return U.notify.error(j.error); U.notify.success(j.message); setTimeout(function () { location.reload(); }, 500); }); });
   }
