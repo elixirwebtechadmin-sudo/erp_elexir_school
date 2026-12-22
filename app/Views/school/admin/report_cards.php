@@ -61,7 +61,8 @@
       var ex = Object.keys(j.cols).map(function (k) { return j.cols[k].join(' + '); }).filter(Boolean);
       var miss = j.rows.filter(function (r) { return r.missing; }).length;
       $('#rInfo').innerHTML = '<span>' + j.rows.length + ' students · ' + j.subjects + ' subjects</span>' + (ex.length ? ex.map(function (e) { return '<span>' + esc(e) + '</span>'; }).join('') : '<span style="color:var(--c-red)">No exams in this term — set them in Report Card Setup</span>') +
-        (miss ? '<span style="color:var(--c-orange)">' + miss + ' with marks not entered</span>' : '');
+        (miss ? '<span style="color:var(--c-orange)">' + miss + ' with marks missing</span>' : '') +
+        (j.pending.length ? '<span style="color:var(--c-red)" title="' + esc(j.pending.join(', ')) + '">Not final submitted (left out): ' + esc(j.pending.slice(0, 6).join(', ')) + (j.pending.length > 6 ? ' +' + (j.pending.length - 6) + ' more' : '') + '</span>' : '<span style="color:var(--c-green)">All marks final submitted ✓</span>');
     });
   }
   $('#bAll').onclick = function () { print(null); };

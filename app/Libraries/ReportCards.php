@@ -157,6 +157,22 @@ class ReportCards
         return $out;
     }
 
+    /**
+     * Final-submitted subjects: [exam_id => [subject_id => true | ['by' => name, 'at' => datetime]]]
+     */
+    public function submissions(array $examIds, int $sectionId, bool $who = false): array
+    {
+        $out = [];
+        if (! $examIds) {
+            return $out;
+        }
+        foreach ($this->db->query('SELECT m.exam_id, m.subject_id, m.submitted_at, u.name FROM marks_submissions m LEFT JOIN users u ON u.id = m.submitted_by WHERE m.section_id = ? AND m.exam_id IN (' . implode(',', array_map('intval', $examIds)) . ')', [$sectionId])->getResultArray() as $r) {
+            $out[(int) $r['exam_id']][(int) $r['subject_id']] = $who ? ['by' => $r['name'], 'at' => $r['submitted_at']] : true;
+        }
+
+        return $out;
+    }
+
     /** Attendance between two dates: [present, total] (holidays not counted) */
     public function attendance(array $enrollments, ?string $from, ?string $to): array
     {
@@ -239,6 +255,12 @@ class ReportCards
             $examIds = array_merge($examIds, array_column($xs, 'id'));
         }
         $mk   = $this->marks($examIds, $enr);
+        $done = $this->submissions($examIds, $sectionId);   // report cards show only final-submitted marks
+        foreach ($mk as $e => $byExam) {
+            foreach ($byExam as $x => $bySub) {
+                $mk[$e][$x] = array_intersect_key($bySub, $done[$x] ?? []);
+            }
+        }
         $max  = $this->maxMap($examIds, (int) $sec['class_id']);
         // co-scholastic grades, remarks, attendance
         $co = $rem = [];
@@ -338,6 +360,15 @@ class ReportCards
         }
         $ids !== null && $cards = array_intersect_key($cards, array_flip($ids));
 
-        return ['section' => $sec, 'cols' => $cols, 'msubs' => $msubs, 'csubs' => $csubs, 'terms' => $terms, 'cards' => array_values($cards), 'settings' => $s, 'co_scale' => $this->scale('co')];
+        $pending = [];   // exam · subject not final submitted yet
+        foreach ($cols as $xs) {
+            foreach ($xs as $x) {
+                foreach ($msubs as $sub) {
+                    isset($done[$x['id']][$sub['id']]) || $pending[] = $x['short'] . ' · ' . $sub['short'];
+                }
+            }
+        }
+
+        return ['section' => $sec, 'pending' => $pending, 'cols' => $cols, 'msubs' => $msubs, 'csubs' => $csubs, 'terms' => $terms, 'cards' => array_values($cards), 'settings' => $s, 'co_scale' => $this->scale('co')];
     }
 }

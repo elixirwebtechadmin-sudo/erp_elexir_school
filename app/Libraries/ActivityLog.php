@@ -66,6 +66,8 @@ class ActivityLog
         '#/staff/leave/apply$#' => 'Leave applied (staff portal)',
         '#/staff/leave/\d+/cancel$#' => 'Leave application cancelled (staff portal)',
         '#/exams/marks/(save|import)$#' => 'Exam marks entered',
+        '#/exams/marks/submit$#' => 'Marks final submitted',
+        '#/exams/marks/unlock$#' => 'Submitted marks unlocked',
         '#/exams/co/save$#' => 'Co-scholastic grades / remarks saved',
         '#/exams/report-setup/(settings|exam|scale)$#' => 'Report card setup changed',
         '#/exams/save$#' => 'Exam saved',

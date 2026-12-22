@@ -20,10 +20,13 @@
 .mg tfoot td{background:var(--surface-2);font-size:11.5px;color:var(--muted);position:sticky;bottom:0}
 .mg-save{position:sticky;bottom:10px;display:flex;justify-content:flex-end;gap:8px;margin-top:10px;align-items:center}.mg-save .btn{box-shadow:0 6px 20px rgba(0,0,0,.18)}
 .mg-save span{background:var(--surface);padding:6px 10px;border-radius:10px;font-size:12.5px;color:var(--muted)}
+.sb{display:inline-block;margin-top:3px;font-size:10.5px;font-weight:700;border-radius:99px;padding:1px 7px}.sb.ok{background:#DCFCE7;color:#166534}.sb.dr{background:#FEF3C7;color:#92400E}
+.mg thead button{margin-top:3px;font:inherit;font-size:10.5px;font-weight:700;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:2px 7px;cursor:pointer}
+.mg thead button.u{border-color:var(--c-red);color:var(--c-red)}.mg thead button.f{border-color:var(--c-green);color:var(--c-green)}
 .lk{padding:10px 12px;border-radius:12px;background:#FEE2E2;color:#991B1B;font-size:13.5px;margin-bottom:10px}
 </style>
 <section class="page-head">
-  <div><h1>Marks entry</h1><p>Choose the exam and class. Type marks; <b>AB</b> = absent (counts 0), <b>ML</b> = medical leave and <b>EX</b> = exempt (left out of the total). Enter / ↓ moves down a column. Change max marks in the top row. Teachers see only the subjects assigned to them in Configuration → Subject Teachers; staff with the “Marks Entry (all subjects)” permission see every subject.</p></div>
+  <div><h1>Marks entry</h1><p>Choose the exam and class. Type marks; <b>AB</b> = absent (counts 0), <b>ML</b> = medical leave and <b>EX</b> = exempt (left out of the total). Enter / ↓ moves down a column. <b>Save</b> keeps a draft; <b>Final submit</b> locks a subject – only then do its marks go on report cards, and only staff allowed to unlock can open it again. Change max marks in the top row. Teachers see only the subjects assigned to them in Configuration → Subject Teachers; staff with the “Marks Entry (all subjects)” permission see every subject.</p></div>
   <div class="page-actions"><a class="btn btn-ghost" id="bExp" href="#"><?= ic('download') ?>Download sheet</a><label class="btn btn-ghost" style="cursor:pointer"><?= ic('upload') ?>Import<input type="file" id="fImp" accept=".csv,text/csv" hidden></label><a class="btn btn-ghost" id="bAll" href="#"><?= ic('download') ?>All marks of class</a><a class="btn btn-ghost" id="bMon" href="#"><?= ic('download') ?>Monthly marks</a></div>
 </section>
 <div class="hr-bar">
@@ -33,7 +36,7 @@
 </div>
 <div id="mLock"></div>
 <div class="mg" id="mGrid"><div class="iv-empty" style="border:0">Choose the exam and class.</div></div>
-<div class="mg-save" id="mSave" hidden><span id="mChg"></span><button type="button" class="btn btn-brand" id="bSave">Save marks</button></div>
+<div class="mg-save" id="mSave" hidden><span id="mChg"></span><button type="button" class="btn btn-ghost" id="bHist" style="background:var(--surface)">History</button><button type="button" class="btn btn-ghost" id="bSubmitAll" style="background:var(--surface)">Final submit all</button><button type="button" class="btn btn-brand" id="bSave">Save marks</button></div>
 <?= $this->endSection() ?>
 <?= $this->section('scripts') ?>
 <?= view('school/admin/_inv') ?>
@@ -60,15 +63,19 @@
     $('#mLock').innerHTML = ro ? '<div class="lk">🔒 ' + esc(j.exam.name) + ' marks are locked. Unlock in Report Card Setup to change them.</div>' : '';
     if (!subs.length) { $('#mGrid').innerHTML = '<div class="iv-empty" style="border:0">No subjects for you in this class.</div>'; $('#mSave').hidden = true; return; }
     if (!j.students.length) { $('#mGrid').innerHTML = '<div class="iv-empty" style="border:0">No students.</div>'; $('#mSave').hidden = true; return; }
-    $('#mGrid').innerHTML = '<table><thead><tr><th>Student</th>' + subs.map(function (s) { return '<th title="' + esc(s.name) + '">' + esc(s.short) + '<span style="display:block;font-weight:400;font-size:10.5px;color:' + (s.teacher ? 'var(--muted)' : 'var(--c-orange)') + '">' + (s.teacher ? esc(s.teacher) : 'no teacher') + '</span></th>'; }).join('') + '</tr>' +
-      '<tr class="mx"><th>Max marks</th>' + subs.map(function (s) { return '<th><input data-max="' + s.id + '" value="' + (+s.max) + '"' + (ro ? ' disabled' : '') + ' aria-label="Max marks ' + esc(s.name) + '"></th>'; }).join('') + '</tr></thead><tbody>' +
+    $('#mGrid').innerHTML = '<table><thead><tr><th>Student</th>' + subs.map(function (s) { var st = s.submitted ? '<span class="sb ok" title="' + esc('By ' + (s.submitted.by || '') + ' · ' + INV.when(s.submitted.at)) + '">✓ Submitted</span>' + (D.canUnlock && !ro ? '<br><button type="button" class="u" data-unlock="' + s.id + '">Unlock</button>' : '')
+          : '<span class="sb dr">Draft</span>' + (s.editable && !ro ? '<br><button type="button" class="f" data-submit="' + s.id + '">Final submit</button>' : '');
+        return '<th title="' + esc(s.name) + '">' + esc(s.short) + '<span style="display:block;font-weight:400;font-size:10.5px;color:' + (s.teacher ? 'var(--muted)' : 'var(--c-orange)') + '">' + (s.teacher ? esc(s.teacher) : 'no teacher') + '</span>' + st + '</th>'; }).join('') + '</tr>' +
+      '<tr class="mx"><th>Max marks</th>' + subs.map(function (s) { return '<th><input data-max="' + s.id + '" value="' + (+s.max) + '"' + (ro || s.submitted || !s.editable ? ' disabled' : '') + ' aria-label="Max marks ' + esc(s.name) + '"></th>'; }).join('') + '</tr></thead><tbody>' +
       j.students.map(function (st, r) {
         return '<tr><td><b>' + esc(st.name) + '</b><small>' + (st.roll ? 'Roll ' + esc(st.roll) + ' · ' : '') + esc(st.admission_no || '') + '</small></td>' + subs.map(function (s, c) {
           var v = val(st.marks[s.id]);
-          return '<td><input data-e="' + st.id + '" data-s="' + s.id + '" data-r="' + r + '" data-c="' + c + '" data-o="' + esc(v) + '" value="' + esc(v) + '" class="' + (/^[A-Z]+$/.test(v) ? 'st' : '') + '"' + (ro ? ' disabled' : '') + ' inputmode="decimal" aria-label="' + esc(st.name + ' ' + s.name) + '"></td>';
+          return '<td><input data-e="' + st.id + '" data-s="' + s.id + '" data-r="' + r + '" data-c="' + c + '" data-o="' + esc(v) + '" value="' + esc(v) + '" class="' + (/^[A-Z]+$/.test(v) ? 'st' : '') + '"' + (ro || s.submitted || !s.editable ? ' disabled' : '') + ' inputmode="decimal" aria-label="' + esc(st.name + ' ' + s.name) + '"></td>';
         }).join('') + '</tr>';
       }).join('') + '</tbody><tfoot><tr><td>Entered · average · highest</td>' + subs.map(function (s) { return '<td data-f="' + s.id + '"></td>'; }).join('') + '</tr></tfoot></table>';
-    $('#mSave').hidden = ro; stats(); count();
+    var mine = subs.filter(function (s) { return s.editable && !s.submitted; });
+    $('#mSave').hidden = ro || (!mine.length && !D.canUnlock && !subs.some(function (s) { return s.submitted; }));
+    $('#bSave').hidden = !mine.length; $('#bSubmitAll').hidden = !mine.length; stats(); count();
   }
   function maxOf(s) { var i = document.querySelector('input[data-max="' + s + '"]'); return +(i && i.value) || 0; }
   function check(i) {
@@ -103,6 +110,31 @@
     ewtPost(BASE + '/save', Object.assign({ exam: $('#fExam').value, section: $('#fSec').value, marks: JSON.stringify(marks) }, max)).then(function (j) {
       b.disabled = false; if (j.error) return U.notify.error(j.error); U.notify.success(j.message); if (j.warn) U.notify.error(j.warn); load();
     }).catch(function () { b.disabled = false; U.notify.error('Could not save.'); });
+  };
+  function submit(ids) {
+    if (dirty) return U.notify.error('Save the changed marks first.');
+    var names = D.subjects.filter(function (s) { return ids.indexOf(String(s.id)) >= 0; }).map(function (s) { return s.name; }).join(', ');
+    U.confirm({ title: 'Final submit ' + names + '?', text: 'After final submit the marks cannot be changed and they go on report cards. Only staff allowed to unlock can open them again.', confirmText: 'Final submit' }).then(function (ok) {
+      if (!ok) return;
+      ewtPost(BASE + '/submit', { exam: $('#fExam').value, section: $('#fSec').value, 'subjects[]': ids }).then(function (j) { if (j.error) return U.notify.error(j.error); U.notify.success(j.message); if (j.warn) U.notify.error(j.warn); load(); });
+    });
+  }
+  $('#mGrid').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-submit]'); if (b) return submit([b.dataset.submit]);
+    var u = e.target.closest('[data-unlock]');
+    if (u) INV.ask('Unlock submitted marks', [{ name: 'reason', label: 'Reason (kept in history)', type: 'text', required: true }], 'Unlock', true).then(function (v) {
+      if (!v) return;
+      ewtPost(BASE + '/unlock', { exam: $('#fExam').value, section: $('#fSec').value, subject: u.dataset.unlock, reason: v.reason }).then(function (j) { if (j.error) return U.notify.error(j.error); U.notify.success(j.message); load(); });
+    });
+  });
+  $('#bSubmitAll').onclick = function () { submit(D.subjects.filter(function (s) { return s.editable && !s.submitted; }).map(function (s) { return String(s.id); })); };
+  $('#bHist').onclick = function () {
+    fetch(BASE + '/history' + q(), { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); }).then(function (j) {
+      INV.drawer('Final submit history', $('#fExam').selectedOptions[0].text + ' · ' + $('#fSec').selectedOptions[0].text, j.rows.length ? '<div class="iv-list">' + j.rows.map(function (r) {
+        return '<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b style="color:' + (r.action === 'unlock' ? 'var(--c-red)' : 'var(--c-green)') + '">' + (r.action === 'unlock' ? 'Unlocked' : 'Final submitted') + '</b> · ' + esc(r.subject) +
+          '<div class="iv-small iv-muted">' + esc(r.by_name || '') + ' · ' + INV.when(r.created_at) + '</div>' + (r.note ? '<div class="iv-small">' + esc(r.note) + '</div>' : '') + '</div>';
+      }).join('') + '</div>' : '<div class="iv-empty">Nothing yet.</div>');
+    });
   };
   $('#fImp').onchange = function () {
     var f = this.files[0]; if (!f) return; if (!$('#fExam').value || !$('#fSec').value) return U.notify.error('Choose the exam and class first.');

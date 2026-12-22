@@ -13,10 +13,39 @@ class Marks extends BaseSchool
         return new ReportCards($this->db, (int) $this->school['id'], (int) ($this->session['id'] ?? 0));
     }
 
-    /** Everyone but admins and staff with the special "Marks Entry (all subjects)" permission: only what they teach */
+    /** Sees only the classes / subjects they teach (not admin, not "all subjects", not "unlock") */
     protected function teachOnly(): bool
     {
-        return Permissions::$current !== null && ! isset(Permissions::$current['marks_all']);
+        return Permissions::$current !== null && ! isset(Permissions::$current['marks_all']) && ! isset(Permissions::$current['marks_unlock']);
+    }
+
+    /** May enter marks of every subject (admin or "Marks Entry (all subjects)") */
+    protected function editAll(): bool
+    {
+        return Permissions::$current === null || isset(Permissions::$current['marks_all']);
+    }
+
+    /** May unlock final-submitted marks (admin or "Unlock submitted marks") */
+    protected function canUnlock(): bool
+    {
+        return Permissions::$current === null || isset(Permissions::$current['marks_unlock']);
+    }
+
+    /** Subject ids the user teaches in a section */
+    protected function mySubjects(int $sectionId): array
+    {
+        return array_map('intval', array_column($this->db->table('subject_teachers')->select('subject_id')->where(['school_id' => $this->school['id'], 'session_id' => (int) ($this->session['id'] ?? 0), 'section_id' => $sectionId, 'user_id' => $this->me['id']])->get()->getResultArray(), 'subject_id'));
+    }
+
+    /** Subjects whose marks the user may type in a section */
+    protected function editableSubjects(int $sectionId, array $subs): array
+    {
+        if ($this->editAll()) {
+            return $subs;
+        }
+        $mine = $this->mySubjects($sectionId);
+
+        return array_values(array_filter($subs, static fn ($s) => in_array($s['id'], $mine, true)));
     }
 
     /** @param bool $classTeacher only sections where the user is the class teacher (co-scholastic & remarks) */
@@ -40,16 +69,10 @@ class Marks extends BaseSchool
         return $sectionId && Permissions::sectionAllowed($sectionId) && (! $this->teachOnly() || in_array($sectionId, array_map('intval', array_column($this->sections($classTeacher), 'id')), true));
     }
 
-    /** Subjects this user may enter for a section: admins and "all subjects" staff = all; others only the subjects they teach there */
+    /** Subjects this user may see for a section: all unless they only see what they teach */
     protected function allowedSubjects(int $sectionId, array $subs): array
     {
-        if (! $this->teachOnly()) {
-            return $subs;
-        }
-        $ses  = (int) ($this->session['id'] ?? 0);
-        $mine = array_map('intval', array_column($this->db->table('subject_teachers')->select('subject_id')->where(['school_id' => $this->school['id'], 'session_id' => $ses, 'section_id' => $sectionId, 'user_id' => $this->me['id']])->get()->getResultArray(), 'subject_id'));
-
-        return array_values(array_filter($subs, static fn ($s) => in_array($s['id'], $mine, true)));
+        return $this->teachOnly() ? $this->editableSubjects($sectionId, $subs) : $subs;
     }
 
     protected function ctx(): array
@@ -84,8 +107,10 @@ class Marks extends BaseSchool
         foreach ($this->db->query('SELECT st.subject_id, u.name FROM subject_teachers st JOIN users u ON u.id = st.user_id WHERE st.section_id = ? AND st.session_id = ?', [$sec['id'], $this->session['id'] ?? 0])->getResultArray() as $t) {
             $tch[(int) $t['subject_id']] = $t['name'];
         }
-        $subs = array_map(static fn ($s) => $s + ['teacher' => $tch[$s['id']] ?? null], $subs);
-        return $this->json(['exam' => $exam, 'section' => $sec, 'subjects' => array_map(static fn ($s) => $s + ['max' => $rc->maxOf($max, $exam['id'], $s['id'])], $subs),
+        $edit = array_flip(array_column($this->editableSubjects((int) $sec['id'], $subs), 'id'));
+        $sub  = $rc->submissions([$exam['id']], (int) $sec['id'], true);
+        $subs = array_map(static fn ($s) => $s + ['teacher' => $tch[$s['id']] ?? null, 'editable' => isset($edit[$s['id']]), 'submitted' => $sub[$exam['id']][$s['id']] ?? null], $subs);
+        return $this->json(['exam' => $exam, 'section' => $sec, 'canUnlock' => $this->canUnlock(), 'subjects' => array_map(static fn ($s) => $s + ['max' => $rc->maxOf($max, $exam['id'], $s['id'])], $subs),
             'students' => array_map(static fn ($s) => ['id' => (int) $s['id'], 'roll' => $s['roll_no'], 'name' => $s['name'], 'admission_no' => $s['admission_no'], 'marks' => (object) ($mk[(int) $s['id']][$exam['id']] ?? [])], $st)]);
     }
 
@@ -100,7 +125,13 @@ class Marks extends BaseSchool
             return $this->json(['error' => $exam['name'] . ' marks are locked. Unlock them in Report Card Setup to change.']);
         }
         [$subs] = $rc->subjects((int) $sec['id']);
-        $ok     = array_column($this->allowedSubjects((int) $sec['id'], $subs), null, 'id');
+        $ok     = array_column($this->editableSubjects((int) $sec['id'], $subs), null, 'id');
+        $done   = $rc->submissions([$exam['id']], (int) $sec['id'])[$exam['id']] ?? [];
+        $locked = [];
+        foreach (array_keys($done) as $sid) {
+            isset($ok[$sid]) && $locked[] = $ok[$sid]['name'];
+            unset($ok[$sid]);   // final-submitted: no changes until unlocked
+        }
         $enr    = array_flip(array_map(static fn ($s) => (int) $s['id'], $rc->students((int) $sec['id'])));
         $max    = $rc->maxMap([$exam['id']], (int) $sec['class_id']);
         $this->db->transStart();
@@ -147,11 +178,100 @@ class Marks extends BaseSchool
             }
         }
         $this->db->transComplete();
+        if ($locked && $n === 0 && ! $bad) {
+            return $this->json(['error' => 'Final submitted – cannot change: ' . implode(', ', $locked) . '. Ask for it to be unlocked.']);
+        }
         if ($bad) {
             return $this->json(['ok' => true, 'warn' => 'Not saved (more than max marks or not a number): ' . implode(', ', array_slice($bad, 0, 8)) . (count($bad) > 8 ? ' …' : ''), 'message' => $n . ' mark(s) saved']);
         }
 
         return $this->json(['ok' => true, 'message' => $exam['name'] . ' · ' . $sec['label'] . ': ' . $n . ' mark(s) saved']);
+    }
+
+    /* ------------------------------------------------------------ final submit */
+
+    /** Final submit of one or more subjects: every student must have marks or AB / ML / EX */
+    public function submit(string $slug)
+    {
+        [$rc, $exam, $sec] = $this->ctx();
+        if (! $exam || ! $sec) {
+            return $this->json(['error' => 'Choose the exam and class.']);
+        }
+        [$subs] = $rc->subjects((int) $sec['id']);
+        $ok     = array_column($this->editableSubjects((int) $sec['id'], $subs), null, 'id');
+        $want   = array_values(array_filter(array_map('intval', (array) $this->request->getPost('subjects')), static fn ($i) => isset($ok[$i])));
+        if (! $want) {
+            return $this->json(['error' => 'You can final submit only the subjects you teach.']);
+        }
+        $done = $rc->submissions([$exam['id']], (int) $sec['id'])[$exam['id']] ?? [];
+        $enr  = array_map(static fn ($s) => (int) $s['id'], $rc->students((int) $sec['id']));
+        $have = [];
+        if ($enr) {
+            foreach ($this->db->query('SELECT subject_id, COUNT(*) n FROM exam_results WHERE exam_id = ? AND enrollment_id IN (' . implode(',', $enr) . ') GROUP BY subject_id', [$exam['id']])->getResultArray() as $r) {
+                $have[(int) $r['subject_id']] = (int) $r['n'];
+            }
+        }
+        $short = $sent = [];
+        $this->db->transStart();
+        foreach ($want as $sid) {
+            if (isset($done[$sid])) {
+                continue;
+            }
+            if (($have[$sid] ?? 0) < count($enr)) {
+                $short[] = $ok[$sid]['name'] . ' (' . (count($enr) - ($have[$sid] ?? 0)) . ' blank)';
+                continue;
+            }
+            $this->db->table('marks_submissions')->insert(['exam_id' => $exam['id'], 'section_id' => $sec['id'], 'subject_id' => $sid, 'submitted_by' => $this->me['id']]);
+            $this->db->table('marks_submit_log')->insert(['exam_id' => $exam['id'], 'section_id' => $sec['id'], 'subject_id' => $sid, 'action' => 'submit', 'by_user' => $this->me['id']]);
+            $sent[] = $ok[$sid]['name'];
+        }
+        $this->db->transComplete();
+        if (! $sent) {
+            return $this->json(['error' => $short ? 'Enter marks (or AB / ML / EX) for every student first: ' . implode(', ', $short) : 'Already final submitted.']);
+        }
+
+        return $this->json(['ok' => true, 'message' => $exam['name'] . ' · ' . $sec['label'] . ': final submitted ' . implode(', ', $sent), 'warn' => $short ? 'Not submitted – marks missing: ' . implode(', ', $short) : null]);
+    }
+
+    /** Unlock a final-submitted subject so its teacher can change marks again */
+    public function unlock(string $slug)
+    {
+        if (! $this->canUnlock()) {
+            return $this->json(['error' => 'Only staff allowed to unlock submitted marks can do this.']);
+        }
+        [$rc, $exam, $sec] = $this->ctx();
+        $sid    = (int) $this->request->getPost('subject');
+        $reason = mb_substr(trim((string) $this->request->getPost('reason')), 0, 255);
+        if (! $exam || ! $sec || ! $sid) {
+            return $this->json(['error' => 'Choose the exam, class and subject.']);
+        }
+        if (mb_strlen($reason) < 3) {
+            return $this->json(['error' => 'Write why the marks are being unlocked.']);
+        }
+        if ($exam['locked']) {
+            return $this->json(['error' => $exam['name'] . ' is locked for all classes. Unlock it in Report Card Setup first.']);
+        }
+        $w = ['exam_id' => $exam['id'], 'section_id' => $sec['id'], 'subject_id' => $sid];
+        if (! $this->db->table('marks_submissions')->where($w)->countAllResults()) {
+            return $this->json(['error' => 'These marks are not final submitted.']);
+        }
+        $this->db->table('marks_submissions')->where($w)->delete();
+        $this->db->table('marks_submit_log')->insert($w + ['action' => 'unlock', 'note' => $reason, 'by_user' => $this->me['id']]);
+        $name = $this->db->table('subjects')->select('name')->where('id', $sid)->get()->getRow()->name ?? '';
+
+        return $this->json(['ok' => true, 'message' => $exam['name'] . ' · ' . $sec['label'] . ' · ' . $name . ' unlocked – the subject teacher can change marks again']);
+    }
+
+    /** Submit / unlock history of an exam & section */
+    public function history(string $slug)
+    {
+        [, $exam, $sec] = $this->ctx();
+        if (! $exam || ! $sec) {
+            return $this->json(['rows' => []]);
+        }
+
+        return $this->json(['rows' => $this->db->query('SELECT l.action, l.note, l.created_at, s.name subject, u.name by_name FROM marks_submit_log l JOIN subjects s ON s.id = l.subject_id LEFT JOIN users u ON u.id = l.by_user
+            WHERE l.exam_id = ? AND l.section_id = ? ORDER BY l.id DESC LIMIT 100', [$exam['id'], $sec['id']])->getResultArray()]);
     }
 
     /* ---------------------------------------------------------------- CSV */

@@ -31,6 +31,7 @@ class Permissions
         'library'       => ['Library', ['Library Mgmt'], ['#^library(/|$)#'], 'Books, issue / return, e-books'],
         'staff_connect' => ['Staff Chat (manage)', ['Staff Connect'], ['#^staff-chat(/|$)#'], 'Chat as the office, chat groups, chat log'],
         'marks_entry'   => ['Marks Entry (own subjects)', ['Marks Entry', 'Co-Scholastic & Remarks'], ['#^exams/(marks|co)(/|$)#'], 'Subject teachers enter marks of only the subjects they teach (Configuration → Subject Teachers); class teachers enter co-scholastic grades & remarks of their class. Given automatically to every subject / class teacher – set “none” to stop it'],
+        'marks_unlock'  => ['Unlock Submitted Marks', ['Marks Entry'], ['#^exams/marks(/|$)#'], 'Special permission: see marks of every class and unlock final-submitted marks so the subject teacher can correct them (give “Marks Entry (all subjects)” too if this staff should also type marks)'],
         'marks_all'     => ['Marks Entry (all subjects)', ['Marks Entry', 'Co-Scholastic & Remarks'], ['#^exams/(marks|co)(/|$)#'], 'Special permission: enter and correct marks, co-scholastic grades and remarks of every subject and class'],
         'exams'         => ['Exams & Hall Tickets', ['Exam Management'], ['#^exams(/|$)#'], 'Exams, subject / date of papers, exam timetable, hall tickets, marks, report card setup and printing'],
         'leave_approve' => ['Staff Leave Requests', ['Leave Requests'], ['#^leave-requests(/|$)#'], 'Leave applied by staff in their portal; “full” = approve / reject'],
@@ -239,7 +240,7 @@ class Permissions
         $first = [
             'dashboard' => '', 'calendar' => 'calendar', 'configuration' => 'config', 'admission' => 'admission', 'students' => 'students', 'staff' => 'staff', 'promotion' => 'promotion',
             'fees' => 'fees/collect', 'activity_fees' => 'activities/collect', 'transport' => 'transport/report', 'hostel' => 'hostel/students', 'attendance' => 'attendance/mark/class',
-            'communication' => 'comm/compose', 'library' => 'library/issue', 'staff_connect' => 'staff-chat', 'timetable' => 'tt/view/class', 'syllabus' => 'syllabus/progress', 'payroll' => 'hr/salary', 'leave_approve' => 'leave-requests', 'exams' => 'exams/tickets', 'marks_entry' => 'exams/marks', 'marks_all' => 'exams/marks', 'misc' => 'misc/sale', 'tools' => 'inv/issue', 'reports' => 'activity',
+            'communication' => 'comm/compose', 'library' => 'library/issue', 'staff_connect' => 'staff-chat', 'timetable' => 'tt/view/class', 'syllabus' => 'syllabus/progress', 'payroll' => 'hr/salary', 'leave_approve' => 'leave-requests', 'exams' => 'exams/tickets', 'marks_entry' => 'exams/marks', 'marks_all' => 'exams/marks', 'marks_unlock' => 'exams/marks', 'misc' => 'misc/sale', 'tools' => 'inv/issue', 'reports' => 'activity',
         ];
         foreach (array_keys(self::MODULES) as $k) {
             if (isset($perms[$k])) {

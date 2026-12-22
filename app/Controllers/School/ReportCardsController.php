@@ -206,7 +206,7 @@ class ReportCardsController extends Marks
 
         return $this->json(['rows' => array_map(static fn ($c) => ['id' => (int) $c['student']['id'], 'roll' => $c['student']['roll_no'], 'name' => $c['student']['name'], 'admission_no' => $c['student']['admission_no'],
             'pct' => $c['pct'], 'grade' => $c['grade']['grade'] ?? null, 'rank' => $c['rank'] ?? null, 'missing' => $c['missing'], 'result' => $c['result'], 'fail' => count($c['fail'])], $d['cards'] ?? []),
-            'cols' => array_map(static fn ($xs) => array_column($xs, 'name'), $d['cols'] ?? []), 'subjects' => count($d['msubs'] ?? [])]);
+            'cols' => array_map(static fn ($xs) => array_column($xs, 'name'), $d['cols'] ?? []), 'subjects' => count($d['msubs'] ?? []), 'pending' => $d['pending'] ?? []]);
     }
 
     public function print(string $slug)

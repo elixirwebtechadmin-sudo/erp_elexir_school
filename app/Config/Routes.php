@@ -253,6 +253,9 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->post('exams/marks/save', 'Marks::save/$1');
     $routes->get('exams/marks/export', 'Marks::export/$1');
     $routes->post('exams/marks/import', 'Marks::import/$1');
+    $routes->post('exams/marks/submit', 'Marks::submit/$1');
+    $routes->post('exams/marks/unlock', 'Marks::unlock/$1');
+    $routes->get('exams/marks/history', 'Marks::history/$1');
     $routes->get('exams/marks/consolidated', 'Marks::consolidated/$1');
     $routes->get('exams/co', 'ReportCardsController::co/$1');
     $routes->get('exams/co/data', 'ReportCardsController::coData/$1');

@@ -23,7 +23,8 @@ class Pages extends BaseFamily
         if ($this->enrollment) {
             foreach ($this->db->query('SELECT x.id, x.name exam, x.starts_on, s.name subject, r.marks_obtained, r.max_marks, r.grade, r.status
                 FROM exam_results r JOIN exams x ON x.id = r.exam_id AND x.results_published = 1 JOIN subjects s ON s.id = r.subject_id
-                WHERE r.enrollment_id = ? ORDER BY x.starts_on DESC, s.name', [$this->enrollment['id']])->getResultArray() as $r) {
+                JOIN marks_submissions ms ON ms.exam_id = r.exam_id AND ms.subject_id = r.subject_id AND ms.section_id = ?
+                WHERE r.enrollment_id = ? ORDER BY x.starts_on DESC, s.name', [$this->enrollment['section_id'], $this->enrollment['id']])->getResultArray() as $r) {
                 $exams[$r['id']]['name']       = $r['exam'];
                 $exams[$r['id']]['date']       = $r['starts_on'];
                 $exams[$r['id']]['subjects'][] = $r;
