@@ -254,6 +254,10 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->get('exams/tickets/print', 'Exams::print/$1');
     $routes->post('exams/tickets/release', 'Exams::release/$1');
     $routes->post('exams/tickets/printed', 'Exams::printed/$1');
+    $routes->get('leave-requests', 'LeaveRequests::index/$1');
+    $routes->get('leave-requests/data', 'LeaveRequests::data/$1');
+    $routes->post('leave-requests/(:num)/approve', 'LeaveRequests::approve/$1/$2');
+    $routes->post('leave-requests/(:num)/reject', 'LeaveRequests::reject/$1/$2');
     // HR & Payroll
     $routes->get('attendance/staff', 'StaffAttendance::index/$1');
     $routes->get('attendance/staff/day', 'StaffAttendance::dayData/$1');
@@ -510,7 +514,10 @@ $routes->group('s/(:segment)/staff', ['namespace' => 'App\Controllers\Staff', 'f
     $routes->get('my-periods/calendar/data', 'Diary::myCalendarData/$1');
     $routes->post('my-periods/save', 'Diary::save/$1');
     $routes->post('my-periods/delete', 'Diary::delete/$1');
-    $routes->post('attendance/check', 'Attend::check/$1');                                            // self check-in inside the campus radius
+    $routes->post('attendance/check', 'Attend::check/$1');
+    $routes->get('leave', 'Leave::index/$1');                                                         // my leave: apply, balance, applications
+    $routes->post('leave/apply', 'Leave::apply/$1');
+    $routes->post('leave/(:num)/cancel', 'Leave::cancel/$1/$2');                                            // self check-in inside the campus radius
     $routes->get('items', 'Items::index/$1');                                                         // my items (tools management)
     $routes->post('items/issue/(:num)', 'Items::issueAct/$1/$2');
     $routes->post('items/asset/(:num)', 'Items::assetAct/$1/$2');

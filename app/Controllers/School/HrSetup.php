@@ -65,7 +65,7 @@ class HrSetup extends HrBase
         if ($days <= 0) {
             return $this->err('Those dates are Sundays or school holidays – no leave days to count.');
         }
-        $clash = $this->db->table('staff_leaves')->where(['school_id' => $this->school['id'], 'user_id' => $u, 'status' => 'approved'])->where('from_date <=', $to)->where('to_date >=', $from)->get()->getRowArray();
+        $clash = $this->db->table('staff_leaves')->where(['school_id' => $this->school['id'], 'user_id' => $u])->whereIn('status', ['approved', 'pending'])->where('from_date <=', $to)->where('to_date >=', $from)->get()->getRowArray();
         if ($clash) {
             return $this->err($s['name'] . ' already has leave from ' . date('d-m-Y', strtotime($clash['from_date'])) . ' to ' . date('d-m-Y', strtotime($clash['to_date'])) . '.');
         }
@@ -75,20 +75,9 @@ class HrSetup extends HrBase
                 return $this->json(['error' => $s['name'] . ' has only ' . (float) $b['balance'] . ' day(s) of ' . $type['code'] . ' left; this is ' . $days . '. Enter the extra days as Leave Without Pay, or tick "Allow beyond balance".', 'over' => true]);
             }
         }
-        $this->db->transStart();
         $this->db->table('staff_leaves')->insert(['school_id' => $this->school['id'], 'session_id' => $pay->session, 'user_id' => $u, 'type_id' => $type['id'], 'from_date' => $from, 'to_date' => $to,
             'half_day' => $half ? 1 : 0, 'days' => $days, 'reason' => mb_substr(trim((string) ($p['reason'] ?? '')), 0, 255) ?: null, 'created_by' => $this->me['id']]);
-        // days already marked in staff attendance become leave days
-        $this->db->query('UPDATE staff_attendance SET status = ?, leave_type_id = ? WHERE school_id = ? AND user_id = ? AND date BETWEEN ? AND ?', [$half ? 'HD' : 'L', $type['id'], $this->school['id'], $u, $from, $to]);
-        // the timetable's Leave & Substitutes sees the teacher away (whole days)
-        if (! $half) {
-            for ($d = $from; $d <= $to; $d = date('Y-m-d', strtotime($d . ' +1 day'))) {
-                $this->db->query('INSERT IGNORE INTO tt_leaves (school_id, user_id, date, periods, reason, created_by) VALUES (?, ?, ?, NULL, ?, ?)', [$this->school['id'], $u, $d, 'Leave: ' . $type['code'], $this->me['id']]);
-            }
-        }
-        $this->db->transComplete();
-
-        $this->refreshDrafts($u, $from, $to);
+        $pay->leaveEffects((int) $this->db->insertID(), (int) $this->me['id']);   // attendance, substitutes, salary drafts
 
         return $this->ok('Leave entered: ' . $s['name'] . ' · ' . $type['code'] . ' · ' . $days . ' day(s) from ' . date('d-m-Y', strtotime($from)));
     }
@@ -100,13 +89,8 @@ class HrSetup extends HrBase
         if (! $l) {
             return $this->err('Leave not found.');
         }
-        $this->db->transStart();
         $this->db->table('staff_leaves')->where('id', $l['id'])->update(['status' => 'cancelled', 'cancelled_by' => $this->me['id'], 'cancelled_at' => date('Y-m-d H:i:s')]);
-        $this->db->query('DELETE FROM tt_leaves WHERE school_id = ? AND user_id = ? AND date BETWEEN ? AND ? AND reason LIKE "Leave: %"', [$this->school['id'], $l['user_id'], $l['from_date'], $l['to_date']]);
-        // attendance marks that came from this leave are cleared (the day can be marked again)
-        $this->db->query('DELETE FROM staff_attendance WHERE school_id = ? AND user_id = ? AND date BETWEEN ? AND ? AND status IN ("L", "HD") AND leave_type_id = ? AND in_time IS NULL', [$this->school['id'], $l['user_id'], $l['from_date'], $l['to_date'], $l['type_id']]);
-        $this->db->transComplete();
-        $this->refreshDrafts((int) $l['user_id'], $l['from_date'], $l['to_date']);
+        $this->pay()->leaveUndo($l);
 
         return $this->ok('Leave cancelled: ' . $l['name'] . ' · ' . $l['code'] . ' from ' . date('d-m-Y', strtotime($l['from_date'])));
     }

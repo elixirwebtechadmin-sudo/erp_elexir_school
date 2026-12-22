@@ -31,6 +31,7 @@ class Permissions
         'library'       => ['Library', ['Library Mgmt'], ['#^library(/|$)#'], 'Books, issue / return, e-books'],
         'staff_connect' => ['Staff Chat (manage)', ['Staff Connect'], ['#^staff-chat(/|$)#'], 'Chat as the office, chat groups, chat log'],
         'exams'         => ['Exams & Hall Tickets', ['Exam Management'], ['#^exams(/|$)#'], 'Exams, subject / date of papers, exam timetable, hall tickets'],
+        'leave_approve' => ['Staff Leave Requests', ['Leave Requests'], ['#^leave-requests(/|$)#'], 'Leave applied by staff in their portal; “full” = approve / reject'],
         'payroll'       => ['HR & Payroll', ['HR and Payroll', 'Salary Slip'], ['#^hr(/|$)#'], 'Leave, salary heads & structures, loans & advances, monthly salary, payment, reports, bank / EPF files'],
         'syllabus'      => ['Syllabus & Class Diary', ['Syllabus'], ['#^syllabus(/|$)#'], 'Syllabus setup, progress, daily lesson report, lesson calendar; "full" can fill periods for any teacher'],
         'timetable'     => ['Timetable', ['Timetable Setup', 'Timetable'], ['#^tt(/|$)#'], 'Timetable setup, generate, edit, substitutes'],
@@ -209,7 +210,7 @@ class Permissions
         $first = [
             'dashboard' => '', 'calendar' => 'calendar', 'configuration' => 'config', 'admission' => 'admission', 'students' => 'students', 'staff' => 'staff', 'promotion' => 'promotion',
             'fees' => 'fees/collect', 'activity_fees' => 'activities/collect', 'transport' => 'transport/report', 'hostel' => 'hostel/students', 'attendance' => 'attendance/mark/class',
-            'communication' => 'comm/compose', 'library' => 'library/issue', 'staff_connect' => 'staff-chat', 'timetable' => 'tt/view/class', 'syllabus' => 'syllabus/progress', 'payroll' => 'hr/salary', 'exams' => 'exams/tickets', 'misc' => 'misc/sale', 'tools' => 'inv/issue', 'reports' => 'activity',
+            'communication' => 'comm/compose', 'library' => 'library/issue', 'staff_connect' => 'staff-chat', 'timetable' => 'tt/view/class', 'syllabus' => 'syllabus/progress', 'payroll' => 'hr/salary', 'leave_approve' => 'leave-requests', 'exams' => 'exams/tickets', 'misc' => 'misc/sale', 'tools' => 'inv/issue', 'reports' => 'activity',
         ];
         foreach (array_keys(self::MODULES) as $k) {
             if (isset($perms[$k])) {

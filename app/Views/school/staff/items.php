@@ -34,7 +34,7 @@ main{max-width:900px;margin:0 auto;padding:14px;display:grid;gap:14px}
 <body>
 <header class="top">
   <span class="nm"><b><?= esc($me['name']) ?></b><small><?= esc($school['name']) ?> · My items</small></span>
-  <a href="<?= esc($base, 'attr') ?>">Timetable</a><a href="<?= esc($base . '/diary', 'attr') ?>">Class diary</a><a href="<?= esc($base . '/chat', 'attr') ?>">Chat</a>
+  <a href="<?= esc($base, 'attr') ?>">Timetable</a><a href="<?= esc($base . '/diary', 'attr') ?>">Class diary</a><a href="<?= esc($base . '/leave', 'attr') ?>">My leave</a><a href="<?= esc($base . '/chat', 'attr') ?>">Chat</a>
   <a href="<?= esc(site_url('s/' . $school['slug'] . '/logout'), 'attr') ?>">Sign out</a>
 </header>
 <main>

@@ -317,6 +317,48 @@ class Payroll
         return $out;
     }
 
+    /**
+     * An approved leave reaches the rest of the system: staff attendance is marked Leave (half day for a half-day leave)
+     * on its working days, the timetable's Leave & Substitutes sees the teacher away (whole days), and draft salaries
+     * of those months are worked out again.
+     */
+    public function leaveEffects(int $leaveId, int $by): void
+    {
+        $l = $this->db->table('staff_leaves l')->select('l.*, t.code')->join('leave_types t', 't.id = l.type_id')->where(['l.id' => $leaveId, 'l.school_id' => $this->school, 'l.status' => 'approved'])->get()->getRowArray();
+        if (! $l) {
+            return;
+        }
+        $skip = (bool) $this->settings()['skip_sundays'];
+        $hol  = $this->holidays($l['from_date'], $l['to_date']);
+        for ($d = $l['from_date']; $d <= $l['to_date']; $d = date('Y-m-d', strtotime($d . ' +1 day'))) {
+            if (($skip && date('N', strtotime($d)) === '7') || isset($hol[$d])) {
+                continue;
+            }
+            $this->db->query('INSERT INTO staff_attendance (school_id, user_id, date, status, leave_type_id, note, marked_by) VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE status = VALUES(status), leave_type_id = VALUES(leave_type_id), note = VALUES(note), marked_by = VALUES(marked_by)',
+                [$this->school, $l['user_id'], $d, $l['half_day'] ? 'HD' : 'L', $l['type_id'], mb_substr('Leave: ' . $l['code'] . ($l['reason'] ? ' – ' . $l['reason'] : ''), 0, 150), $by]);
+            if (! $l['half_day']) {
+                $this->db->query('INSERT IGNORE INTO tt_leaves (school_id, user_id, date, periods, reason, created_by) VALUES (?, ?, ?, NULL, ?, ?)', [$this->school, $l['user_id'], $d, 'Leave: ' . $l['code'], $by]);
+            }
+        }
+        $this->refreshLeaveMonths((int) $l['user_id'], $l['from_date'], $l['to_date']);
+    }
+
+    /** Take a cancelled leave back out of attendance and the substitutes list */
+    public function leaveUndo(array $l): void
+    {
+        $this->db->query('DELETE FROM tt_leaves WHERE school_id = ? AND user_id = ? AND date BETWEEN ? AND ? AND reason LIKE "Leave: %"', [$this->school, $l['user_id'], $l['from_date'], $l['to_date']]);
+        $this->db->query('DELETE FROM staff_attendance WHERE school_id = ? AND user_id = ? AND date BETWEEN ? AND ? AND status IN ("L", "HD") AND leave_type_id = ? AND in_time IS NULL', [$this->school, $l['user_id'], $l['from_date'], $l['to_date'], $l['type_id']]);
+        $this->refreshLeaveMonths((int) $l['user_id'], $l['from_date'], $l['to_date']);
+    }
+
+    private function refreshLeaveMonths(int $u, string $from, string $to): void
+    {
+        foreach ($this->db->table('payroll')->select('id')->where(['school_id' => $this->school, 'user_id' => $u, 'status' => 'draft'])->where('month >=', date('Y-m-01', strtotime($from)))->where('month <=', $to)->get()->getResultArray() as $r) {
+            $this->recalc((int) $r['id']);
+        }
+    }
+
     /* ================================================================ loans */
 
     /** loan => balance (from its transactions) */

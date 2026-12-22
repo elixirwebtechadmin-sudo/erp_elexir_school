@@ -51,6 +51,7 @@ main{max-width:1000px;margin:0 auto;padding:16px;display:grid;grid-template-colu
   <a href="<?= esc($base . '/staff/chat', 'attr') ?>" class="noprint" id="chatLink" style="position:relative">Chat<span id="chatN" hidden style="position:absolute;top:-7px;right:-7px;min-width:19px;height:19px;border-radius:99px;background:#FFD166;color:#1b1b1b;font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 5px"></span></a>
   <?php if (! empty($panel)): ?><a href="<?= esc($base . '/admin', 'attr') ?>" class="noprint">Office panel</a><?php endif ?>
   <a href="<?= esc($base . '/staff/diary', 'attr') ?>" class="noprint">Class diary</a>
+  <a href="<?= esc($base . '/staff/leave', 'attr') ?>" class="noprint">My leave</a>
   <a href="<?= esc($base . '/staff/items', 'attr') ?>" class="noprint">My items</a>
   <button type="button" onclick="window.print()" class="noprint">Print</button>
   <a href="<?= esc($base . '/logout', 'attr') ?>" id="out">Sign out</a>

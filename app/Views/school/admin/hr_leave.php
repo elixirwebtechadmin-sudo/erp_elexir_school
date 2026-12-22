@@ -23,7 +23,7 @@
     <div class="field"><select id="fUser" aria-label="Staff"><option value="">All staff</option><?php foreach ($staff as $s): ?><option value="<?= $s['id'] ?>"><?= esc($s['name']) ?></option><?php endforeach ?></select></div>
     <div class="field"><select id="fType" aria-label="Leave type"><option value="">All types</option><?php foreach ($types as $t): ?><option value="<?= $t['id'] ?>"><?= esc($t['name']) ?></option><?php endforeach ?></select></div>
     <div class="field"><select id="fMonth" aria-label="Month"><option value="">Whole session</option><?php foreach ($months as $m): ?><option value="<?= $m['key'] ?>"><?= esc($m['label']) ?></option><?php endforeach ?></select></div>
-    <div class="field"><select id="fStatus" aria-label="Status"><option value="approved">Approved</option><option value="cancelled">Cancelled</option><option value="all">All</option></select></div>
+    <div class="field"><select id="fStatus" aria-label="Status"><option value="approved">Approved</option><option value="pending">Waiting for approval</option><option value="rejected">Rejected</option><option value="cancelled">Cancelled</option><option value="all">All</option></select></div>
   </div>
   <div id="eTable"></div>
 </section>
@@ -59,7 +59,7 @@
       { key: 'from_date', label: 'Dates', render: function (r) { return INV.date(r.from_date) + (r.to_date !== r.from_date ? ' – ' + INV.date(r.to_date) : '') + (+r.half_day ? ' <span class="pill blue">Half day</span>' : ''); } },
       { key: 'days', label: 'Days', render: function (r) { return '<b>' + (+r.days) + '</b>'; } },
       { key: 'reason', label: 'Reason', render: function (r) { return esc(r.reason || '—') + '<div class="iv-small iv-muted">by ' + esc(r.created_name || '—') + ' · ' + INV.when(r.created_at) + '</div>'; } },
-      { key: 'x', label: '', sortable: false, render: function (r) { return r.status === 'approved' ? '<button type="button" class="btn btn-ghost" data-action="cancel" style="color:var(--c-red)">Cancel</button>' : '<span class="pill">Cancelled</span>'; } }
+      { key: 'x', label: '', sortable: false, render: function (r) { return r.status === 'approved' ? '<button type="button" class="btn btn-ghost" data-action="cancel" style="color:var(--c-red)">Cancel</button>' : r.status === 'pending' ? '<a class="btn btn-ghost" href="' + <?= $J($base . '/leave-requests') ?> + '">Waiting – open</a>' : '<span class="pill">' + (r.status === 'rejected' ? 'Rejected' : 'Cancelled') + '</span>'; } }
     ] });
   dt.on('action', function (e) {
     if (e.action === 'cancel') U.confirm({ title: 'Cancel this leave?', text: e.row.name + ' · ' + e.row.code + ' · ' + (+e.row.days) + ' day(s). The days go back to the balance.', danger: true, confirmText: 'Cancel leave' })
