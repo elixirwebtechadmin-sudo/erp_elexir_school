@@ -11,12 +11,18 @@
     </tbody></table></div><?php endif ?>
   </section>
 <?php endforeach ?>
-<?php if (! $exams && ! $coming): ?><div class="card empty">Results will show here once the school publishes them.</div><?php endif ?>
-<?php foreach ($exams as $x): $o = array_sum(array_column($x['subjects'], 'marks_obtained')); $m = array_sum(array_column($x['subjects'], 'max_marks')); $p = $m ? round($o / $m * 100, 1) : 0; ?>
+<?php if (! empty($cards)): ?>
+  <section class="card green"><div class="card-head"><span class="hic"><?= ic('report') ?></span><h2>Report cards<small>Open to view, print or save as PDF</small></h2></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><?php foreach ($cards as $rc): ?><a class="btn btn-brand" target="_blank" rel="noopener" href="<?= esc($base . '/report-card/' . $rc['key'], 'attr') ?>"><?= ic('download') ?><?= esc($rc['name']) ?></a><?php endforeach ?></div>
+  </section>
+<?php endif ?>
+<?php if (! $exams && ! $coming && empty($cards)): ?><div class="card empty">Results will show here once the school publishes them.</div><?php endif ?>
+<?php foreach ($exams as $x): $cnt = array_filter($x['subjects'], static fn ($s) => ! in_array($s['status'] ?? 'P', ['ML', 'EX'], true) && ($s['marks_obtained'] !== null || ($s['status'] ?? '') === 'AB'));
+    $o = array_sum(array_map(static fn ($s) => (float) $s['marks_obtained'], $cnt)); $m = array_sum(array_map(static fn ($s) => (float) $s['max_marks'], $cnt)); $p = $m ? round($o / $m * 100, 1) : 0; ?>
   <section class="card purple">
     <div class="card-head"><span class="hic"><?= ic('trophy') ?></span><h2><?= esc($x['name']) ?><small><?= $x['date'] ? d_fmt($x['date']) : '' ?></small></h2><span class="pill <?= $p >= 75 ? 'green' : ($p >= 50 ? 'orange' : 'red') ?>" style="margin-left:auto"><?= $p ?>%</span></div>
     <div class="table-wrap"><table class="simple-table"><thead><tr><th>Subject</th><th style="text-align:right">Marks</th><th style="text-align:right">Out of</th><th>Grade</th></tr></thead><tbody>
-      <?php foreach ($x['subjects'] as $s): ?><tr><td><?= esc($s['subject']) ?></td><td style="text-align:right"><b><?= (float) $s['marks_obtained'] ?></b></td><td style="text-align:right"><?= (float) $s['max_marks'] ?></td><td><?= esc($s['grade'] ?? '—') ?></td></tr><?php endforeach ?>
+      <?php foreach ($x['subjects'] as $s): ?><tr><td><?= esc($s['subject']) ?></td><td style="text-align:right"><b><?= ($s['status'] ?? 'P') !== 'P' ? esc($s['status']) : (float) $s['marks_obtained'] ?></b></td><td style="text-align:right"><?= (float) $s['max_marks'] ?></td><td><?= esc($s['grade'] ?? '—') ?></td></tr><?php endforeach ?>
       <tr><td><b>Total</b></td><td style="text-align:right"><b><?= (float) $o ?></b></td><td style="text-align:right"><?= (float) $m ?></td><td></td></tr>
     </tbody></table></div>
   </section>

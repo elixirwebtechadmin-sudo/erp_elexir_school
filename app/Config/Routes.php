@@ -248,6 +248,22 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->post('fees/deposits/refund/(:num)/cancel', 'Deposits::cancel/$1/$2');
     $routes->get('fees/deposits/voucher/(:num)', 'Deposits::voucher/$1/$2');
     // Exams & hall tickets
+    $routes->get('exams/marks', 'Marks::index/$1');
+    $routes->get('exams/marks/data', 'Marks::data/$1');
+    $routes->post('exams/marks/save', 'Marks::save/$1');
+    $routes->get('exams/marks/export', 'Marks::export/$1');
+    $routes->post('exams/marks/import', 'Marks::import/$1');
+    $routes->get('exams/marks/consolidated', 'Marks::consolidated/$1');
+    $routes->get('exams/co', 'ReportCardsController::co/$1');
+    $routes->get('exams/co/data', 'ReportCardsController::coData/$1');
+    $routes->post('exams/co/save', 'ReportCardsController::coSave/$1');
+    $routes->get('exams/report-setup', 'ReportCardsController::setup/$1');
+    $routes->post('exams/report-setup/settings', 'ReportCardsController::saveSettings/$1');
+    $routes->post('exams/report-setup/exam', 'ReportCardsController::saveExam/$1');
+    $routes->post('exams/report-setup/scale', 'ReportCardsController::saveScale/$1');
+    $routes->get('exams/report-cards', 'ReportCardsController::cards/$1');
+    $routes->get('exams/report-cards/list', 'ReportCardsController::cardList/$1');
+    $routes->get('exams/report-cards/print', 'ReportCardsController::print/$1');
     $routes->get('exams', 'Exams::index/$1');
     $routes->post('exams/save', 'Exams::save/$1');
     $routes->post('exams/(:num)/delete', 'Exams::delete/$1/$2');
@@ -543,6 +559,7 @@ $routes->group('s/(:segment)/parent', ['namespace' => 'App\Controllers\Family', 
     $routes->get('attendance', 'Pages::attendance/$1');
     $routes->get('results', 'Pages::results/$1');
     $routes->get('fees', 'Pages::fees/$1');
+    $routes->get('report-card/(t\d|final)', 'Pages::reportCard/$1/$2');                                 // report card opened to parents
     $routes->get('hall-ticket/(:num)', 'Pages::hallTicket/$1/$2');                                     // published exam: download the hall ticket
     $routes->get('activities', 'Activities::index/$1');                                              // optional activity fees: see, pay by UPI
     $routes->post('activities/(:num)/pay', 'Activities::pay/$1/$2');

@@ -231,6 +231,15 @@ A multi-school ERP on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**. It h
 - **Hall Tickets**: students of the exam’s classes with hall ticket no., fees due, held / released and printed; print all shown, chosen students, or one; release a held ticket (with a reason) or hold it again. Two tickets to an A4 page; held ones are left out of a print. Every print (office or parent) is logged.
 - Parents: Exams & Results shows a published exam’s papers and a **Hall ticket** button (or “on hold” with the amount due).
 
+### Marks entry & report cards
+- **Report Card Setup**: mark each exam as a *term exam* (and which term) or a *monthly test*; optional weight %, default max marks, **lock marks** when final, **publish results** to parents. Terms with dates (for attendance) and annual weight (e.g. 50 / 50). Grade scale (CBSE 8-point by default) and co-scholastic grades (A / B / C), pass % per subject, result lines, rank on/off, grade points, three signature labels, “grades only” classes (e.g. pre-primary) and which report cards parents may open.
+- **Marks Entry**: exam + class → a grid of students × subjects with the max marks row. Type marks, **AB** (absent, counts 0), **ML** (medical) or **EX** (exempt) – ML / EX are left out of the total. Enter / arrow keys move between cells; marks above the max are refused. **Download sheet** / **Import** (CSV, blank cells keep what is saved), **All marks of class** and **Monthly marks** exports.
+- **Who can enter marks**: teachers enter only the subjects assigned to them in Configuration → Subject Teachers (the column shows the subject teacher’s name). Every subject / class teacher gets *Marks Entry (own subjects)* automatically (set it to “none” in Roles & Permissions to stop it); a “Marks entry” link shows in the staff portal. The special permission **Marks Entry (all subjects)** lets chosen staff enter and correct every subject and class. Co-Scholastic & Remarks is open to the class teacher of the class.
+- **Co-Scholastic & Remarks**: per term – co-scholastic grades (fill a whole column at once), class teacher’s remark, height, weight; attendance is taken from daily attendance between the term dates (type a number only to override). “Annual” holds the remark for the annual card.
+- **Report Cards**: Term n, Annual (all terms with weights) or Monthly (tick the tests). List with %, grade, rank, result and subjects with missing marks; print all, the ticked ones or one – one A4 page per student with photo, exam-wise marks, totals, %, grade, co-scholastic grades, attendance, height / weight, remark, result and signatures.
+- Term total = sum of the term’s exams (e.g. PT 10 + Notebook 5 + Enrichment 5 + Half Yearly 80); when every exam of the term has a weight, marks are scaled to those weights.
+- **Parents** see only published exam results, and can open a report card once it is ticked under “Parents can open the report card of”.
+
 ### HR & Payroll
 
 Salary months are the school's session months (Fee Management → Fee Months order), April–March by default.

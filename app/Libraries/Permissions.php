@@ -30,7 +30,9 @@ class Permissions
         'communication' => ['Communication', ['Communication'], ['#^comm(/|$)#'], 'Circulars, notices, homework, diary, messages'],
         'library'       => ['Library', ['Library Mgmt'], ['#^library(/|$)#'], 'Books, issue / return, e-books'],
         'staff_connect' => ['Staff Chat (manage)', ['Staff Connect'], ['#^staff-chat(/|$)#'], 'Chat as the office, chat groups, chat log'],
-        'exams'         => ['Exams & Hall Tickets', ['Exam Management'], ['#^exams(/|$)#'], 'Exams, subject / date of papers, exam timetable, hall tickets'],
+        'marks_entry'   => ['Marks Entry (own subjects)', ['Marks Entry', 'Co-Scholastic & Remarks'], ['#^exams/(marks|co)(/|$)#'], 'Subject teachers enter marks of only the subjects they teach (Configuration → Subject Teachers); class teachers enter co-scholastic grades & remarks of their class. Given automatically to every subject / class teacher – set “none” to stop it'],
+        'marks_all'     => ['Marks Entry (all subjects)', ['Marks Entry', 'Co-Scholastic & Remarks'], ['#^exams/(marks|co)(/|$)#'], 'Special permission: enter and correct marks, co-scholastic grades and remarks of every subject and class'],
+        'exams'         => ['Exams & Hall Tickets', ['Exam Management'], ['#^exams(/|$)#'], 'Exams, subject / date of papers, exam timetable, hall tickets, marks, report card setup and printing'],
         'leave_approve' => ['Staff Leave Requests', ['Leave Requests'], ['#^leave-requests(/|$)#'], 'Leave applied by staff in their portal; “full” = approve / reject'],
         'payroll'       => ['HR & Payroll', ['HR and Payroll', 'Salary Slip'], ['#^hr(/|$)#'], 'Leave, salary heads & structures, loans & advances, monthly salary, payment, reports, bank / EPF files'],
         'syllabus'      => ['Syllabus & Class Diary', ['Syllabus'], ['#^syllabus(/|$)#'], 'Syllabus setup, progress, daily lesson report, lesson calendar; "full" can fill periods for any teacher'],
@@ -76,12 +78,21 @@ class Permissions
                 $out[$r['module']] = $r['level'];
             }
         }
+        $none = [];
         foreach ($this->db->table('user_permissions')->where('user_id', $userId)->get()->getResultArray() as $r) {
+            $r['level'] === 'none' && $none[$r['module']] = 1;
             if ($r['level'] === 'none') {
                 unset($out[$r['module']]);
             } else {
                 $out[$r['module']] = $r['level'];
             }
+        }
+
+        // subject / class teachers enter marks for their own subjects without being given the module (unless switched off for them)
+        if (! isset($out['marks_entry']) && ! isset($none['marks_entry'])
+            && ($this->db->table('subject_teachers')->where(['school_id' => $schoolId, 'user_id' => $userId])->countAllResults()
+                || $this->db->table('class_teachers')->where(['school_id' => $schoolId, 'user_id' => $userId])->countAllResults())) {
+            $out['marks_entry'] = 'full';
         }
 
         return array_intersect_key($out, self::MODULES + self::SPECIAL);
@@ -204,13 +215,31 @@ class Permissions
         return false;
     }
 
+    /** A menu item inside a group: its own module if it has one, else the group's */
+    public static function itemAllowed(string $label, bool $group): bool
+    {
+        if (self::$current === null) {
+            return true;
+        }
+        if (in_array($label, self::ADMIN_ONLY, true)) {
+            return false;
+        }
+        foreach (self::MODULES as $k => $m) {
+            if (in_array($label, $m[1], true) && isset(self::$current[$k])) {
+                return true;
+            }
+        }
+
+        return $group;
+    }
+
     /** First page a staff member can open (when the dashboard isn't theirs) */
     public static function firstPath(array $perms): ?string
     {
         $first = [
             'dashboard' => '', 'calendar' => 'calendar', 'configuration' => 'config', 'admission' => 'admission', 'students' => 'students', 'staff' => 'staff', 'promotion' => 'promotion',
             'fees' => 'fees/collect', 'activity_fees' => 'activities/collect', 'transport' => 'transport/report', 'hostel' => 'hostel/students', 'attendance' => 'attendance/mark/class',
-            'communication' => 'comm/compose', 'library' => 'library/issue', 'staff_connect' => 'staff-chat', 'timetable' => 'tt/view/class', 'syllabus' => 'syllabus/progress', 'payroll' => 'hr/salary', 'leave_approve' => 'leave-requests', 'exams' => 'exams/tickets', 'misc' => 'misc/sale', 'tools' => 'inv/issue', 'reports' => 'activity',
+            'communication' => 'comm/compose', 'library' => 'library/issue', 'staff_connect' => 'staff-chat', 'timetable' => 'tt/view/class', 'syllabus' => 'syllabus/progress', 'payroll' => 'hr/salary', 'leave_approve' => 'leave-requests', 'exams' => 'exams/tickets', 'marks_entry' => 'exams/marks', 'marks_all' => 'exams/marks', 'misc' => 'misc/sale', 'tools' => 'inv/issue', 'reports' => 'activity',
         ];
         foreach (array_keys(self::MODULES) as $k) {
             if (isset($perms[$k])) {

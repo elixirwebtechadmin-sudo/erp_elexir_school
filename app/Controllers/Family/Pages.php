@@ -21,8 +21,8 @@ class Pages extends BaseFamily
     {
         $exams = [];
         if ($this->enrollment) {
-            foreach ($this->db->query('SELECT x.id, x.name exam, x.starts_on, s.name subject, r.marks_obtained, r.max_marks, r.grade
-                FROM exam_results r JOIN exams x ON x.id = r.exam_id JOIN subjects s ON s.id = r.subject_id
+            foreach ($this->db->query('SELECT x.id, x.name exam, x.starts_on, s.name subject, r.marks_obtained, r.max_marks, r.grade, r.status
+                FROM exam_results r JOIN exams x ON x.id = r.exam_id AND x.results_published = 1 JOIN subjects s ON s.id = r.subject_id
                 WHERE r.enrollment_id = ? ORDER BY x.starts_on DESC, s.name', [$this->enrollment['id']])->getResultArray() as $r) {
                 $exams[$r['id']]['name']       = $r['exam'];
                 $exams[$r['id']]['date']       = $r['starts_on'];
@@ -30,7 +30,46 @@ class Pages extends BaseFamily
             }
         }
 
-        return $this->render('results', ['title' => 'Exams & Results', 'page' => 'results', 'exams' => $exams, 'coming' => $this->comingExams()]);
+        return $this->render('results', ['title' => 'Exams & Results', 'page' => 'results', 'exams' => $exams, 'coming' => $this->comingExams(), 'cards' => $this->reportCards()]);
+    }
+
+    /** Report cards the school has opened to parents: [['key' => 't1', 'name' => 'Term 1'], …] */
+    protected function reportCards(): array
+    {
+        if (! $this->enrollment) {
+            return [];
+        }
+        $s   = (new \App\Libraries\ReportCards($this->db, (int) $this->school['id'], (int) $this->enrollment['session_id']))->settings();
+        $out = [];
+        foreach ($s['terms'] as $t) {
+            in_array('t' . $t['no'], (array) $s['published'], true) && $out[] = ['key' => 't' . $t['no'], 'name' => $t['name']];
+        }
+        in_array('final', (array) $s['published'], true) && $out[] = ['key' => 'final', 'name' => 'Annual'];
+
+        return $out;
+    }
+
+    /** The child's report card, when the school has opened it to parents */
+    public function reportCard(string $slug, string $key)
+    {
+        if (! in_array($key, array_column($this->reportCards(), 'key'), true) || empty($this->enrollment['section_id'])) {
+            return redirect()->to($this->url('results'))->with('error', 'This report card is not available yet.');
+        }
+        $rc   = new \App\Libraries\ReportCards($this->db, (int) $this->school['id'], (int) $this->enrollment['session_id']);
+        $type = $key === 'final' ? ['final'] : ['term', (int) substr($key, 1)];
+        $d    = $rc->cards((int) $this->enrollment['section_id'], $type, [(int) $this->enrollment['id']]);
+        if (empty($d['cards'])) {
+            return redirect()->to($this->url('results'))->with('error', 'This report card is not available yet.');
+        }
+        $tns = [];
+        foreach ($d['settings']['terms'] as $t) {
+            $tns[(int) $t['no']] = $t['name'];
+        }
+        $sign = $this->db->table('id_card_settings')->select('signature_url')->where(['school_id' => $this->school['id'], 'kind' => 'student'])->get()->getRow()->signature_url ?? null;
+        $ses  = $this->db->table('academic_sessions')->select('id, label')->where('id', $this->enrollment['session_id'])->get()->getRowArray();
+
+        return view('school/report_card_print', ['school' => $this->school, 'session' => $ses, 'd' => $d, 'type' => $type, 'title' => $type[0] === 'final' ? 'Annual' : ($tns[$type[1]] ?? 'Term'), 'termNames' => $tns,
+            'sign' => $sign, 'gradesOnly' => in_array((int) $d['section']['class_id'], array_map('intval', (array) $d['settings']['grades_only']), true), 'parent' => true]);
     }
 
     /** Published exams of the child's class (not finished more than 15 days ago): papers and hall ticket state */
