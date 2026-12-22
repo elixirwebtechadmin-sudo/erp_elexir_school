@@ -216,16 +216,20 @@ $menu = array_values(array_filter(array_map(static function ($m) use ($working) 
 
     return $m[2] ? $m : null;
 }, $menu)));
-// staff (not school admins): only the modules they were given (an item with its own module counts on its own)
-$menu = array_values(array_filter(array_map(static function ($m) {
-    $g = \App\Libraries\Permissions::menuAllowed($m[0]);
-    if (! isset($m[2])) {
-        return $g ? $m : null;
-    }
-    $m[2] = array_values(array_filter($m[2], static fn ($s) => \App\Libraries\Permissions::itemAllowed($s, $g)));
+// staff (not school admins): only the pages they may open (by the page's own path, so an item never shows that would then say "no access")
+if (\App\Libraries\Permissions::$current !== null) {
+    $menu = array_values(array_filter(array_map(static function ($m) use ($working) {
+        if (! isset($m[2])) {
+            return \App\Libraries\Permissions::pathAllowed((string) ($working[$m[0]] ?? '')) && ! in_array($m[0], \App\Libraries\Permissions::ADMIN_ONLY, true) ? $m : null;
+        }
+        if (in_array($m[0], \App\Libraries\Permissions::ADMIN_ONLY, true)) {
+            return null;
+        }
+        $m[2] = array_values(array_filter($m[2], static fn ($s) => ! in_array($s, \App\Libraries\Permissions::ADMIN_ONLY, true) && \App\Libraries\Permissions::pathAllowed((string) ($working[$s] ?? ''))));
 
-    return $m[2] ? $m : null;
-}, $menu)));
+        return $m[2] ? $m : null;
+    }, $menu)));
+}
 $isStaffUser = \App\Libraries\Permissions::$current !== null;
 $href = static function (string $label) use ($working, $base, $slugify) {
     return isset($working[$label]) ? rtrim($base . '/' . $working[$label], '/') : $base . '/m/' . $slugify($label);

@@ -23,20 +23,20 @@ class Permissions
         'staff'         => ['Staff', ['Staff Mgmt'], ['#^(staff|import/staff|logins-staff|idcards/(staff|list/staff|print/staff|design/staff))(/|$)#'], 'Staff records, designations, import, ID cards'],
         'promotion'     => ['Promotion', ['Promotion'], ['#^(promotion|staff-promotion)(/|$)#'], 'Student and staff promotion'],
         'fees'          => ['Fee Management', ['Fee Management'], ['#^fees(/|$)#'], 'Collect fees, receipts, structure, concessions, dues'],
+        'fee_reports'   => ['Fee Reports', ['Fee Reports'], ['#^fee-reports(/|$)#'], 'Yearly / monthly fee, due, paid, daily collection, voucher, cancelled, headwise, concession and bus reports, U-DISE enrolment'],
         'activity_fees' => ['Activity Fees', ['Activity Fees'], ['#^activities(/|$)#'], 'Optional activities, collection, parent payments'],
         'transport'     => ['Transport', ['Transport Mgmt'], ['#^transport(/|$)#'], 'Areas, buses, trips, students, transport fees'],
         'hostel'        => ['Hostel', ['Hostel Mgmt'], ['#^hostel(/|$)#'], 'Buildings, rooms, beds, hostel fees'],
         'attendance'    => ['Attendance', ['Attendance Mgmt', 'Bus Attendance', 'Hostel Attendance'], ['#^attendance(/|$)#'], 'Class, bus and hostel attendance and reports'],
         'communication' => ['Communication', ['Communication'], ['#^comm(/|$)#'], 'Circulars, notices, homework, diary, messages'],
         'library'       => ['Library', ['Library Mgmt'], ['#^library(/|$)#'], 'Books, issue / return, e-books'],
-        'staff_connect' => ['Staff Chat (manage)', ['Staff Connect'], ['#^staff-chat(/|$)#'], 'Chat as the office, chat groups, chat log'],
-        'marks_entry'   => ['Marks Entry (own subjects)', ['Marks Entry', 'Co-Scholastic & Remarks'], ['#^exams/(marks|co)(/|$)#'], 'Subject teachers enter marks of only the subjects they teach (Configuration → Subject Teachers); class teachers enter co-scholastic grades & remarks of their class. Given automatically to every subject / class teacher – set “none” to stop it'],
-        'fee_reports'   => ['Fee Reports', ['Fee Reports'], ['#^fee-reports(/|$)#'], 'Yearly / monthly fee, due, paid, daily collection, voucher, cancelled, headwise, concession and bus reports, U-DISE enrolment'],
-        'marks_unlock'  => ['Unlock Submitted Marks', ['Marks Entry'], ['#^exams/marks(/|$)#'], 'Special permission: see marks of every class and unlock final-submitted marks so the subject teacher can correct them (give “Marks Entry (all subjects)” too if this staff should also type marks)'],
-        'marks_all'     => ['Marks Entry (all subjects)', ['Marks Entry', 'Co-Scholastic & Remarks'], ['#^exams/(marks|co)(/|$)#'], 'Special permission: enter and correct marks, co-scholastic grades and remarks of every subject and class'],
         'exams'         => ['Exams & Hall Tickets', ['Exam Management'], ['#^exams(/|$)#'], 'Exams, subject / date of papers, exam timetable, hall tickets, marks, report card setup and printing'],
+        'marks_entry'   => ['Marks Entry (own subjects)', ['Marks Entry', 'Co-Scholastic & Remarks'], ['#^exams/(marks|co)(/|$)#'], 'Subject teachers enter marks of only the subjects they teach (Configuration → Subject Teachers); class teachers enter co-scholastic grades & remarks of their class. Given automatically to every subject / class teacher – set “none” to stop it'],
+        'marks_all'     => ['Marks Entry (all subjects)', ['Marks Entry', 'Co-Scholastic & Remarks'], ['#^exams/(marks|co)(/|$)#'], 'Special permission: enter and correct marks, co-scholastic grades and remarks of every subject and class'],
+        'marks_unlock'  => ['Unlock Submitted Marks', ['Marks Entry'], ['#^exams/marks(/|$)#'], 'Special permission: see marks of every class and unlock final-submitted marks so the subject teacher can correct them (give “Marks Entry (all subjects)” too if this staff should also type marks)'],
         'leave_approve' => ['Staff Leave Requests', ['Leave Requests'], ['#^leave-requests(/|$)#'], 'Leave applied by staff in their portal; “full” = approve / reject'],
         'payroll'       => ['HR & Payroll', ['HR and Payroll', 'Salary Slip'], ['#^hr(/|$)#'], 'Leave, salary heads & structures, loans & advances, monthly salary, payment, reports, bank / EPF files'],
+        'staff_connect' => ['Staff Chat (manage)', ['Staff Connect'], ['#^staff-chat(/|$)#'], 'Chat as the office, chat groups, chat log'],
         'syllabus'      => ['Syllabus & Class Diary', ['Syllabus'], ['#^syllabus(/|$)#'], 'Syllabus setup, progress, daily lesson report, lesson calendar; "full" can fill periods for any teacher'],
         'timetable'     => ['Timetable', ['Timetable Setup', 'Timetable'], ['#^tt(/|$)#'], 'Timetable setup, generate, edit, substitutes'],
         'misc'          => ['Misc. Account', ['Misc. Account'], ['#^misc(/|$)#'], 'Deposit / non-deposit items, purchase, sale, reports'],
@@ -194,6 +194,52 @@ class Permissions
         }
 
         return null;
+    }
+
+    /** Every module whose paths cover a request path (a page can belong to more than one, e.g. marks entry) */
+    public static function modulesFor(string $path): array
+    {
+        $out = [];
+        foreach (self::MODULES as $k => $m) {
+            foreach ($m[2] as $re) {
+                if (preg_match($re, $path)) {
+                    $out[] = $k;
+                    break;
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * The best level the current user has for a path: 'full' | 'view' | null (no access); '*' = open to all panel users.
+     * Admins (no $current) always get 'full'.
+     */
+    public static function levelForPath(string $path, bool $isGet): ?string
+    {
+        if (self::$current === null) {
+            return 'full';
+        }
+        if (self::moduleFor($path, $isGet) === '*') {
+            return '*';
+        }
+        $best = null;
+        foreach (self::modulesFor($path) as $k) {
+            $l = self::$current[$k] ?? null;
+            $l === 'full' && $best = 'full';
+            $l === 'view' && $best === null && $best = 'view';
+        }
+
+        return $best;
+    }
+
+    /** May the current user open this page (menu items are shown only when they can) */
+    public static function pathAllowed(string $path): bool
+    {
+        $path = trim((string) preg_replace('/[#?].*$/', '', $path), '/');
+
+        return self::levelForPath($path, true) !== null;
     }
 
     /** May the current request's user see this menu group / item? */

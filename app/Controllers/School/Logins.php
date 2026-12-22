@@ -179,6 +179,9 @@ class Logins extends BaseSchool
     /** Set the sign-in email (username) of a staff member */
     public function staffUsername(string $slug)
     {
+        if (\App\Libraries\Permissions::$current !== null) {
+            return $this->json(['error' => 'Only the school admin can reset a salary-slip password.']);
+        }
         $id = (int) $this->request->getPost('id');
         $u  = $this->users('staff', [$id])[0] ?? null;
         $em = strtolower(trim((string) $this->request->getPost('username')));
@@ -199,6 +202,9 @@ class Logins extends BaseSchool
     /** Clear a staff member's salary-slip password (they set a new one after confirming their sign-in password) */
     public function slipReset(string $slug)
     {
+        if (\App\Libraries\Permissions::$current !== null) {
+            return $this->json(['error' => 'Only the school admin can reset a salary-slip password.']);
+        }
         $id = (int) $this->request->getPost('id');
         $u  = $this->users('staff', [$id])[0] ?? null;
         if (! $u) {

@@ -215,6 +215,9 @@ A multi-school ERP on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**. It h
   - **Classes & sections** per person: **All classes**, **their class-teacher & subject-teacher sections** (follows Class Teacher / Subject Teachers automatically), or **chosen classes & sections**.
   - **🔒 View student & parent phone numbers** – a special permission (by designation or person). Without it, numbers show as `•••••••210` in lists, profiles, searches and CSV exports, and editing a student keeps the stored numbers.
 - Staff open the panel from **Office panel** on their timetable page. They see only their modules in the menu; "View" pages show a *View only* note and changes are refused by the server; other pages are refused. With a class scope they only get their sections' students (student lists and profiles, attendance marking and reports, fee and activity-fee collection, messages to classes / students, sale buyer search) and see a note saying so.
+- **Modules now include** Fee Reports, Exams & Hall Tickets, Marks Entry (own subjects – given automatically to subject / class teachers), Marks Entry (all subjects), Unlock Submitted Marks, Staff Leave Requests, HR & Payroll and Syllabus. Everyone who had Fee Management was given Fee Reports at the same level when it was added (migration 46).
+- A page that belongs to more than one module (e.g. Marks Entry: own subjects / all subjects / unlock / exams) opens with any of them, at the best level given. The menu shows a staff member only the pages they can actually open (e.g. Student Mgmt without Admission hides Add Student / Add Sibling).
+- Salary-slip password reset, Login Mgmt and Roles & Permissions are school-admin only.
 - Login Mgmt and Roles & Permissions stay with school admins. Staff with the Staff module can't change school admins or their own record; only admins (or full Configuration) can change the session for the whole school; a school holiday needs access to all classes.
 
 ### Fee Reports

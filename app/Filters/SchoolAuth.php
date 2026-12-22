@@ -70,7 +70,11 @@ class SchoolAuth implements FilterInterface
         if ($mod === '*') {
             return null;
         }
-        $lvl = $mod ? ($perms[$mod] ?? null) : null;
+        $lvl = null;   // best level among every module that covers this page
+        foreach (\App\Libraries\Permissions::modulesFor($sub) as $k) {
+            ($perms[$k] ?? null) === 'full' && $lvl = 'full';
+            ($perms[$k] ?? null) === 'view' && $lvl === null && $lvl = 'view';
+        }
         if ($lvl === 'full' || ($lvl === 'view' && $isGet)) {
             return null;
         }
