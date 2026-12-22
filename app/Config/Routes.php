@@ -338,6 +338,8 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->post('hr/pay', 'HrPayroll::payNow/$1');
     $routes->post('hr/pay/(:num)/undo', 'HrPayroll::unpay/$1/$2');
     $routes->get('hr/report', 'HrPayroll::report/$1');
+    $routes->get('hr/salary-slips', 'HrPayroll::slips/$1');                                          // Salary Slip menu: find & print slips
+    $routes->get('hr/salary-slips/data', 'HrPayroll::slipsData/$1');
     $routes->get('hr/report/staff', 'HrPayroll::staffYear/$1');
     $routes->get('hr/payslips', 'HrPayroll::payslips/$1');
     $routes->get('hr/bank', 'HrPayroll::bank/$1');

@@ -147,7 +147,7 @@ $working = [   // menu items that work today → their pages; everything else op
     'Pay Salary'        => 'hr/pay',
     'Salary Report'     => 'hr/report',
     'Bank & EPF Files'  => 'hr/bank',
-    'Salary Slip'       => 'hr/report',
+    'Salary Slip'       => 'hr/salary-slips',
     'My Periods'        => 'my-periods',
     'Syllabus Setup'    => 'syllabus',
     'Syllabus Progress' => 'syllabus/progress',
@@ -339,7 +339,7 @@ $color = preg_match('/^#[0-9A-Fa-f]{6}$/', (string) ($school['brand_color'] ?? '
     <nav class="nav admin-nav" id="adminNav" aria-label="Main navigation">
       <?php foreach ($menu as $m):
           [$label, $icon] = $m; $subs = $m[2] ?? null; ?>
-        <?php if (! $subs): $h = $href($label); $on = ($label === 'Dashboard' && $page === 'dashboard') || ($label === 'My Profile' && $page === 'profile') || ($label === 'My Periods' && $page === 'my-periods') || ($label === 'Leave Requests' && $page === 'leave-requests') || ($label === 'School Calendar' && $page === 'calendar'); ?>
+        <?php if (! $subs): $h = $href($label); $on = ($label === 'Dashboard' && $page === 'dashboard') || ($label === 'My Profile' && $page === 'profile') || ($label === 'My Periods' && $page === 'my-periods') || ($label === 'Leave Requests' && $page === 'leave-requests') || ($label === 'Salary Slip' && $page === 'hr-slips') || ($label === 'School Calendar' && $page === 'calendar'); ?>
           <a href="<?= esc($h, 'attr') ?>" class="nav-item<?= $on ? ' active' : '' ?>" data-title="<?= esc($label, 'attr') ?>"<?= $on ? ' aria-current="page"' : '' ?>><?= ic($icon) ?><span class="nl"><?= esc($label) ?></span><?php if ($label === 'Leave Requests' && ($lrN = (int) db_connect()->table('staff_leaves')->where(['school_id' => $school['id'], 'status' => 'pending'])->countAllResults())): ?><span class="nav-badge" title="Waiting for approval" style="margin-left:auto;min-width:20px;height:20px;border-radius:99px;background:#FFD166;color:#1b1b1b;font-size:11px;font-weight:800;display:inline-grid;place-items:center;padding:0 6px"><?= $lrN > 99 ? '99+' : $lrN ?></span><?php endif ?><?= isset($working[$label]) ? '' : '<span class="soon-dot" title="Coming soon"></span>' ?></a>
         <?php else:
             $activeSub = null;

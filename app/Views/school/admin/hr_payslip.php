@@ -35,7 +35,8 @@ tfoot td{font-weight:800;border-top:1.5px solid #999}
     $ded  = array_values(array_filter($r['lines'], static fn ($l) => $l['kind'] !== 'earning'));
     $acct = $r['bank_account'] ? str_repeat('•', max(0, strlen($r['bank_account']) - 4)) . substr($r['bank_account'], -4) : '—';
 ?>
-  <article class="slip">
+  <article class="slip"<?= ($r['status'] ?? '') === 'draft' ? ' style="position:relative"' : '' ?>>
+    <?php if (($r['status'] ?? '') === 'draft'): ?><span style="position:absolute;top:40%;left:50%;transform:translate(-50%,-50%) rotate(-18deg);font-size:64px;font-weight:900;color:rgba(185,28,28,.12);letter-spacing:.2em;pointer-events:none">DRAFT</span><?php endif ?>
     <div class="hd">
       <?php if ($school['logo_url']): ?><img src="<?= base_url($school['logo_url']) ?>" alt=""><?php endif ?>
       <div class="t"><b><?= esc($school['name']) ?></b><small><?= esc(trim(($school['address'] ?? '') . ', ' . $school['city'], ', ')) ?></small></div>

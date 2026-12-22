@@ -273,6 +273,9 @@ Salary months are the school's session months (Fee Management → Fee Months ord
 - **Salary Report**: register with every head and totals (download), one person's salary through the session, printable **payslips** (two to a page, amount in words, loan and leave balance) and **payment vouchers**.
 - **Bank & EPF files**: same bank (with a debit line for the school's account), other banks (NEFT), HDFC bulk upload, BOB within / other banks, and the **EPF ECR** text file (UAN, gross, EPF / EPS / EDLI wages, contributions, NCP days). Staff without account / IFSC / UAN are listed as left out. Bank templates differ between branches – share a sample if yours needs another layout.
 
+### Salary Slip (admin menu)
+- The **Salary Slip** item at the bottom of the menu opens its own page (**/admin/hr/salary-slips**), separate from HR and Payroll → Salary Report: choose the month, filter by status / department, see staff, paid days, gross, deductions, net and status with totals, and print one slip, the ticked staff or all shown (two slips to an A4 page). Draft salaries print with a faint “DRAFT” mark.
+
 ### My salary slips (staff, second password)
 - Staff open their own slips at **/s/{school}/staff/salary-slips** (link “Salary slips” in the staff portal) – only their own, only months the office has locked or paid; drafts never show.
 - **Two layers**: signed in to the staff portal, then a separate **salary-slip password**. The first time, they confirm their sign-in password and choose a salary-slip password (must differ from the sign-in password). Every visit asks for it again; it stays open for 10 minutes (with a **Lock** button), 5 wrong tries lock it for 15 minutes.

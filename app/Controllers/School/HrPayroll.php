@@ -267,6 +267,25 @@ class HrPayroll extends HrBase
         return $this->page('hr_report', 'Salary Report', 'hr-report', ['heads' => $this->pay()->heads()]);
     }
 
+    /* ============================================================ salary slips (admin) */
+
+    public function slips(string $slug)
+    {
+        return $this->page('hr_slips', 'Salary Slip', 'hr-slips');
+    }
+
+    /** The month's salaries for the slip list: staff, net, status */
+    public function slipsData(string $slug)
+    {
+        $m = $this->monthArg();
+        if (! $m) {
+            return $this->json(['rows' => []]);
+        }
+
+        return $this->json(['month' => $m, 'rows' => array_map(static fn ($r) => ['id' => $r['id'], 'user_id' => $r['user_id'], 'name' => $r['name'], 'code' => $r['employee_code'], 'designation' => $r['designation'], 'department' => $r['department'],
+            'paid_days' => $r['paid_days'], 'gross' => $r['gross'], 'deductions' => $r['deductions'] + $r['recoveries'], 'net' => $r['net'], 'status' => $r['status'], 'paid_on' => $r['paid_on'] ?? null], $this->pay()->monthRows($m['start']))]);
+    }
+
     /** A staff member's salary through the session (all months) */
     public function staffYear(string $slug)
     {
