@@ -490,6 +490,7 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->post('logins/(:segment)/reset', 'Logins::reset/$1/$2');
     $routes->post('logins/(:segment)/status', 'Logins::status/$1/$2');
     $routes->post('logins-staff/username', 'Logins::staffUsername/$1');
+    $routes->post('logins-staff/slip-reset', 'Logins::slipReset/$1');
     $routes->get('library/books', 'Library::books/$1');                                          // library
     $routes->get('library/books/data', 'Library::booksData/$1');
     $routes->post('library/books', 'Library::saveBook/$1');
@@ -545,6 +546,12 @@ $routes->group('s/(:segment)/staff', ['namespace' => 'App\Controllers\Staff', 'f
     $routes->post('my-periods/save', 'Diary::save/$1');
     $routes->post('my-periods/delete', 'Diary::delete/$1');
     $routes->post('attendance/check', 'Attend::check/$1');
+    $routes->get('salary-slips', 'SalarySlips::index/$1');                                              // my salary slips (second password)
+    $routes->post('salary-slips/setup', 'SalarySlips::setup/$1');
+    $routes->post('salary-slips/unlock', 'SalarySlips::unlock/$1');
+    $routes->post('salary-slips/lock', 'SalarySlips::lock/$1');
+    $routes->post('salary-slips/change', 'SalarySlips::change/$1');
+    $routes->get('salary-slips/(:num)', 'SalarySlips::view/$1/$2');
     $routes->get('leave', 'Leave::index/$1');                                                         // my leave: apply, balance, applications
     $routes->post('leave/apply', 'Leave::apply/$1');
     $routes->get('leave/(:num)/doc', 'Leave::doc/$1/$2');                                                 // my leave document

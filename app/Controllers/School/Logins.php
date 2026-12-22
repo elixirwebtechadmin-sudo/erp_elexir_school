@@ -67,6 +67,7 @@ class Logins extends BaseSchool
             $csv    = ['Parent' => 'name', 'Children' => 'children', 'Username (mobile)' => 'username'];
         } else {
             $b = $this->db->table('users u')->select('u.id, u.username, u.status, u.last_login_at, u.password_hash = "" nopw, u.name, u.email, COALESCE(sp.phone, u.phone) phone,
+                (SELECT COUNT(*) FROM staff_payslip_secrets ps WHERE ps.user_id = u.id) slip_set,
                     r.name role, r.role_key, sp.designation, sp.employee_code', false)
                 ->join('roles r', 'r.id = u.role_id')->join('staff_profiles sp', 'sp.user_id = u.id', 'left')
                 ->where('u.school_id', $this->sid())->whereNotIn('r.role_key', ['parent', 'student']);
@@ -193,5 +194,19 @@ class Logins extends BaseSchool
         $this->db->table('users')->where('id', $id)->update(['username' => $em, 'email' => $u['email'] ?: $em]);
 
         return $this->json(['message' => $u['name'] . '’s user ID is now ' . $em . '.']);
+    }
+
+    /** Clear a staff member's salary-slip password (they set a new one after confirming their sign-in password) */
+    public function slipReset(string $slug)
+    {
+        $id = (int) $this->request->getPost('id');
+        $u  = $this->users('staff', [$id])[0] ?? null;
+        if (! $u) {
+            return $this->json(['error' => 'Staff login not found.']);
+        }
+        $this->db->table('staff_payslip_secrets')->where('user_id', $id)->delete();
+        $this->db->table('payslip_access_log')->insert(['school_id' => $this->school['id'], 'user_id' => $id, 'action' => 'reset', 'by_user' => $this->me['id'], 'ip' => $this->request->getIPAddress()]);
+
+        return $this->json(['ok' => true, 'message' => $u['name'] . ': salary-slip password reset – they set a new one when they next open their salary slips']);
     }
 }
