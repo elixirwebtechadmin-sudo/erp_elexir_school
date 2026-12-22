@@ -50,21 +50,13 @@ main{max-width:1000px;margin:0 auto;padding:16px;display:grid;grid-template-colu
   <span class="nm"><b><?= esc($me['name']) ?></b><small><?= esc($school['name']) ?><?= $ctOf ? ' · Class teacher of ' . esc(implode(', ', array_map(static fn ($s) => $labels[$s] ?? '', $ctOf))) : '' ?></small></span>
   <a href="<?= esc($base . '/staff/chat', 'attr') ?>" class="noprint" id="chatLink" style="position:relative">Chat<span id="chatN" hidden style="position:absolute;top:-7px;right:-7px;min-width:19px;height:19px;border-radius:99px;background:#FFD166;color:#1b1b1b;font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 5px"></span></a>
   <?php if (! empty($panel)): ?><a href="<?= esc($base . '/admin', 'attr') ?>" class="noprint">Office panel</a><?php endif ?>
-  <a href="<?= esc($base . '/staff/diary', 'attr') ?>" class="noprint">Class diary</a>
+  <?php if ($total): ?><a href="<?= esc($base . '/staff/diary', 'attr') ?>" class="noprint">Class diary</a><?php endif ?>
   <a href="<?= esc($base . '/staff/leave', 'attr') ?>" class="noprint">My leave</a>
   <a href="<?= esc($base . '/staff/items', 'attr') ?>" class="noprint">My items</a>
   <button type="button" onclick="window.print()" class="noprint">Print</button>
   <a href="<?= esc($base . '/logout', 'attr') ?>" id="out">Sign out</a>
 </header>
 <main>
-<?php if (! $v): ?>
-  <section class="cd"><h2>My timetable</h2><p class="muted">The school hasn’t published the timetable yet.</p></section>
-<?php else: ?>
-  <section class="kp">
-    <div><small>Periods a week</small><b><?= $total ?></b></div>
-    <div><small>Today</small><b><?= count($week[$today] ?? []) + count($todayCovers) ?></b></div>
-    <div><small>Cover duties (7 days)</small><b><?= count($covers) ?></b></div>
-  </section>
   <?php if ($att['on']): $ar = $att['row']; ?>
   <section class="cd noprint" id="attCard" style="display:grid;gap:8px">
     <h2 style="margin:0">My attendance <small><?= date('d M') ?> · this month: <?= $att['month']['P'] ?> present<?= $att['month']['A'] ? ', ' . $att['month']['A'] . ' absent' : '' ?><?= $att['month']['L'] ? ', ' . $att['month']['L'] . ' leave' : '' ?></small></h2>
@@ -82,6 +74,18 @@ main{max-width:1000px;margin:0 auto;padding:16px;display:grid;grid-template-colu
     <?php endif ?>
   </section>
   <?php endif ?>
+  <a class="cd noprint" href="<?= esc($base . '/staff/leave', 'attr') ?>" style="display:flex;justify-content:space-between;gap:10px;align-items:center;text-decoration:none;color:inherit">
+    <span><b style="display:block;font-size:15px">My leave</b><small class="muted"><?= esc(implode(' · ', array_map(static fn ($x) => $x[0] . ' ' . $x[1], $lv['bal']))) ?: 'Apply for leave' ?><?= $lv['pending'] ? ' · <b style="color:#B45309">' . $lv['pending'] . ' waiting for approval</b>' : '' ?><?= $lv['next'] ? ' · next: ' . esc($lv['next']) : '' ?></small></span>
+    <span style="background:var(--surface-2,#f6efe3);border:1px solid var(--line,#eadfce);border-radius:12px;padding:9px 14px;font-weight:700;font-size:13px;white-space:nowrap">Apply</span>
+  </a>
+<?php if (! $v || (! $total && ! $covers)): ?>
+  <?php if ($teaching): ?><section class="cd"><h2>My timetable</h2><p class="muted"><?= $v ? 'You have no class periods in the timetable.' : 'The school hasn’t published the timetable yet.' ?></p></section><?php endif ?>
+<?php else: ?>
+  <section class="kp">
+    <div><small>Periods a week</small><b><?= $total ?></b></div>
+    <div><small>Today</small><b><?= count($week[$today] ?? []) + count($todayCovers) ?></b></div>
+    <div><small>Cover duties (7 days)</small><b><?= count($covers) ?></b></div>
+  </section>
   <?php if ($diary['today'] || $diary['late']): ?>
   <a class="cd noprint" href="<?= esc($base . '/staff/diary', 'attr') ?>" style="display:flex;justify-content:space-between;gap:10px;align-items:center;text-decoration:none;color:inherit;border-color:<?= $diary['late'] ? 'color-mix(in srgb,var(--c-orange) 55%,var(--line))' : 'var(--line)' ?>">
     <span><b style="display:block;font-size:15px">Class diary</b><small class="muted"><?= $diary['filled'] ?> of <?= $diary['today'] ?> periods filled today<?= $diary['late'] ? ' · <b style="color:var(--c-orange)">' . $diary['late'] . ' from earlier days not filled</b>' : '' ?></small></span>

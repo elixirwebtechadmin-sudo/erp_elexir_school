@@ -75,6 +75,15 @@ class Home extends BaseController
             }
         }
         $data['diary'] = $diary;
+        // my leave: balance of paid types, applications waiting, next approved leave
+        $pay  = new \App\Libraries\Payroll($db, (int) $school['id'], (int) ($ses['id'] ?? 0));
+        $pay->seed();
+        $bal  = $pay->leaveBalances([$uid])[$uid] ?? [];
+        $next = $db->query('SELECT l.from_date, t.code FROM staff_leaves l JOIN leave_types t ON t.id = l.type_id WHERE l.school_id = ? AND l.user_id = ? AND l.status = "approved" AND l.from_date > ? ORDER BY l.from_date LIMIT 1', [$school['id'], $uid, date('Y-m-d')])->getRow();
+        $data['lv'] = ['bal' => array_values(array_filter(array_map(static fn ($t) => $t['paid'] && isset($bal[$t['id']]) ? [$t['code'], (float) $bal[$t['id']]['balance']] : null, $pay->leaveTypes()))),
+            'pending' => $db->table('staff_leaves')->where(['school_id' => $school['id'], 'user_id' => $uid, 'status' => 'pending'])->countAllResults(),
+            'next' => $next ? $next->code . ' ' . date('d M', strtotime($next->from_date)) : null];
+        $data['teaching'] = ($db->table('staff_profiles')->select('staff_category')->where('user_id', $uid)->get()->getRow()->staff_category ?? 'Teaching') !== 'Non-Teaching';
         $data['att']   = \App\Controllers\Staff\Attend::today($db, (int) $school['id'], $uid, new \App\Libraries\Payroll($db, (int) $school['id'], (int) ($ses['id'] ?? 0)));
 
         return view('school/staff/home', $data + ['days' => $days, 'week' => $week, 'plans' => array_combine($days, array_map(static fn ($d) => $tt->dayPlan($d), $days)), 'today' => (int) date('N'),
