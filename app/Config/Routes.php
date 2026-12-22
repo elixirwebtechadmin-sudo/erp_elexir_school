@@ -240,6 +240,15 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->get('staff-promotion/history', 'StaffPromotion::historyData/$1');
     $routes->post('staff-promotion/save', 'StaffPromotion::save/$1');
     $routes->post('staff-promotion/undo/(:num)', 'StaffPromotion::undo/$1/$2');
+    // ID cards (students: transport / regular; staff)
+    $routes->get('idcards/students', 'IdCardsController::students/$1');
+    $routes->get('idcards/staff', 'IdCardsController::staff/$1');
+    $routes->get('idcards/list/(student|staff)', 'IdCardsController::list/$1/$2');
+    $routes->get('idcards/print/(student|staff)', 'IdCardsController::print/$1/$2');
+    $routes->post('idcards/students/printed', 'IdCardsController::printed/$1/student');
+    $routes->post('idcards/staff/printed', 'IdCardsController::printed/$1/staff');
+    $routes->get('idcards/design/(student|staff)', 'IdCardsController::design/$1/$2');
+    $routes->post('idcards/design/(student|staff)', 'IdCardsController::saveDesign/$1/$2');
     // roles & permissions (school admins only – not a module that can be given)
     $routes->get('permissions', 'PermissionsPage::index/$1');
     $routes->post('permissions/designation', 'PermissionsPage::saveDesignation/$1');

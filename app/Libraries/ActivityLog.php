@@ -58,6 +58,8 @@ class ActivityLog
         '#/admin/tt/leave/\d+/delete#'   => 'Staff leave removed',
         '#/admin/tt/leave#'              => 'Staff leave saved',
         '#/admin/tt/substitute#'         => 'Substitute assigned',
+        '#/idcards/(students|staff)/printed$#' => 'ID cards printed',
+        '#/idcards/design/(student|staff)$#' => 'ID card design saved',
         '#/admin/permissions/designation$#' => 'Designation permissions changed',
         '#/admin/permissions/staff/\d+$#' => 'Staff permissions changed',
         '#/admin/activities/upi$#'       => 'Activity UPI ID saved',

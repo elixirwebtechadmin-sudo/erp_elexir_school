@@ -217,6 +217,15 @@ A multi-school ERP on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**. It h
 - Staff open the panel from **Office panel** on their timetable page. They see only their modules in the menu; "View" pages show a *View only* note and changes are refused by the server; other pages are refused. With a class scope they only get their sections' students (student lists and profiles, attendance marking and reports, fee and activity-fee collection, messages to classes / students, sale buyer search) and see a note saying so.
 - Login Mgmt and Roles & Permissions stay with school admins. Staff with the Staff module can't change school admins or their own record; only admins (or full Configuration) can change the session for the whole school; a school holiday needs access to all classes.
 
+### ID cards (students and staff)
+
+- **Student Mgmt → ID Cards** and **Staff Mgmt → Staff ID Cards**.
+- **Transport and non-transport students are kept apart.** Students with an active bus seat get a **transport card** in its own colour and label, with a bus strip (bus no., registration, stop, pick-up and drop times) and a bus note on the back. Everyone else gets the regular **student card**. One click prints either group; mixed prints come out as separate groups on separate sheets.
+- **Print one card or many:** a **Print** button on each row (a single card), tick several and use **Print selected**, or **Print all shown** after filtering by class, section, transport, printed / not printed, or with / without photo (for staff: designation and department).
+- **Sheets:** standard card size (86 × 54 mm, portrait or landscape) on A4, with optional cut lines. **Fronts, then backs** (9–10 per sheet; the back sheet is mirrored so it lines up on two-sided printing) or **front & back side by side**.
+- **Card design** (per school, for students and staff separately): portrait / landscape, colours and labels, which details show, photo shape, validity line, barcode (Code 128 of the admission no. / employee code), back side text, emergency number, signature image and title, with a live preview using your own students.
+- Every print is recorded (who, when, how many), so the list shows "printed on…" and you can filter for cards not yet printed. Phone numbers on cards follow the phone-number permission, and staff see only their own classes and sections.
+
 ### Activity fees (optional: sports, summer camp, trips…)
 
 - **Activities:** name, type, details for parents, venue, timing, **activity from–to**, **payment from–to** (extend the last date any time – every extension is kept and shown), optional seats limit, "parents can pay online", on / off; **fee for each class** (tick classes, "all classes", "same fee for ticked"). Cards show payment open / opens soon / closed, paid vs. students in those classes, amount collected and online payments to verify.
