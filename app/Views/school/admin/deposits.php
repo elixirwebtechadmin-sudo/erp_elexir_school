@@ -4,16 +4,26 @@
 <style>
 .dp-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.dp-sum div{background:var(--surface-2);border-radius:12px;padding:8px 10px}.dp-sum small{display:block;font-size:11px;color:var(--muted);font-weight:700}.dp-sum b{font-size:16px}
 .dp-calc{border:1.5px dashed var(--line);border-radius:14px;padding:10px 12px;font-size:13.5px;display:grid;gap:4px}.dp-calc div{display:flex;justify-content:space-between}.dp-calc .t{border-top:1px solid var(--line);padding-top:4px;font-weight:800;font-size:15px}
+.dp-head{border-radius:18px;padding:16px 18px;margin-bottom:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--c-orange) 14%,var(--surface)),var(--surface));border:1.5px solid color-mix(in srgb,var(--c-orange) 35%,var(--line));display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.dp-head .big{font-size:28px;font-weight:900;line-height:1.1}.dp-head .big small{font-size:14px;font-weight:700;color:var(--muted)}.dp-head p{margin:4px 0 0;font-size:13.5px}
+.dp-head .asof{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:700}.dp-head input{min-height:42px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);padding:0 10px;font:inherit;color:var(--ink)}
+.dp-cls{overflow-x:auto;border:1px solid var(--line);border-radius:16px;background:var(--surface);margin-bottom:14px}
+.dp-cls table{border-collapse:collapse;width:100%;font-size:13px}.dp-cls th,.dp-cls td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.dp-cls th{background:var(--surface-2);font-size:11.5px;color:var(--muted)}
+.dp-cls td:first-child,.dp-cls th:first-child{text-align:left}.dp-cls tfoot td{font-weight:800;background:var(--surface-2)}
+details.dp-d summary{cursor:pointer;font-weight:800;margin-bottom:8px}
 .dp-tb{width:100%;border-collapse:collapse;font-size:13px}.dp-tb td,.dp-tb th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}.dp-tb th{font-size:11.5px;color:var(--muted)}.dp-tb .n{text-align:right}
 </style>
 <section class="page-head">
   <div><h1>Security deposit refund</h1><p>Students who paid a security deposit<?= $heads ? ' (' . esc(implode(', ', $heads)) . ')' : '' ?>. When a student leaves, settle it here: use part for fees still due, deduct for damage if needed, and pay back the rest. The TC can be issued once nothing is held.</p></div>
 </section>
 <?php if (! $heads): ?><div class="iv-empty" style="margin-bottom:14px">No fee head is marked as a security deposit yet. In <a href="<?= esc($base . '/fees/heads', 'attr') ?>">Fee Heads</a>, tick “Refundable security deposit” on it (new admissions only, taken once), set its amount in Fee Structure and its month in Fee Months.</div><?php endif ?>
+<div class="dp-head" id="dHead"><div><div class="big" id="hBig">…</div><p id="hSub"></p></div>
+  <label class="asof">As on <input type="date" id="fAsOn" value="<?= date('Y-m-d') ?>" max="<?= date('Y-m-d') ?>"></label></div>
 <div class="iv-tiles" id="dTiles"></div>
+<details class="dp-d" open><summary>Class-wise deposits to refund</summary><div class="dp-cls" id="dCls"></div></details>
 <section class="card blue" style="--ewt-dt-min:900px">
   <div class="iv-f" id="dF">
-    <div class="field"><select id="fSt" aria-label="Show"><option value="held">Deposit held</option><option value="left">Held – student left / inactive</option><option value="settled">Settled</option><option value="">All</option></select></div>
+    <div class="field"><select id="fSt" aria-label="Show"><option value="held">To refund (all)</option><option value="left">To refund – student left</option><option value="studying">To refund – still studying</option><option value="settled">Settled</option><option value="">All</option></select></div>
     <div class="field"><select id="fClass" aria-label="Class"><option value="">All classes</option><?php foreach ($classes as $c): ?><option value="<?= $c['id'] ?>">Class <?= esc($c['name']) ?></option><?php endforeach ?></select></div>
   </div>
   <div id="dTable"></div>
@@ -32,22 +42,36 @@
       { key: 'class_name', label: 'Class', render: function (r) { return esc(r.class_name + '-' + r.section) + '<div class="iv-small iv-muted">' + esc(r.session) + '</div>'; } },
       { key: 'status', label: 'Student', render: function (r) { return '<span class="pill ' + (r.status === 'Active' ? 'green' : 'orange') + '">' + esc(r.status === 'Active' ? 'Studying' : r.status) + '</span>' + (r.tc_no ? '<div class="iv-small">TC ' + esc(r.tc_no) + '</div>' : ''); } },
       { key: 'collected', label: 'Deposit paid', render: function (r) { return money(r.collected) + (r.unpaid > 0 ? '<div class="iv-small" style="color:var(--c-red)">' + money(r.unpaid) + ' not paid yet</div>' : ''); } },
-      { key: 'held', label: 'Held now', render: function (r) { return r.held > 0 ? '<b style="color:var(--c-orange)">' + money(r.held) + '</b>' : '<span class="pill green">Settled</span>'; } },
+      { key: 'held', label: 'To refund', render: function (r) { return r.held > 0 ? '<b style="color:var(--c-orange)">' + money(r.held) + '</b>' : '<span class="pill green">Settled</span>'; } },
       { key: 'due', label: 'Fees due', render: function (r) { return r.due > 0 ? '<b style="color:var(--c-red)">' + money(r.due) + '</b>' : '<span class="iv-muted">—</span>'; } },
       { key: 'x', label: '', sortable: false, render: function (r) { return '<button type="button" class="btn ' + (r.held > 0 ? 'btn-brand' : 'btn-ghost') + '" data-action="open">' + (r.held > 0 ? 'Refund / settle' : 'View') + '</button>'; } }
     ] });
   dt.on('action', function (e) { open(e.row.id); });
   function load() {
-    get(BASE + '/data').then(function (j) {
+    var asOn = $('#fAsOn').value, label = INV.date(asOn);
+    get(BASE + '/data?as_on=' + asOn).then(function (j) {
       rows = j.rows; dt.setData(rows); filt();
-      var s = function (f, k) { return rows.filter(f).reduce(function (a, r) { return a + (+r[k]); }, 0); }, held = function (r) { return r.held > 0; };
-      $('#dTiles').innerHTML = '<div class="iv-tile"><small>Students with deposit</small><b>' + rows.length + '</b></div><div class="iv-tile"><small>Held now</small><b style="color:var(--c-orange)">' + money(s(held, 'held')) + '</b></div>' +
-        '<div class="iv-tile' + (rows.filter(function (r) { return held(r) && r.status !== 'Active'; }).length ? ' warn' : '') + '"><small>Held – student left</small><b>' + rows.filter(function (r) { return held(r) && r.status !== 'Active'; }).length + '</b></div>' +
-        '<div class="iv-tile"><small>Collected (all)</small><b>' + money(s(function () { return true; }, 'collected')) + '</b></div>';
+      var held = rows.filter(function (r) { return r.held > 0; }), left = held.filter(function (r) { return r.status !== 'Active' || r.tc_no; }), study = held.filter(function (r) { return r.status === 'Active' && !r.tc_no; });
+      var sum = function (l, k) { return l.reduce(function (a, r) { return a + (+r[k]); }, 0); };
+      var settled = rows.filter(function (r) { return r.collected > 0 && r.held <= 0; });
+      $('#hBig').innerHTML = held.length + ' student' + (held.length === 1 ? '' : 's') + ' · ' + money(sum(held, 'held')) + ' <small>security deposit to refund</small>';
+      $('#hSub').innerHTML = 'As on <b>' + label + '</b>: ' + held.length + ' student(s) paid a security deposit that is not refunded yet. <b style="color:var(--c-red)">' + left.length + ' have left (' + money(sum(left, 'held')) + ') – refund due now</b>; ' + study.length + ' still studying (' + money(sum(study, 'held')) + ').';
+      $('#dTiles').innerHTML = '<div class="iv-tile' + (left.length ? ' warn' : '') + '"><small>Left school – refund now</small><b>' + left.length + '</b><span class="iv-small iv-muted">' + money(sum(left, 'held')) + '</span></div>' +
+        '<div class="iv-tile"><small>Still studying</small><b>' + study.length + '</b><span class="iv-small iv-muted">' + money(sum(study, 'held')) + '</span></div>' +
+        '<div class="iv-tile"><small>Already settled</small><b style="color:var(--c-green)">' + settled.length + '</b><span class="iv-small iv-muted">' + money(sum(settled, 'settled')) + '</span></div>' +
+        '<div class="iv-tile"><small>Total ever paid</small><b>' + rows.filter(function (r) { return r.collected > 0; }).length + '</b><span class="iv-small iv-muted">' + money(sum(rows, 'collected')) + '</span></div>' +
+        '<div class="iv-tile"><small>Billed, not paid yet</small><b>' + rows.filter(function (r) { return r.unpaid > 0; }).length + '</b><span class="iv-small iv-muted">' + money(sum(rows, 'unpaid')) + '</span></div>';
+      // class-wise
+      var by = {}, order = [];
+      held.forEach(function (r) { var k = r.class_name; if (!by[k]) { by[k] = { n: 0, amt: 0, left: 0, lamt: 0 }; order.push(k); } by[k].n++; by[k].amt += +r.held; if (r.status !== 'Active' || r.tc_no) { by[k].left++; by[k].lamt += +r.held; } });
+      $('#dCls').innerHTML = order.length ? '<table><thead><tr><th>Class</th><th>Students</th><th>Amount to refund</th><th>Left school</th><th>Refund now</th></tr></thead><tbody>' + order.map(function (k) {
+        return '<tr><td><b>Class ' + esc(k) + '</b></td><td>' + by[k].n + '</td><td>' + money(by[k].amt) + '</td><td>' + (by[k].left || '–') + '</td><td>' + (by[k].lamt ? '<b style="color:var(--c-red)">' + money(by[k].lamt) + '</b>' : '–') + '</td></tr>';
+      }).join('') + '</tbody><tfoot><tr><td>Total</td><td>' + held.length + '</td><td>' + money(sum(held, 'held')) + '</td><td>' + left.length + '</td><td>' + money(sum(left, 'held')) + '</td></tr></tfoot></table>' : '<div class="iv-empty" style="border:0">No deposit to refund as on ' + label + '.</div>';
       if (WANT) { open(WANT); WANT = 0; }
     });
   }
-  function filt() { var st = $('#fSt').value, c = $('#fClass').value; dt.setFilter(function (r) { return (!c || String(r.class_id) === c) && (!st || (st === 'held' ? r.held > 0 : st === 'left' ? r.held > 0 && r.status !== 'Active' : r.held <= 0)); }); }
+  $('#fAsOn').onchange = load;
+  function filt() { var st = $('#fSt').value, c = $('#fClass').value; dt.setFilter(function (r) { return (!c || String(r.class_id) === c) && (!st || (st === 'held' ? r.held > 0 : st === 'left' ? r.held > 0 && (r.status !== 'Active' || r.tc_no) : st === 'studying' ? r.held > 0 && r.status === 'Active' && !r.tc_no : r.held <= 0 && r.collected > 0)); }); }
   $('#fSt').onchange = filt; $('#fClass').onchange = filt;
   function open(id) {
     get(BASE + '/' + id).then(function (j) {

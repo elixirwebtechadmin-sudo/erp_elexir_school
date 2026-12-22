@@ -12,17 +12,25 @@ use App\Libraries\Permissions;
  */
 class Deposits extends BaseSchool
 {
-    /** student => [collected, unpaid (billed, not paid yet), settled, held] */
-    public static function held(\CodeIgniter\Database\BaseConnection $db, int $school, ?array $students = null): array
+    /**
+     * student => [collected, unpaid (billed, not paid yet), settled, held]; $asOn counts receipts and settlements up to that date
+     */
+    public static function held(\CodeIgniter\Database\BaseConnection $db, int $school, ?array $students = null, ?string $asOn = null): array
     {
         $in  = $students !== null ? ' AND e.student_id IN (' . implode(',', array_map('intval', $students ?: [0])) . ')' : '';
         $out = [];
-        foreach ($db->query("SELECT e.student_id, SUM(f.paid) paid, SUM(f.amount - f.concession - f.paid - f.discount) unpaid FROM student_fees f JOIN fee_heads h ON h.id = f.fee_head_id AND h.is_deposit = 1
-            JOIN student_enrollments e ON e.id = f.enrollment_id WHERE e.school_id = ?$in GROUP BY e.student_id", [$school])->getResultArray() as $r) {
-            $out[(int) $r['student_id']] = ['collected' => round((float) $r['paid'], 2), 'unpaid' => round(max(0, (float) $r['unpaid']), 2), 'settled' => 0.0, 'held' => 0.0];
+        // paid: deposit lines on fee receipts that are not cancelled
+        foreach ($db->query("SELECT e.student_id, SUM(rl.paid) paid FROM fee_receipt_lines rl JOIN fee_payments p ON p.id = rl.payment_id AND p.status = 'Paid'" . ($asOn ? ' AND p.paid_on <= ' . $db->escape($asOn) : '') . "
+            JOIN fee_heads h ON h.id = rl.fee_head_id AND h.is_deposit = 1 JOIN student_enrollments e ON e.id = p.enrollment_id WHERE e.school_id = ?$in GROUP BY e.student_id", [$school])->getResultArray() as $r) {
+            $out[(int) $r['student_id']] = ['collected' => round((float) $r['paid'], 2), 'unpaid' => 0.0, 'settled' => 0.0, 'held' => 0.0];
+        }
+        foreach ($db->query("SELECT e.student_id, SUM(f.amount - f.concession - f.paid - f.discount) unpaid FROM student_fees f JOIN fee_heads h ON h.id = f.fee_head_id AND h.is_deposit = 1
+            JOIN student_enrollments e ON e.id = f.enrollment_id WHERE e.school_id = ?$in GROUP BY e.student_id HAVING unpaid > 0", [$school])->getResultArray() as $r) {
+            $out[(int) $r['student_id']] ??= ['collected' => 0.0, 'unpaid' => 0.0, 'settled' => 0.0, 'held' => 0.0];
+            $out[(int) $r['student_id']]['unpaid'] = round((float) $r['unpaid'], 2);
         }
         $in2 = $students !== null ? ' AND student_id IN (' . implode(',', array_map('intval', $students ?: [0])) . ')' : '';
-        foreach ($db->query("SELECT student_id, SUM(adjusted + deducted + refunded) s FROM deposit_refunds WHERE school_id = ? AND status = 'done'$in2 GROUP BY student_id", [$school])->getResultArray() as $r) {
+        foreach ($db->query("SELECT student_id, SUM(adjusted + deducted + refunded) s FROM deposit_refunds WHERE school_id = ? AND status = 'done'$in2" . ($asOn ? ' AND refund_date <= ' . $db->escape($asOn) : '') . ' GROUP BY student_id', [$school])->getResultArray() as $r) {
             $out[(int) $r['student_id']] ??= ['collected' => 0.0, 'unpaid' => 0.0, 'settled' => 0.0, 'held' => 0.0];
             $out[(int) $r['student_id']]['settled'] = round((float) $r['s'], 2);
         }
@@ -44,9 +52,10 @@ class Deposits extends BaseSchool
     /** Students who paid a security deposit: held / settled, their last class, fees due now, TC */
     public function data(string $slug)
     {
-        $held = self::held($this->db, (int) $this->school['id']);
+        $asOn = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $this->request->getGet('as_on')) ? $this->request->getGet('as_on') : date('Y-m-d');
+        $held = array_filter(self::held($this->db, (int) $this->school['id'], null, $asOn), static fn ($x) => $x['collected'] > 0 || $x['unpaid'] > 0);
         if (! $held) {
-            return $this->json(['rows' => []]);
+            return $this->json(['rows' => [], 'as_on' => $asOn]);
         }
         $ids  = array_keys($held);
         $rows = $this->db->query('SELECT st.id, st.name, st.admission_no, st.father_name, st.status, st.father_phone, e.id enrollment_id, e.class_id, c.name class_name, sec.name section, a.label session,
@@ -63,7 +72,7 @@ class Deposits extends BaseSchool
         }
         unset($r);
 
-        return $this->json(['rows' => $rows]);
+        return $this->json(['rows' => $rows, 'as_on' => $asOn]);
     }
 
     /** One student's deposit: what was paid, settlements, fees due that could be adjusted */
