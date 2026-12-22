@@ -241,6 +241,61 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->post('staff-promotion/save', 'StaffPromotion::save/$1');
     $routes->post('staff-promotion/undo/(:num)', 'StaffPromotion::undo/$1/$2');
     // ID cards (students: transport / regular; staff)
+    // HR & Payroll
+    $routes->get('attendance/staff', 'StaffAttendance::index/$1');
+    $routes->get('attendance/staff/day', 'StaffAttendance::dayData/$1');
+    $routes->post('attendance/staff/save', 'StaffAttendance::save/$1');
+    $routes->get('attendance/staff/month', 'StaffAttendance::month/$1');
+    $routes->get('attendance/staff/month/data', 'StaffAttendance::monthData/$1');
+    $routes->post('attendance/staff/unpaid', 'StaffAttendance::unpaidDays/$1');
+    $routes->post('attendance/staff/settings', 'StaffAttendance::settings/$1');
+    $routes->get('hr/leave/rules', 'HrSetup::rules/$1');
+    $routes->post('hr/leave/rule', 'HrSetup::saveRule/$1');
+    $routes->post('hr/leave/rule/delete', 'HrSetup::deleteRule/$1');
+    $routes->get('hr/leave', 'HrSetup::leave/$1');
+    $routes->get('hr/leave/data', 'HrSetup::leaveData/$1');
+    $routes->get('hr/leave/balances', 'HrSetup::balances/$1');
+    $routes->post('hr/leave/save', 'HrSetup::saveLeave/$1');
+    $routes->post('hr/leave/(:num)/cancel', 'HrSetup::cancelLeave/$1/$2');
+    $routes->post('hr/leave/type', 'HrSetup::saveType/$1');
+    $routes->get('hr/leave/quota', 'HrSetup::quota/$1');
+    $routes->post('hr/leave/quota', 'HrSetup::saveQuota/$1');
+    $routes->get('hr/heads', 'HrSetup::heads/$1');
+    $routes->post('hr/heads/save', 'HrSetup::saveHead/$1');
+    $routes->post('hr/heads/move', 'HrSetup::moveHead/$1');
+    $routes->post('hr/settings', 'HrSetup::saveSettings/$1');
+    $routes->get('hr/structure', 'HrSetup::structure/$1');
+    $routes->get('hr/structure/data', 'HrSetup::structureData/$1');
+    $routes->get('hr/structure/history', 'HrSetup::history/$1');
+    $routes->post('hr/structure/save', 'HrSetup::saveStructure/$1');
+    $routes->post('hr/structure/delete', 'HrSetup::deleteStructure/$1');
+    $routes->get('hr/loans', 'HrLoans::index/$1');
+    $routes->get('hr/loans/data', 'HrLoans::data/$1');
+    $routes->get('hr/loans/(:num)', 'HrLoans::show/$1/$2');
+    $routes->post('hr/loans/save', 'HrLoans::save/$1');
+    $routes->post('hr/loans/(:num)/repay', 'HrLoans::repay/$1/$2');
+    $routes->post('hr/loans/(:num)/hold', 'HrLoans::hold/$1/$2');
+    $routes->post('hr/loans/(:num)/emi', 'HrLoans::emi/$1/$2');
+    $routes->post('hr/loans/(:num)/transfer', 'HrLoans::transfer/$1/$2');
+    $routes->post('hr/loans/(:num)/close', 'HrLoans::close/$1/$2');
+    $routes->post('hr/loans/(:num)/delete', 'HrLoans::delete/$1/$2');
+    $routes->get('hr/salary', 'HrPayroll::index/$1');
+    $routes->get('hr/salary/data', 'HrPayroll::data/$1');
+    $routes->post('hr/salary/generate', 'HrPayroll::generate/$1');
+    $routes->post('hr/salary/(:num)/edit', 'HrPayroll::edit/$1/$2');
+    $routes->post('hr/salary/lock', 'HrPayroll::lock/$1');
+    $routes->post('hr/salary/remove', 'HrPayroll::remove/$1');
+    $routes->get('hr/salary/export', 'HrPayroll::export/$1');
+    $routes->post('hr/salary/import', 'HrPayroll::import/$1');
+    $routes->get('hr/pay', 'HrPayroll::payPage/$1');
+    $routes->post('hr/pay', 'HrPayroll::payNow/$1');
+    $routes->post('hr/pay/(:num)/undo', 'HrPayroll::unpay/$1/$2');
+    $routes->get('hr/report', 'HrPayroll::report/$1');
+    $routes->get('hr/report/staff', 'HrPayroll::staffYear/$1');
+    $routes->get('hr/payslips', 'HrPayroll::payslips/$1');
+    $routes->get('hr/bank', 'HrPayroll::bank/$1');
+    $routes->get('hr/bank/preview', 'HrPayroll::bankPreview/$1');
+    $routes->get('hr/bank/file', 'HrPayroll::bankFile/$1');
     // Syllabus & class diary
     $routes->get('syllabus', 'Syllabus::index/$1');
     $routes->get('syllabus/subjects', 'Syllabus::subjects/$1');
@@ -442,6 +497,7 @@ $routes->group('s/(:segment)/staff', ['namespace' => 'App\Controllers\Staff', 'f
     $routes->get('my-periods/calendar/data', 'Diary::myCalendarData/$1');
     $routes->post('my-periods/save', 'Diary::save/$1');
     $routes->post('my-periods/delete', 'Diary::delete/$1');
+    $routes->post('attendance/check', 'Attend::check/$1');                                            // self check-in inside the campus radius
     $routes->get('items', 'Items::index/$1');                                                         // my items (tools management)
     $routes->post('items/issue/(:num)', 'Items::issueAct/$1/$2');
     $routes->post('items/asset/(:num)', 'Items::assetAct/$1/$2');

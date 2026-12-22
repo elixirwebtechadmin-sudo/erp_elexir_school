@@ -30,6 +30,7 @@ class Permissions
         'communication' => ['Communication', ['Communication'], ['#^comm(/|$)#'], 'Circulars, notices, homework, diary, messages'],
         'library'       => ['Library', ['Library Mgmt'], ['#^library(/|$)#'], 'Books, issue / return, e-books'],
         'staff_connect' => ['Staff Chat (manage)', ['Staff Connect'], ['#^staff-chat(/|$)#'], 'Chat as the office, chat groups, chat log'],
+        'payroll'       => ['HR & Payroll', ['HR and Payroll', 'Salary Slip'], ['#^hr(/|$)#'], 'Leave, salary heads & structures, loans & advances, monthly salary, payment, reports, bank / EPF files'],
         'syllabus'      => ['Syllabus & Class Diary', ['Syllabus'], ['#^syllabus(/|$)#'], 'Syllabus setup, progress, daily lesson report, lesson calendar; "full" can fill periods for any teacher'],
         'timetable'     => ['Timetable', ['Timetable Setup', 'Timetable'], ['#^tt(/|$)#'], 'Timetable setup, generate, edit, substitutes'],
         'misc'          => ['Misc. Account', ['Misc. Account'], ['#^misc(/|$)#'], 'Deposit / non-deposit items, purchase, sale, reports'],
@@ -207,7 +208,7 @@ class Permissions
         $first = [
             'dashboard' => '', 'calendar' => 'calendar', 'configuration' => 'config', 'admission' => 'admission', 'students' => 'students', 'staff' => 'staff', 'promotion' => 'promotion',
             'fees' => 'fees/collect', 'activity_fees' => 'activities/collect', 'transport' => 'transport/report', 'hostel' => 'hostel/students', 'attendance' => 'attendance/mark/class',
-            'communication' => 'comm/compose', 'library' => 'library/issue', 'staff_connect' => 'staff-chat', 'timetable' => 'tt/view/class', 'syllabus' => 'syllabus/progress', 'misc' => 'misc/sale', 'tools' => 'inv/issue', 'reports' => 'activity',
+            'communication' => 'comm/compose', 'library' => 'library/issue', 'staff_connect' => 'staff-chat', 'timetable' => 'tt/view/class', 'syllabus' => 'syllabus/progress', 'payroll' => 'hr/salary', 'misc' => 'misc/sale', 'tools' => 'inv/issue', 'reports' => 'activity',
         ];
         foreach (array_keys(self::MODULES) as $k) {
             if (isset($perms[$k])) {

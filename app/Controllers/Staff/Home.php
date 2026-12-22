@@ -75,6 +75,7 @@ class Home extends BaseController
             }
         }
         $data['diary'] = $diary;
+        $data['att']   = \App\Controllers\Staff\Attend::today($db, (int) $school['id'], $uid, new \App\Libraries\Payroll($db, (int) $school['id'], (int) ($ses['id'] ?? 0)));
 
         return view('school/staff/home', $data + ['days' => $days, 'week' => $week, 'plans' => array_combine($days, array_map(static fn ($d) => $tt->dayPlan($d), $days)), 'today' => (int) date('N'),
             'labels' => array_column($tt->sections(), 'label', 'id'), 'subjects' => $tt->subjects(), 'covers' => $covers, 'leaves' => $leaves, 'coveredMine' => $mine,

@@ -217,6 +217,21 @@ A multi-school ERP on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**. It h
 - Staff open the panel from **Office panel** on their timetable page. They see only their modules in the menu; "View" pages show a *View only* note and changes are refused by the server; other pages are refused. With a class scope they only get their sections' students (student lists and profiles, attendance marking and reports, fee and activity-fee collection, messages to classes / students, sale buyer search) and see a note saying so.
 - Login Mgmt and Roles & Permissions stay with school admins. Staff with the Staff module can't change school admins or their own record; only admins (or full Configuration) can change the session for the whole school; a school holiday needs access to all classes.
 
+### HR & Payroll
+
+Salary months are the school's session months (Fee Management → Fee Months order), April–March by default.
+
+- **Staff attendance** (Attendance Mgmt → Staff Attendance): a day opens with leave already entered shown as Leave, Sundays / holidays off, everyone else Present. Mark Present / Absent / Half day / Leave and save. Marking **Leave** (with the type) adds a one-day leave entry so the balance goes down; marking Present or Absent on a leave day takes that day out of the leave (the entry is shortened or split). **Half day** with a leave type is a half-day leave; without a type it is half a day unpaid. **Month sheet**: every day of the month with totals and an editable **“Unpaid days for salary”** (empty = worked out; a typed number wins for that month).
+- **Self check-in** (teacher portal): the school sets the campus point (use the device's location at school, or type it), the radius in metres, the check-in window and “late after”. Teachers tap **Check in** / **Check out** on their home page; the server works out the distance from the phone's location and refuses outside the radius. The office sees check-in time, distance and “late”. No map key is needed (the phone's own location is used; “See on map” is a plain Google Maps link). Phone locations can be faked by determined users – treat it as a convenience, not proof.
+- **Leave Management**: leave entries (balance shown while entering; more than the balance needs “Allow beyond balance”; overlapping leave is refused; whole-day leave also shows in Timetable → Leave & Substitutes), balances, **leave master** (days a session per leave type for all staff / a designation / one person), leave types (paid / unpaid), and the **monthly leave rule**: N free leave days a month; with a rule all leave + absent + half days are added up and only the days beyond N are cut (e.g. 1 free day: 1.5 days → half a day cut), and a month with no leave earns one day's salary or a fixed amount (“Leave compensation” on the payslip, changeable in Salary Edit). A designation's rule wins over the all-staff rule; staff without a rule have only unpaid leave and absent days cut.
+- **Salary Heads**: earnings / deductions, each fixed, % of basic or % of gross, with “on at most” (PF on ₹15,000) and “only when gross up to” (ESI ₹21,000), cut for unpaid days or not, counts as EPF wages. Defaults: Basic, DA, HRA, Conveyance, Special, PF 12 %, ESI 0.75 %, PT, TDS. **Payroll settings**: pay for a day (÷ days in the month or ÷ 30), Sundays / holidays not counted in leave, voucher prefix, school's salary account and IFSC.
+- **Salary Structure**: each person's monthly amounts from a month on (a raise = a new version from that month; history kept), set for several staff at once, with a live gross / deductions / net preview.
+- **Loans & Advances**: give a loan or salary advance (amount, months → monthly cut, first salary month); repay in cash, **skip a month**, change the monthly amount, **transfer** what is left to another staff member (new loan for them, this one marked transferred), close (write off), delete if entered by mistake; ledger and coming months for each.
+- **Monthly Salary**: make / refresh the month for everyone (drafts follow later changes to structures, leave, attendance, loans); **Salary Edit** per person (unpaid days, any head amount, other earning / deduction with a note, loan amount, leave compensation, remarks; changes are marked and can be undone); **Export to Excel** (CSV) and **Import** the edited sheet back; lock / unlock; remove drafts.
+- **Pay Salary**: pay selected (date, Bank / Cash / Cheque / UPI, reference) → voucher numbers (e.g. SAL/2612/0001); loan and advance instalments are recorded as paid back (closed when nothing is left); **Undo** a payment.
+- **Salary Report**: register with every head and totals (download), one person's salary through the session, printable **payslips** (two to a page, amount in words, loan and leave balance) and **payment vouchers**.
+- **Bank & EPF files**: same bank (with a debit line for the school's account), other banks (NEFT), HDFC bulk upload, BOB within / other banks, and the **EPF ECR** text file (UAN, gross, EPF / EPS / EDLI wages, contributions, NCP days). Staff without account / IFSC / UAN are listed as left out. Bank templates differ between branches – share a sample if yours needs another layout.
+
 ### Syllabus & class diary
 
 - **Syllabus → Syllabus Setup:** pick a class and subject, add a chapter and type its topics in one box – `Roots, Stem, Leaves` or `Roots | Stem | Leaves` or `;` or one per line. The separator is found automatically (or choose comma, |, ;, /, new line or your own), with a live preview of the topics. Optional "finish by" date per chapter. **Add many chapters** at once (one line each: `Fractions: Like fractions, Unlike fractions`), reorder, edit (topics with the same name keep their "taught" record), delete, and **copy** a syllabus from another class, subject or last session.
@@ -397,6 +412,10 @@ Both also run by themselves once a day when someone opens a panel. The cron jobs
   - PHP OPcache on
   - MySQL `innodb_buffer_pool_size` sized to your data
   - run PHP-FPM (or Apache mod_php) with enough workers, behind Nginx or Apache, never `php spark serve`
+
+## Conventions
+
+- Any feature that needs an API key or secret (SMS, WhatsApp, payment gateway, maps…) gets a **guide and an entry panel under Configuration** – keys are typed there by the school / super admin, never hard-coded and never committed.
 
 ## Security
 

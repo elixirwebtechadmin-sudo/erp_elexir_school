@@ -14,6 +14,7 @@ $total = array_sum(array_map('count', $week));
 <link rel="stylesheet" href="<?= base_url('assets/ewt-theme.css') ?>">
 <link rel="stylesheet" href="<?= base_url('assets/ewt-ui.css') ?>">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('ewt-theme')||'light'}catch(e){}</script>
+<meta name="csrf-name" content="<?= csrf_token() ?>"><meta name="csrf-hash" content="<?= csrf_hash() ?>">
 <style>
 :root{--school:<?= $color ?>}
 *{box-sizing:border-box}body{margin:0;font-family:Poppins,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg,#FBF6EE);color:var(--ink,#1b1b1b)}
@@ -39,6 +40,7 @@ main{max-width:1000px;margin:0 auto;padding:16px;display:grid;grid-template-colu
 .wk td b{display:block;font-size:12.5px}.wk td small{color:var(--muted,#7a6a55);font-size:10.5px}.wk td.d{font-weight:800;text-align:left;background:var(--surface-2,#f6efe3)}.wk td.t{outline:2px solid var(--school);outline-offset:-2px}
 .ls{display:grid;gap:6px}.ls div{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:12px;background:var(--surface-2,#f6efe3);font-size:13px}
 .muted{color:var(--muted,#7a6a55)}
+@media (max-width:600px){.top{flex-wrap:wrap}.top .nm{flex:1 1 calc(100% - 60px)}.top a,.top button{padding:6px 10px;font-size:12px}}
 @media print{.top{position:static}.top a,.top button,.noprint{display:none}}
 </style>
 </head>
@@ -62,6 +64,23 @@ main{max-width:1000px;margin:0 auto;padding:16px;display:grid;grid-template-colu
     <div><small>Today</small><b><?= count($week[$today] ?? []) + count($todayCovers) ?></b></div>
     <div><small>Cover duties (7 days)</small><b><?= count($covers) ?></b></div>
   </section>
+  <?php if ($att['on']): $ar = $att['row']; ?>
+  <section class="cd noprint" id="attCard" style="display:grid;gap:8px">
+    <h2 style="margin:0">My attendance <small><?= date('d M') ?> · this month: <?= $att['month']['P'] ?> present<?= $att['month']['A'] ? ', ' . $att['month']['A'] . ' absent' : '' ?><?= $att['month']['L'] ? ', ' . $att['month']['L'] . ' leave' : '' ?></small></h2>
+    <?php if ($att['off']): ?><p class="muted" style="margin:0">No school today (<?= esc($att['off']) ?>).</p>
+    <?php elseif ($att['leave']): ?><p class="muted" style="margin:0">You are on leave today (<?= esc($att['leave']) ?>).</p>
+    <?php else: ?>
+      <p style="margin:0"><?php if ($ar && $ar['in']): ?>Checked in at <b><?= esc($ar['in']) ?></b><?= $ar['in'] > $att['late'] ? ' <span style="color:#B45309;font-weight:700">(late)</span>' : '' ?><?= $ar['out'] ? ' · checked out at <b>' . esc($ar['out']) . '</b>' : '' ?>
+      <?php elseif ($ar): ?>Marked by the office: <b><?= esc(['P' => 'Present', 'A' => 'Absent', 'HD' => 'Half day', 'L' => 'Leave'][$ar['status']]) ?></b>
+      <?php else: ?><span class="muted">Not checked in yet. Check-in works inside the school campus (<?= (int) $att['radius'] ?> m), <?= esc($att['from']) ?>–<?= esc($att['to']) ?>.</span><?php endif ?></p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <?php if (! $ar || ! $ar['in']): ?><button type="button" class="attB" data-k="in" style="background:var(--school);color:#fff;border:0;border-radius:12px;padding:11px 18px;font:inherit;font-weight:800;cursor:pointer">📍 Check in</button><?php endif ?>
+        <?php if ($att['checkout'] && $ar && $ar['in'] && ! $ar['out']): ?><button type="button" class="attB" data-k="out" style="background:var(--surface-2,#f6efe3);color:inherit;border:1px solid var(--line,#eadfce);border-radius:12px;padding:11px 18px;font:inherit;font-weight:800;cursor:pointer">Check out</button><?php endif ?>
+        <span class="muted" id="attMsg" style="align-self:center;font-size:13px"></span>
+      </div>
+    <?php endif ?>
+  </section>
+  <?php endif ?>
   <?php if ($diary['today'] || $diary['late']): ?>
   <a class="cd noprint" href="<?= esc($base . '/staff/diary', 'attr') ?>" style="display:flex;justify-content:space-between;gap:10px;align-items:center;text-decoration:none;color:inherit;border-color:<?= $diary['late'] ? 'color-mix(in srgb,var(--c-orange) 55%,var(--line))' : 'var(--line)' ?>">
     <span><b style="display:block;font-size:15px">Class diary</b><small class="muted"><?= $diary['filled'] ?> of <?= $diary['today'] ?> periods filled today<?= $diary['late'] ? ' · <b style="color:var(--c-orange)">' . $diary['late'] . ' from earlier days not filled</b>' : '' ?></small></span>
@@ -105,6 +124,26 @@ main{max-width:1000px;margin:0 auto;padding:16px;display:grid;grid-template-colu
   document.querySelectorAll('#tl .si').forEach(function (s) { if (s.dataset.s <= hm && hm < s.dataset.e) s.classList.add('now'); });
   document.getElementById('out').addEventListener('click', function (e) { e.preventDefault(); var h = this.href; EwtUI.confirm({ title: 'Sign out?', text: 'You will need to sign in again.', confirmText: 'Sign out' }).then(function (ok) { if (ok) location.href = h; }); });
   <?php foreach (['success', 'error', 'info'] as $t): if (session()->getFlashdata($t)): ?>EwtUI.notify.<?= $t ?>(<?= json_encode(session()->getFlashdata($t)) ?>);<?php endif; endforeach ?>
+})();
+</script>
+<script>
+(function () {   // self check-in: the phone's location goes to the server, which checks the campus radius
+  document.querySelectorAll('.attB').forEach(function (b) {
+    b.onclick = function () {
+      var msg = document.getElementById('attMsg');
+      if (!navigator.geolocation) { EwtUI.notify.error('This browser cannot read your location.'); return; }
+      b.disabled = true; msg.textContent = 'Finding your location…';
+      navigator.geolocation.getCurrentPosition(function (p) {
+        var fd = new FormData(), n = document.querySelector('meta[name=csrf-name]').content, h = document.querySelector('meta[name=csrf-hash]');
+        fd.append('kind', b.dataset.k); fd.append('lat', p.coords.latitude); fd.append('lng', p.coords.longitude); fd.append('accuracy', p.coords.accuracy); fd.append(n, h.content);
+        fetch(<?= json_encode($base . '/staff/attendance/check') ?>, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); }).then(function (j) {
+          if (j.csrf) h.content = j.csrf; b.disabled = false; msg.textContent = '';
+          if (j.error) return EwtUI.notify.error(j.error);
+          EwtUI.notify.success(j.message); setTimeout(function () { location.reload(); }, 900);
+        }).catch(function () { b.disabled = false; msg.textContent = ''; EwtUI.notify.error('Could not reach the school server.'); });
+      }, function (e) { b.disabled = false; msg.textContent = ''; EwtUI.notify.error(e.code === 1 ? 'Allow location for this site to check in.' : 'Could not read your location. Turn on GPS and try again.'); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+    };
+  });
 })();
 </script>
 <script>
