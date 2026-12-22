@@ -9,7 +9,7 @@
 .ic-q.tr{border-color:color-mix(in srgb,var(--c-green) 45%,transparent)}
 </style>
 <section class="page-head">
-  <div><h1><?= $st ? 'Student ID cards' : 'Staff ID cards' ?></h1><p><?= $st ? 'Students who use school transport get a transport card (its own colour, with bus and stop); the others get the regular card. Print them separately, all at once, or one student at a time.' : 'Print ID cards for all staff, a designation, or one person.' ?> A4 sheets, standard card size (86 × 54 mm), front and back.</p></div>
+  <div><h1><?= $st ? 'Student ID cards' : 'Staff ID cards' ?></h1><p><?= $st ? 'Students who use school transport get a transport card (its own colour, with bus and stop); the others get the regular card. Print them separately, all at once, or one student at a time.' : 'Print ID cards for all staff, a designation, or one person.' ?> Prints on an ID card printer (one card per page, front then back) or on A4 sheets. Standard card size 86 × 54 mm.</p></div>
   <div class="page-actions"><a class="btn btn-ghost" href="<?= esc($base . '/idcards/design/' . $kind, 'attr') ?>"><?= ic('edit') ?>Card design</a></div>
 </section>
 <?php if ($st): ?>

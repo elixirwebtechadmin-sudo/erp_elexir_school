@@ -57,7 +57,7 @@ class IdCardsController extends BaseSchool
 
     /* ------------------------------------------------------------------ print */
 
-    /** Printable A4 sheets. ?ids[]=… (selected) or the list filters; ?layout=duplex|side; ?sample=1 for the design preview */
+    /** Printable A4 sheets. ?ids[]=… (selected) or the list filters; ?layout=card|duplex|side (card = one card per page for ID card printers); ?sample=1 for the design preview */
     public function print(string $slug, string $kind)
     {
         $kind = $kind === 'staff' ? 'staff' : 'student';
@@ -79,7 +79,7 @@ class IdCardsController extends BaseSchool
         }
 
         return view('school/idcards_print', ['school' => $this->school, 'session' => $this->session, 'kind' => $kind, 's' => $s, 'rows' => $rows, 'base' => $this->url(),
-            'layout' => $this->request->getGet('layout') === 'side' ? 'side' : 'duplex', 'sample' => (bool) $this->request->getGet('sample'), 'cut' => $this->request->getGet('cut') !== '0']);
+            'layout' => in_array($this->request->getGet('layout'), ['duplex', 'side'], true) ? $this->request->getGet('layout') : 'card', 'sample' => (bool) $this->request->getGet('sample'), 'cut' => $this->request->getGet('cut') !== '0']);
     }
 
     /** One student with transport and one without, so the design shows both cards */

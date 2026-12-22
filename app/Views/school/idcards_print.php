@@ -134,8 +134,28 @@ body{margin:0;background:#e9e6e1;font-family:"Segoe UI",Roboto,Arial,sans-serif;
 .sg{margin-top:auto;display:flex;flex-direction:column;align-items:center}.sg img{height:8mm;max-width:30mm;object-fit:contain}.sg i{display:block;height:8mm}
 .sg small{border-top:.25mm solid #333;padding-top:.4mm;min-width:22mm;font-weight:700}
 .bf{background:var(--c);color:#fff;text-align:center;font-size:5.8pt;padding:1mm;font-weight:700}
+/* card printer: one card per page, front then back */
+.deck{display:grid;grid-template-columns:repeat(auto-fill,minmax(<?= $land ? '88mm' : '58mm' ?>,1fr));gap:22px 18px;padding:20px;max-width:1400px;margin:0 auto;justify-items:center}
+.flip{perspective:1200px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px}
+.flip .in{position:relative;transition:transform .7s ease;transform-style:preserve-3d}
+.flip.on .in{transform:rotateY(180deg)}
+.flip .face{-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.flip .face.b{position:absolute;inset:0;transform:rotateY(180deg)}
+.flip .card{box-shadow:0 6px 22px rgba(20,20,60,.15)}
+.flip>.hint{font-size:11px;color:#777}
+.deck-gh{max-width:1400px;margin:16px auto 0;padding:0 20px;font-weight:800;font-size:15px;color:#333}
 @media print{
+<?php if ($layout === 'card'): ?>
+  @page{size:<?= $land ? '85.6mm 54mm' : '54mm 85.6mm' ?>;margin:0}
+  html,body{width:<?= $land ? '85.6mm' : '54mm' ?>}
+  .deck{display:block;padding:0;margin:0;max-width:none}.deck-gh,.flip>.hint{display:none!important}
+  .flip{display:block;perspective:none}.flip .in{transform:none!important;transform-style:flat}
+  .flip .face,.flip .face.b{position:static;transform:none!important;-webkit-backface-visibility:visible;backface-visibility:visible;break-after:page;page-break-after:always;break-inside:avoid}
+  .flip:last-child .face:last-child{break-after:auto;page-break-after:auto}
+  .card{border:0!important;border-radius:0!important;box-shadow:none!important;outline:0!important}
+<?php else: ?>
   @page{size:<?= $layout === 'side' && ! $land ? 'A4 landscape' : 'A4' ?>;margin:0}
+<?php endif ?>
   body{background:#fff}.bar,.gh,#debug-icon,#toolbarContainer{display:none!important}
   .sheet{box-shadow:none;margin:0;min-height:0;page-break-after:always;break-after:page}
   .sheet:last-child{page-break-after:auto}
@@ -148,8 +168,8 @@ body{margin:0;background:#e9e6e1;font-family:"Segoe UI",Roboto,Arial,sans-serif;
   <b><?= count($rows) ?> <?= $kind === 'staff' ? 'staff' : 'student' ?> ID card<?= count($rows) === 1 ? '' : 's' ?></b>
   <?php if ($kind === 'student'): ?><span><?= count($groups['transport'] ?? []) ?> transport · <?= count($groups['regular'] ?? []) ?> without transport</span><?php endif ?>
   <span class="sp"></span>
-  <label>Layout <select id="lay"><option value="duplex"<?= $layout === 'duplex' ? ' selected' : '' ?>>Fronts, then backs (two-sided)</option><option value="side"<?= $layout === 'side' ? ' selected' : '' ?>>Front &amp; back side by side</option></select></label>
-  <label><input type="checkbox" id="cut"<?= $cut ? ' checked' : '' ?>> Cut lines</label>
+  <label>Print on <select id="lay"><option value="card"<?= $layout === 'card' ? ' selected' : '' ?>>ID card printer (one card per page)</option><option value="duplex"<?= $layout === 'duplex' ? ' selected' : '' ?>>A4 – fronts, then backs</option><option value="side"<?= $layout === 'side' ? ' selected' : '' ?>>A4 – front &amp; back side by side</option></select></label>
+  <?php if ($layout === 'card'): ?><?php if ($s['back']): ?><button type="button" class="cl" id="flipall">⟲ Flip all</button><?php endif ?><?php else: ?><label><input type="checkbox" id="cut"<?= $cut ? ' checked' : '' ?>> Cut lines</label><?php endif ?>
   <button type="button" class="pr" id="go">🖨 Print</button>
   <a class="cl" href="javascript:window.close()">Close</a>
 </div>
@@ -162,6 +182,19 @@ foreach ($groups as $g => $list) {
         echo '<div style="display:flex;gap:18px;flex-wrap:wrap;justify-content:center;padding:14px">';
         foreach ($list as $r) {
             echo '<div style="display:flex;gap:10px;flex-direction:column;align-items:center"><div style="display:flex;gap:10px">' . $front($r, $g) . ($s['back'] ? $back($r, $g) : '') . '</div><small style="color:#666">' . esc($gname[$g]) . '</small></div>';
+        }
+        echo '</div>';
+        continue;
+    }
+    if ($layout === 'card') {
+        if (count($groups) > 1) {
+            echo '<div class="deck-gh">' . esc($gname[$g]) . ' · ' . count($list) . '</div>';
+        }
+        echo '<div class="deck">';
+        foreach ($list as $r) {
+            echo $s['back']
+                ? '<div class="flip"><div class="in"><div class="face">' . $front($r, $g) . '</div><div class="face b">' . $back($r, $g) . '</div></div><small class="hint">Click to flip</small></div>'
+                : '<div class="flip"><div class="in"><div class="face">' . $front($r, $g) . '</div></div></div>';
         }
         echo '</div>';
         continue;
@@ -202,8 +235,11 @@ foreach ($groups as $g => $list) {
 <script>
 (function () {
   var ids = <?= $J(array_map(static fn ($r) => (int) $r['id'], $rows)) ?>, LOG = <?= $J($base . '/idcards/' . ($kind === 'staff' ? 'staff' : 'students') . '/printed') ?>;
-  function reload() { var u = new URL(location.href); u.searchParams.set('layout', document.getElementById('lay').value); u.searchParams.set('cut', document.getElementById('cut').checked ? '1' : '0'); location.href = u.toString(); }
-  document.getElementById('lay').onchange = reload; document.getElementById('cut').onchange = reload;
+  var cut = document.getElementById('cut'), fa = document.getElementById('flipall');
+  function reload() { var u = new URL(location.href); u.searchParams.set('layout', document.getElementById('lay').value); if (cut) u.searchParams.set('cut', cut.checked ? '1' : '0'); location.href = u.toString(); }
+  document.getElementById('lay').onchange = reload; if (cut) cut.onchange = reload;
+  document.querySelectorAll('.flip').forEach(function (f) { if (f.querySelector('.face.b')) f.onclick = function () { f.classList.toggle('on'); }; });
+  if (fa) fa.onclick = function () { document.querySelectorAll('.flip').forEach(function (f) { f.classList.toggle('on'); }); };
   var logged = false;
   document.getElementById('go').onclick = function () {
     if (!logged && ids.length) {
