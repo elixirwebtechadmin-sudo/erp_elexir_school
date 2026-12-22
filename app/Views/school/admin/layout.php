@@ -185,7 +185,6 @@ $menu = [
     ['Login Mgmt', 'key', ['Student Logins', 'Parent Logins', 'Staff Logins']],
     ['Fee Management', 'rupee', ['Collect Fee', 'Fee Heads', 'Fee Structure', 'Fee Months', 'Concession Types', 'Student Concession', 'Concession Report', 'Fee Receipts', 'Fee Due List', 'Security Deposit Refund', 'Online Payments']],
     ['Activity Fees', 'trophy', ['Activities', 'Collect Activity Fee', 'Activity Payments']],
-    ['Fee Reports', 'chart', ['Yearly Fee Report', 'Monthly Fee Due Report', 'Monthly Fee Paid Report', 'Monthly Bus Report', 'Fee Report', 'Download Fee Paid Reports', 'Daily Collection Report', 'Print Daily Collection Reports', 'Day Fees Summary', 'Voucher Report', 'Cancelled Fees Report', 'Fee Due Headwise Report', 'Fee Paid Headwise Report', 'Fee Paid Headwise Report New', 'Fee Concession Report', 'Bus Due Report', 'Bus Paid Report', 'Monthly Busfee Report', 'U-Dise Report']],
     ['Transport Mgmt', 'bus', ['Transport Fee Head', 'Areas', 'Area Fees', 'Buses', 'Bus Trips', 'Bus Live Location', 'Assign Students', 'Transport Concession', 'Transport Students', 'Collect Transport Fee']],
     ['Hostel Mgmt', 'bed', ['Hostel Buildings', 'Rooms & Beds', 'Allocate Beds', 'Hostel Students', 'Hostel Fees', 'Visitors']],
     ['Attendance Mgmt', 'check', ['Mark Class Attendance', 'Daily Attendance', 'Monthly Attendance', 'Yearly Attendance', 'From–To Attendance', 'Staff Attendance']],
@@ -203,9 +202,10 @@ $menu = [
     ['Tools Management', 'tool', ['Buildings & Rooms', 'Items', 'Vendors', 'Purchases', 'Issue Items', 'Consumable Stock', 'Issued Consumables', 'Asset Register', 'Return Requests', 'Maintenance', 'Room & Staff Holdings', 'Inventory Log']],
     ['AV ROOM', 'av', ['Room Bookings', 'Equipment', 'Schedule']],
     ['DONATION', 'heart', ['Receive Donation', 'Donors', 'Donation Receipts', 'Donation Report']],
-    ['Report', 'chart', ['Student Reports', 'Fee Reports', 'Attendance Reports', 'Staff Reports', 'Custom Report']],
+    ['Report', 'chart', ['Student Reports', 'Attendance Reports', 'Staff Reports', 'Custom Report']],
     ['School Report', 'report', ['School Summary', 'Class-wise Strength', 'Results Analysis', 'Annual Report', 'Activity Log']],
     ['Salary Slip', 'slip'],
+    ['Fee Reports', 'chart', ['Yearly Fee Report', 'Monthly Fee Due Report', 'Monthly Fee Paid Report', 'Monthly Bus Report', 'Fee Report', 'Download Fee Paid Reports', 'Daily Collection Report', 'Print Daily Collection Reports', 'Day Fees Summary', 'Voucher Report', 'Cancelled Fees Report', 'Fee Due Headwise Report', 'Fee Paid Headwise Report', 'Fee Paid Headwise Report New', 'Fee Concession Report', 'Bus Due Report', 'Bus Paid Report', 'Monthly Busfee Report', 'U-Dise Report']],
 ];
 // only show what works: drop unfinished items and groups left empty
 $menu = array_values(array_filter(array_map(static function ($m) use ($working) {
