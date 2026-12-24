@@ -82,6 +82,15 @@ $action = $isNew ? site_url('super-admin/schools') : site_url('super-admin/schoo
   </section>
   <?php endif ?>
 
+  <?php if (! $isNew): ?>
+  <section class="card" id="rpCard">
+    <div class="card-head"><span class="hic"><?= ic('receipt') ?></span><h2>Unpaid bills<small>When the package, billing cycle or students change</small></h2></div>
+    <label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;cursor:pointer"><input type="checkbox" name="reprice_unpaid" value="1" checked style="width:20px;height:20px;min-height:0;margin-top:2px;accent-color:#7A4F00">
+      <span><b>Update unpaid bills to the new package</b><br><span class="small muted">Each unpaid receipt keeps its number, period and due date; only the amount changes. Paid receipts never change. Untick to change only from the next receipt.</span></span></label>
+    <div id="rpPrev" class="small" style="margin-top:10px"></div>
+  </section>
+  <?php endif ?>
+
   <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
     <a class="btn btn-ghost" href="<?= $isNew ? site_url('super-admin/schools') : site_url('super-admin/schools/' . $school['id']) ?>">Cancel</a>
     <button class="btn btn-brand" type="submit"><?= ic('check') ?><?= $isNew ? 'Add school' : 'Save changes' ?></button>
@@ -128,6 +137,25 @@ $action = $isNew ? site_url('super-admin/schools') : site_url('super-admin/schoo
     }, 200);
   }
   ['#package_id', '#billing_cycle', '#contracted_students'].forEach(function (s) { $(s).addEventListener('input', quote); $(s).addEventListener('change', quote); });
+  <?php if (! $isNew): ?>
+  /* what the unpaid receipts would become with the values in the form */
+  var rpT;
+  function rpPreview() {
+    clearTimeout(rpT);
+    rpT = setTimeout(function () {
+      var f = document.querySelector('#package_id').form, q = new URLSearchParams({ package_id: f.package_id.value, billing_cycle: f.billing_cycle.value, contracted_students: f.contracted_students.value || 0, student_basis: (f.student_basis && (f.student_basis.value || (f.querySelector('[name=student_basis]:checked') || {}).value)) || '' });
+      fetch(<?= json_encode(site_url('super-admin/schools/' . $school['id'] . '/reprice-preview')) ?> + '?' + q, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); }).then(function (d) {
+        var el = document.getElementById('rpPrev'), inr = function (v) { return '₹' + Math.round(v).toLocaleString('en-IN'); };
+        if (!d.unpaid) { el.innerHTML = '<span class="muted">No unpaid receipt right now.</span>'; return; }
+        el.innerHTML = d.rows.length ? '<b>' + d.rows.length + ' of ' + d.unpaid + ' unpaid receipt(s) will change:</b><table class="simple-table" style="margin-top:6px"><thead><tr><th>Receipt</th><th>Period</th><th>Now</th><th>New</th></tr></thead><tbody>' +
+          d.rows.map(function (r) { return '<tr><td>' + r.receipt_no + '</td><td>' + r.period + '</td><td>' + inr(r.old) + '</td><td><b>' + inr(r.new) + '</b></td></tr>'; }).join('') + '</tbody></table>'
+          : '<span class="muted">' + d.unpaid + ' unpaid receipt(s) – the amount stays the same with these settings.</span>';
+      }).catch(function () {});
+    }, 350);
+  }
+  ['package_id', 'billing_cycle', 'contracted_students', 'student_basis'].forEach(function (n) { document.querySelectorAll('[name=' + n + ']').forEach(function (e) { e.addEventListener('change', rpPreview); e.addEventListener('input', rpPreview); }); });
+  rpPreview();
+  <?php endif ?>
   quote();
 })();
 </script>

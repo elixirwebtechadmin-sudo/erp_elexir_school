@@ -248,11 +248,48 @@ class Schools extends BaseSA
         if ((int) $old['contracted_students'] !== $data['contracted_students'] || $old['student_basis'] !== $data['student_basis']) {
             $changes[] = 'students → ' . ($data['student_basis'] === 'enrolled' ? 'enrolled count' : $data['contracted_students'] . ' (contract)');
         }
+        $revised = [];
+        if ($changes && $this->request->getPost('reprice_unpaid')) {
+            $revised = $this->billing->reprice($id, false, implode(', ', $changes));
+        }
         if ($changes) {
-            $this->log($id, 'Changed ' . implode(', ', $changes) . '. Applies from the next receipt.');
+            $this->log($id, 'Changed ' . implode(', ', $changes) . '.' . ($revised ? ' Unpaid receipts re-priced: ' . implode(', ', array_map(static fn ($r) => $r['receipt_no'] . ' ₹' . number_format($r['old']) . ' → ₹' . number_format($r['new']), $revised)) . '.' : ' Applies from the next receipt.'));
         }
 
-        return redirect()->to(site_url('super-admin/schools/' . $id))->with('success', 'School details saved.' . ($changes ? ' Billing changes apply from the next receipt.' : ''));
+        return redirect()->to(site_url('super-admin/schools/' . $id))->with('success', 'School details saved.' . ($changes ? ($revised ? ' ' . count($revised) . ' unpaid receipt(s) updated to the new price: ' . implode(', ', array_map(static fn ($r) => $r['receipt_no'] . ' ₹' . number_format($r['old']) . ' → ₹' . number_format($r['new']), $revised)) . '.' : ' Billing changes apply from the next receipt' . ($this->request->getPost('reprice_unpaid') ? ' (no unpaid receipt to change).' : '; unpaid receipts kept as they were.')) : ''));
+    }
+
+    /** JSON: what unpaid receipts would become with the settings typed in the form (nothing is saved) */
+    public function repricePreview(int $id)
+    {
+        if ($r = $this->guard('schools', 'edit')) {
+            return $r;
+        }
+        $this->findOr404($id);
+        $g    = $this->request->getGet();
+        $keep = $this->db->table('schools')->where('id', $id)->get()->getRowArray();
+        // try the form's values inside a transaction that is rolled back
+        $this->db->transBegin();
+        $this->db->table('schools')->where('id', $id)->update(['package_id' => (int) ($g['package_id'] ?? $keep['package_id']), 'billing_cycle' => $g['billing_cycle'] ?? $keep['billing_cycle'],
+            'student_basis' => in_array($g['student_basis'] ?? '', ['contract', 'enrolled'], true) ? $g['student_basis'] : $keep['student_basis'], 'contracted_students' => (int) ($g['contracted_students'] ?? $keep['contracted_students'])]);
+        $rows = $this->billing->reprice($id, true);
+        $this->db->transRollback();
+        $unpaid = $this->db->table('subscription_receipts')->where(['school_id' => $id, 'paid_on' => null])->countAllResults();
+
+        return $this->response->setJSON(['unpaid' => $unpaid, 'rows' => $rows]);
+    }
+
+    /** Re-price unpaid receipts now (after a package price change) */
+    public function reprice(int $id)
+    {
+        if ($r = $this->guard('schools', 'edit')) {
+            return $r;
+        }
+        $this->findOr404($id);
+        $rows = $this->billing->reprice($id, false, 'current package price');
+        $rows && $this->log($id, 'Unpaid receipts re-priced: ' . implode(', ', array_map(static fn ($r) => $r['receipt_no'] . ' ₹' . number_format($r['old']) . ' → ₹' . number_format($r['new']), $rows)) . '.');
+
+        return redirect()->to(site_url('super-admin/schools/' . $id))->with($rows ? 'success' : 'info', $rows ? count($rows) . ' unpaid receipt(s) updated: ' . implode(', ', array_map(static fn ($r) => $r['receipt_no'] . ' ₹' . number_format($r['old']) . ' → ₹' . number_format($r['new']), $rows)) . '.' : 'Unpaid receipts already match the current package.');
     }
 
     public function show(int $id)

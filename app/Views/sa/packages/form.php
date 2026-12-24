@@ -38,6 +38,10 @@ $type   = old('pricing_type', $pkg['pricing_type']);
       <?php endforeach ?>
     </tbody></table>
   </section>
+  <?php if (! empty($pkg['id']) && ($inUse ?? 0) > 0): ?>
+  <label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;cursor:pointer;margin:4px 0 12px"><input type="checkbox" name="reprice_unpaid" value="1" style="width:20px;height:20px;min-height:0;margin-top:2px;accent-color:#7A4F00">
+    <span><b>Also update unpaid bills of the <?= (int) $inUse ?> school(s) on this package</b><br><span class="small muted">If you change the price: unpaid receipts get the new price (same number, period and due date). Paid receipts never change. Left unticked, the new price applies from each school’s next receipt.</span></span></label>
+  <?php endif ?>
   <div style="display:flex;gap:10px;justify-content:flex-end"><a class="btn btn-ghost" href="<?= site_url('super-admin/packages') ?>">Cancel</a><button class="btn btn-brand" type="submit"><?= ic('check') ?>Save package</button></div>
 </form>
 <?= $this->endSection() ?>

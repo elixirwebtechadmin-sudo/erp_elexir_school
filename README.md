@@ -231,6 +231,11 @@ The React Native app (repo **app_elexir_school**) signs in with the same account
 - Push notifications: `POST /api/v1/device` (see App & Push).
 - Migration 47 adds `api_tokens` and `api_sso_codes`.
 
+### Super admin: package changes and unpaid bills
+- **Editing a school** (package, billing cycle, student count / basis): the form has **“Update unpaid bills to the new package”** (ticked by default) with a live preview of every unpaid receipt – now → new amount – before saving. Each unpaid receipt keeps its number, period and due date; amount, tax and total follow the new settings. **Paid receipts never change.** Untick to apply only from the next receipt.
+- **Editing a package price**: tick “Also update unpaid bills of the n school(s) on this package” to re-price their unpaid receipts too.
+- **School page → Re-price unpaid** does the same at any time. Re-priced receipts show a **Revised** tag with old → new in its note, and the school history records it (migration 49).
+
 ### Student & staff photos
 - **Student Mgmt → Student Photos** (pick class & section) and **Staff Mgmt → Staff Photos** (all staff or one department): a card per person showing who still has no photo, with counts.
 - Two ways for each photo: **Crop** – choose a file or take one with the phone camera (📷), then move / zoom (slider, mouse wheel or pinch) / rotate it inside a passport frame; or **Direct upload** – the file is used as it is and fitted to the frame automatically (best for ready passport photos; phone photos are turned upright).

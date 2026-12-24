@@ -76,11 +76,14 @@ $endM    = $s['session_start_month'] == 1 ? 12 : $s['session_start_month'] - 1;
   <div class="card-head"><span class="hic"><?= ic('receipt') ?></span><h2>Receipts<small><?= count($receipts) ?> created automatically</small></h2>
     <?php if (can('receipts', 'create') && $s['status'] === 'Active'): ?>
       <form class="inline-form" style="margin-left:auto" method="post" action="<?= site_url('super-admin/schools/' . $s['id'] . '/generate') ?>"><?= csrf_field() ?><button class="btn btn-ghost btn-sm" type="submit"><?= ic('refresh') ?>Create due receipts</button></form>
+    <?php endif ?>
+    <?php if (can('schools', 'edit') && array_filter($receipts, static fn ($r) => ! $r['paid_on'])): ?>
+      <form class="inline-form" method="post" action="<?= site_url('super-admin/schools/' . $s['id'] . '/reprice') ?>" onsubmit="return confirm('Update every unpaid receipt of this school to the current package price? Paid receipts do not change.')"><?= csrf_field() ?><button class="btn btn-ghost btn-sm" type="submit" title="After a package price change"><?= ic('rupee') ?>Re-price unpaid</button></form>
     <?php endif ?></div>
   <?php if (! $receipts): ?><div class="empty">No receipts yet. The first one is created on the school's first billing date.</div><?php else: ?>
   <div class="table-wrap"><table class="simple-table"><thead><tr><th>Receipt</th><th>Period</th><th>Kind</th><th>Due</th><th style="text-align:right">Total</th><th>Status</th></tr></thead><tbody>
     <?php foreach ($receipts as $r): $st = \App\Libraries\Billing::status($r); ?>
-      <tr><td><a class="linkbtn nowrap" href="<?= site_url('super-admin/receipts/' . $r['id']) ?>"><b><?= esc($r['receipt_no']) ?></b></a><div class="small muted"><?= esc($r['session']) ?></div></td>
+      <tr><td><a class="linkbtn nowrap" href="<?= site_url('super-admin/receipts/' . $r['id']) ?>"><b><?= esc($r['receipt_no']) ?></b></a><div class="small muted"><?= esc($r['session']) ?></div><?php if (! empty($r['revised_at'])): ?><span class="pill orange" title="<?= esc($r['revision_note'] ?? '', 'attr') ?>" style="margin-top:3px">Revised <?= d_fmt($r['revised_at']) ?></span><?php endif ?></td>
         <td class="nowrap"><?= d_fmt($r['period_start'], 'M Y') ?> – <?= d_fmt($r['period_end'], 'M Y') ?></td><td><?= esc($r['kind']) ?></td><td class="nowrap"><?= d_fmt($r['due_on']) ?></td>
         <td style="text-align:right"><b><?= inr($r['total']) ?></b></td><td><?= status_pill($st) ?><?= $r['paid_on'] ? '<div class="small muted">' . d_fmt($r['paid_on']) . '</div>' : '' ?></td></tr>
     <?php endforeach ?>

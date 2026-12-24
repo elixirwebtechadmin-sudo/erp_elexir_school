@@ -89,8 +89,20 @@ class Packages extends BaseSA
                 [$id, $c, $info['months'], empty($allowed[$c]) ? 0 : 1, max(-50, min(50, (float) ($adjust[$c] ?? 0)))]);
         }
         $this->db->transComplete();
+        // the price changed: optionally update unpaid receipts of every school on this package
+        $revised = [];
+        if ($id && $this->request->getPost('reprice_unpaid')) {
+            $bill = new Billing($this->db);
+            foreach ($this->db->table('schools')->select('id, name')->where('package_id', $id)->get()->getResultArray() as $sc) {
+                $rows = $bill->reprice((int) $sc['id'], false, 'package ' . $data['name'] . ' price changed');
+                if ($rows) {
+                    $this->log((int) $sc['id'], 'Package ' . $data['name'] . ' price changed – unpaid receipts re-priced: ' . implode(', ', array_map(static fn ($r) => $r['receipt_no'] . ' ₹' . number_format($r['old']) . ' → ₹' . number_format($r['new']), $rows)) . '.');
+                    $revised = array_merge($revised, $rows);
+                }
+            }
+        }
 
-        return redirect()->to(site_url('super-admin/packages'))->with('success', 'Package ' . $data['name'] . ' saved. New prices apply from each school\'s next receipt.');
+        return redirect()->to(site_url('super-admin/packages'))->with('success', 'Package ' . $data['name'] . ' saved. ' . ($revised ? count($revised) . ' unpaid receipt(s) of its schools updated to the new price.' : 'New prices apply from each school\'s next receipt' . ($this->request->getPost('reprice_unpaid') ? ' (no unpaid receipt needed a change).' : '.')));
     }
 
     public function create()

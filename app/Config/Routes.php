@@ -660,6 +660,8 @@ $routes->group('super-admin', ['namespace' => 'App\Controllers\SuperAdmin', 'fil
         $routes->get('(:num)/edit', 'Schools::edit/$1');
         $routes->post('(:num)', 'Schools::update/$1');
         $routes->post('(:num)/status', 'Schools::status/$1');
+        $routes->get('(:num)/reprice-preview', 'Schools::repricePreview/$1');   // JSON: unpaid receipts with the form's package
+        $routes->post('(:num)/reprice', 'Schools::reprice/$1');                 // re-price unpaid receipts now
         $routes->post('(:num)/modules', 'Schools::modules/$1');
         $routes->post('(:num)/generate', 'Schools::generate/$1');
         $routes->post('(:num)/admins/(:num)/password', 'Schools::adminPassword/$1/$2');   // reset a school admin's password (JSON; shown once)
