@@ -53,6 +53,14 @@ class Billing
         return self::firstOfMonth((int) $d->format('Y'), (int) $d->format('n'))->modify(($n >= 0 ? '+' : '') . $n . ' months');
     }
 
+    /** $n months after $d on day $day of that month (clamped to the month's length: 31 → 28/30) */
+    public static function addMonthsOnDay(DateTimeImmutable $d, int $n, int $day): DateTimeImmutable
+    {
+        $m = self::addMonths($d, $n);
+
+        return $m->setDate((int) $m->format('Y'), (int) $m->format('n'), min($day, (int) $m->format('t')));
+    }
+
     public static function monthsBetween(DateTimeImmutable $start, DateTimeImmutable $end): int
     {
         return ((int) $end->format('Y') - (int) $start->format('Y')) * 12 + (int) $end->format('n') - (int) $start->format('n') + 1;
@@ -111,7 +119,7 @@ class Billing
     {
         $pkg ??= $this->package((int) $school['package_id']);
         $cycle    = $school['billing_cycle'] ?: 'yearly';
-        $months   = self::monthsBetween($period['start'], $period['end']);
+        $months   = (int) ($period['months'] ?? 0) ?: self::monthsBetween($period['start'], $period['end']);
         $perStd   = $pkg['pricing_type'] === 'per_student';
         $students = $this->studentsFor($school, (int) $session['id']);
         $billed   = $perStd ? max($students, (int) $pkg['min_students']) : 0;
@@ -161,6 +169,9 @@ class Billing
 
         // Full cycles from the start date (not tied to the session); each receipt belongs to the session it starts in
         if (($school['bill_from'] ?? 'session') === 'start') {
+            // exact dates: joined 24 Dec 2026 → yearly 24 Dec 2026 – 23 Dec 2027, then 24 Dec 2027 …
+            $cursor = $lastEnd ? self::date($lastEnd)->modify('+1 day') : $joined;
+            $day    = (int) $cursor->format('j');   // after paid bills: carry on from where they end
             $sessions = $this->sessions();
             while ($cursor <= $upTo) {
                 $sess = null;
@@ -174,9 +185,9 @@ class Billing
                 if (! $sess) {
                     break;   // no academic session for this date yet
                 }
-                $end   = self::addMonths($cursor, $cm)->modify('-1 day');
-                $out[] = ['session' => $sess, 'start' => $cursor, 'end' => $end, 'kind' => $cm === 12 ? 'Annual' : $label];
-                $cursor = $end->modify('+1 day');
+                $next  = self::addMonthsOnDay($cursor, $cm, $day);
+                $out[] = ['session' => $sess, 'start' => $cursor, 'end' => $next->modify('-1 day'), 'months' => $cm, 'kind' => $cm === 12 ? 'Annual' : $label];
+                $cursor = $next;
                 if ($max && count($out) >= $max) {
                     break;
                 }
@@ -369,7 +380,7 @@ class Billing
 
         /* ---- same cycle: re-calculate each unpaid receipt in place ---- */
         foreach ($unpaid as $r) {
-            $period = ['start' => self::date($r['period_start']), 'end' => self::date($r['period_end']), 'kind' => $r['kind']];
+            $period = ['start' => self::date($r['period_start']), 'end' => self::date($r['period_end']), 'kind' => $r['kind'], 'months' => (int) $r['months']];
             $c      = $this->calc($school, ['id' => (int) $r['session_id'], 'label' => $r['label']], $period, $pkg);
             if ((float) $c['total'] === (float) $r['total'] && (int) $c['package_id'] === (int) $r['package_id']) {
                 continue;

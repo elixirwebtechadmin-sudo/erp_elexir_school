@@ -233,7 +233,8 @@ The React Native app (repo **app_elexir_school**) signs in with the same account
 
 ### Super admin: billing periods
 Each school has **Billing periods** (Package & billing card):
-- **Full cycles from joining date** (default for new schools): Yearly = 12 months from the joining/billing month, e.g. Dec 2026 → Nov 2027, at the full yearly price.
+- **Full cycles from the start date** (default for new schools): Yearly = 12 months from the exact joining / billing start date, e.g. 24 Dec 2026 → 23 Dec 2027, at the full yearly price; after paid bills it carries on from where they end.
+- **Joining / billing start date** can be edited any time; unpaid bills are rebuilt from the new date (preview first), paid bills never change.
 - **Follow the academic session**: bills line up with the session; the first bill covers only the months left in the session (pro-rata), e.g. Dec → Mar. Schools that existed before migration 50 keep this.
 Changing it re-builds unpaid bills (with preview) like a cycle change.
 

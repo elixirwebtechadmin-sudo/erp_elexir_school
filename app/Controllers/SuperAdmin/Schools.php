@@ -221,7 +221,7 @@ class Schools extends BaseSA
         if (! $this->validate($this->rules($id), $this->messages())) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
-        $data = $this->payload();
+        $data = $this->payload() + ['joined_on' => $this->request->getPost('joined_on')];
         if (! $this->cycleAllowed($data['package_id'], $data['billing_cycle'])) {
             return redirect()->back()->withInput()->with('error', 'That package does not allow ' . cycle_label($data['billing_cycle']) . ' billing.');
         }
@@ -242,6 +242,9 @@ class Schools extends BaseSA
         }
         if ($old['billing_cycle'] !== $data['billing_cycle']) {
             $changes[] = 'billing → ' . cycle_label($data['billing_cycle']);
+        }
+        if ($old['joined_on'] !== $data['joined_on']) {
+            $changes[] = 'joining / billing start → ' . d_fmt($data['joined_on']);
         }
         if ($old['bill_from'] !== $data['bill_from']) {
             $changes[] = 'billing periods → ' . ($data['bill_from'] === 'start' ? 'full cycles from joining' : 'follow the session');
@@ -276,6 +279,7 @@ class Schools extends BaseSA
         $this->db->transBegin();
         $this->db->table('schools')->where('id', $id)->update(['package_id' => (int) ($g['package_id'] ?? $keep['package_id']), 'billing_cycle' => $g['billing_cycle'] ?? $keep['billing_cycle'],
             'bill_from' => in_array($g['bill_from'] ?? '', ['start', 'session'], true) ? $g['bill_from'] : $keep['bill_from'],
+            'joined_on' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $g['joined_on'] ?? '') && strtotime($g['joined_on']) ? $g['joined_on'] : $keep['joined_on'],
             'student_basis' => in_array($g['student_basis'] ?? '', ['contract', 'enrolled'], true) ? $g['student_basis'] : $keep['student_basis'], 'contracted_students' => (int) ($g['contracted_students'] ?? $keep['contracted_students'])]);
         $rows = $this->billing->reprice($id, true);
         $this->db->transRollback();

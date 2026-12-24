@@ -54,14 +54,13 @@ $action = $isNew ? site_url('super-admin/schools') : site_url('super-admin/schoo
         <?php foreach (\App\Libraries\Billing::CYCLES as $k => $c): ?><option value="<?= $k ?>" <?= old('billing_cycle', $school['billing_cycle']) === $k ? 'selected' : '' ?>><?= $c['label'] ?> (<?= 12 / $c['months'] ?> receipt<?= $c['months'] < 12 ? 's' : '' ?> a year)</option><?php endforeach ?>
       </select><?= $err('billing_cycle') ?></div>
       <div class="field full"><label for="bill_from">Billing periods</label><select id="bill_from" name="bill_from">
-        <option value="start" <?= old('bill_from', $school['bill_from'] ?? 'start') === 'start' ? 'selected' : '' ?>>Full cycles from joining date — Yearly = 12 months (e.g. Dec → Nov), full price</option>
+        <option value="start" <?= old('bill_from', $school['bill_from'] ?? 'start') === 'start' ? 'selected' : '' ?>>Full cycles from the start date — Yearly = 12 months (e.g. 24 Dec → 23 Dec), full price</option>
         <option value="session" <?= old('bill_from', $school['bill_from'] ?? 'start') === 'session' ? 'selected' : '' ?>>Follow the academic session — first bill only for the months left in the session (pro-rata)</option></select></div>
       <div class="field"><label for="contracted_students">Students (agreed in contract)</label><input id="contracted_students" name="contracted_students" type="number" min="0" required value="<?= $v('contracted_students') ?>"><?= $err('contracted_students') ?></div>
       <div class="field" id="basisField"><label for="student_basis">Bill per-student packages on</label><select id="student_basis" name="student_basis">
         <option value="contract" <?= old('student_basis', $school['student_basis']) === 'contract' ? 'selected' : '' ?>>Agreed student count</option>
         <option value="enrolled" <?= old('student_basis', $school['student_basis']) === 'enrolled' ? 'selected' : '' ?>>Students enrolled that session</option></select></div>
-      <div class="field"><label for="joined_on">Joined on</label><input id="joined_on" name="joined_on" type="date" required value="<?= $v('joined_on') ?>" <?= $isNew ? '' : 'disabled' ?>><?= $err('joined_on') ?></div>
-      <?php if (! $isNew): ?><input type="hidden" name="joined_on" value="<?= esc($school['joined_on']) ?>"><?php endif ?>
+      <div class="field"><label for="joined_on">Joining / billing start date</label><input id="joined_on" name="joined_on" type="date" required value="<?= $v('joined_on') ?>"><?= $err('joined_on') ?></div>
       <div class="field full"><label>Session starts in</label>
         <div class="months" role="radiogroup" aria-label="Session start month">
           <?php for ($m = 1; $m <= 12; $m++): $end = $m === 1 ? 12 : $m - 1; ?>
@@ -146,7 +145,7 @@ $action = $isNew ? site_url('super-admin/schools') : site_url('super-admin/schoo
   function rpPreview() {
     clearTimeout(rpT);
     rpT = setTimeout(function () {
-      var f = document.querySelector('#package_id').form, q = new URLSearchParams({ package_id: f.package_id.value, billing_cycle: f.billing_cycle.value, bill_from: f.bill_from.value, contracted_students: f.contracted_students.value || 0, student_basis: (f.student_basis && (f.student_basis.value || (f.querySelector('[name=student_basis]:checked') || {}).value)) || '' });
+      var f = document.querySelector('#package_id').form, q = new URLSearchParams({ package_id: f.package_id.value, billing_cycle: f.billing_cycle.value, bill_from: f.bill_from.value, joined_on: f.joined_on.value, contracted_students: f.contracted_students.value || 0, student_basis: (f.student_basis && (f.student_basis.value || (f.querySelector('[name=student_basis]:checked') || {}).value)) || '' });
       fetch(<?= json_encode(site_url('super-admin/schools/' . $school['id'] . '/reprice-preview')) ?> + '?' + q, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); }).then(function (d) {
         var el = document.getElementById('rpPrev'), inr = function (v) { return '₹' + Math.round(v).toLocaleString('en-IN'); };
         if (!d.unpaid) { el.innerHTML = '<span class="muted">No unpaid receipt right now.</span>'; return; }
@@ -155,13 +154,13 @@ $action = $isNew ? site_url('super-admin/schools') : site_url('super-admin/schoo
           var st = r.action === 'removed' ? ' style="text-decoration:line-through;opacity:.6"' : '';
           return '<tr' + st + '><td>' + r.receipt_no + (r.action === 'added' ? ' <span class="pill">new</span>' : '') + '</td><td>' + r.period + '</td><td>' + r.cycle + '</td><td>' + (r.old === null ? '–' : inr(r.old)) + '</td><td><b>' + (r.new === null ? 'cancelled' : inr(r.new)) + '</b></td></tr>';
         };
-        el.innerHTML = d.rows.length ? '<b>' + (cyc ? 'Billing cycle changed – the ' + d.unpaid + ' unpaid receipt(s) will be replaced by receipts of the new cycle:' : d.rows.length + ' of ' + d.unpaid + ' unpaid receipt(s) will change:') + '</b><table class="simple-table" style="margin-top:6px"><thead><tr><th>Receipt</th><th>Period</th><th>Cycle</th><th>Now</th><th>New</th></tr></thead><tbody>' +
+        el.innerHTML = d.rows.length ? '<b>' + (cyc ? 'Billing periods changed – the ' + d.unpaid + ' unpaid receipt(s) will be replaced by:' : d.rows.length + ' of ' + d.unpaid + ' unpaid receipt(s) will change:') + '</b><table class="simple-table" style="margin-top:6px"><thead><tr><th>Receipt</th><th>Period</th><th>Cycle</th><th>Now</th><th>New</th></tr></thead><tbody>' +
           d.rows.map(tr).join('') + '</tbody></table>'
           : '<span class="muted">' + d.unpaid + ' unpaid receipt(s) – the amount stays the same with these settings.</span>';
       }).catch(function () {});
     }, 350);
   }
-  ['package_id', 'billing_cycle', 'bill_from', 'contracted_students', 'student_basis'].forEach(function (n) { document.querySelectorAll('[name=' + n + ']').forEach(function (e) { e.addEventListener('change', rpPreview); e.addEventListener('input', rpPreview); }); });
+  ['package_id', 'billing_cycle', 'bill_from', 'joined_on', 'contracted_students', 'student_basis'].forEach(function (n) { document.querySelectorAll('[name=' + n + ']').forEach(function (e) { e.addEventListener('change', rpPreview); e.addEventListener('input', rpPreview); }); });
   rpPreview();
   <?php endif ?>
   quote();
