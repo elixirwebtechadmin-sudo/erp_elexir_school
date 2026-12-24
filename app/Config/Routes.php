@@ -696,6 +696,7 @@ $routes->group('super-admin', ['namespace' => 'App\Controllers\SuperAdmin', 'fil
         $routes->get('(:num)', 'Receipts::show/$1');
         $routes->post('(:num)/pay', 'Receipts::pay/$1');
         $routes->post('(:num)/unpay', 'Receipts::unpay/$1');
+        $routes->post('(:num)/gst', 'Receipts::gst/$1');   // switch an unpaid bill between GST and without GST
     });
 
     $routes->group('students', ['filter' => 'saauth:students'], static function ($routes) {

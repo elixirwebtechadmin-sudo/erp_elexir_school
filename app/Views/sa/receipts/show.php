@@ -7,7 +7,12 @@
   <div class="page-actions">
     <a class="btn btn-ghost" href="<?= site_url('super-admin/receipts') ?>">All receipts</a>
     <button class="btn btn-ghost" onclick="window.print()"><?= ic('print') ?>Print / PDF</button>
-    <?php if (! $r['paid_on'] && can('receipts', 'edit')): ?><button class="btn btn-brand" data-open="payModal"><?= ic('rupee') ?>Record payment</button><?php endif ?>
+    <?php if (! $r['paid_on'] && can('receipts', 'edit')): $isGst = (float) $r['gst_pct'] > 0; ?>
+      <?php if ($isGst): ?>
+        <form class="inline-form" method="post" action="<?= site_url('super-admin/receipts/' . $r['id'] . '/gst') ?>" data-confirm="GST is removed: the total becomes <?= inr($r['amount']) ?>." data-confirm-title="Make this a bill without GST?" data-confirm-text="Without GST"><?= csrf_field() ?><input type="hidden" name="gst_pct" value="0"><button class="btn btn-ghost" type="submit">Without GST bill</button></form>
+      <?php endif ?>
+      <button class="btn btn-ghost" data-open="gstModal"><?= $isGst ? 'Change GST %' : 'GST bill' ?></button>
+      <button class="btn btn-brand" data-open="payModal"><?= ic('rupee') ?>Record payment</button><?php endif ?>
     <?php if ($r['paid_on'] && can('receipts', 'delete')): ?>
       <form class="inline-form" method="post" action="<?= site_url('super-admin/receipts/' . $r['id'] . '/unpay') ?>" data-confirm="The receipt goes back to Due or Overdue." data-confirm-title="Remove this payment?" data-danger data-confirm-text="Remove payment"><?= csrf_field() ?><button class="btn btn-ghost" type="submit">Remove payment</button></form>
     <?php endif ?>
@@ -16,8 +21,8 @@
 
 <article class="rdoc" style="max-width:820px">
   <div class="rh">
-    <div><?php if ($co->logo_src): ?><img src="<?= esc($co->logo_src, 'attr') ?>" alt="" style="height:40px;max-width:140px;object-fit:contain;margin-bottom:6px;display:block"><?php endif ?><h3><?= esc($co->name) ?></h3><small><?= esc($co->tagline) ?><?= $co->gstin ? ' · GSTIN ' . esc($co->gstin) : '' ?></small><?php $line = implode(' · ', array_filter([$co->address, $co->phone, $co->email])); if ($line): ?><br><small><?= esc($line) ?></small><?php endif ?></div>
-    <div style="text-align:right"><b style="font-size:16px"><?= esc($r['receipt_no']) ?></b><br><small>Issued <?= d_fmt($r['issued_on']) ?> · Due <?= d_fmt($r['due_on']) ?></small></div>
+    <div><?php if ($co->logo_src): ?><img src="<?= esc($co->logo_src, 'attr') ?>" alt="" style="height:40px;max-width:140px;object-fit:contain;margin-bottom:6px;display:block"><?php endif ?><h3><?= esc($co->name) ?></h3><small><?= esc($co->tagline) ?><?= $co->gstin && (float) $r['gst_pct'] > 0 ? ' · GSTIN ' . esc($co->gstin) : '' ?></small><?php $line = implode(' · ', array_filter([$co->address, $co->phone, $co->email])); if ($line): ?><br><small><?= esc($line) ?></small><?php endif ?></div>
+    <div style="text-align:right"><small style="letter-spacing:.08em;font-weight:700"><?= (float) $r['gst_pct'] > 0 ? 'TAX INVOICE' : 'BILL OF SUPPLY' ?></small><br><b style="font-size:16px"><?= esc($r['receipt_no']) ?></b><br><small>Issued <?= d_fmt($r['issued_on']) ?> · Due <?= d_fmt($r['due_on']) ?></small></div>
     <span class="stamp <?= $r['status'] ?>"><?= strtoupper($r['status']) ?></span>
   </div>
   <div class="rmeta">
@@ -30,7 +35,11 @@
       <?php else: ?><?= inr($r['annual_price']) ?> a year<?php endif ?>
       × <?= (int) $r['months'] ?>/12<?= (float) $r['adjust_pct'] ? ' · ' . ((float) $r['adjust_pct'] < 0 ? (float) $r['adjust_pct'] . '% discount' : '+' . (float) $r['adjust_pct'] . '%') : '' ?></small></td>
       <td style="text-align:right"><?= inr($r['amount']) ?></td></tr>
-    <tr><td>GST 18%</td><td style="text-align:right"><?= inr($r['tax']) ?></td></tr>
+    <?php if ((float) $r['gst_pct'] > 0): $h = round((float) $r['gst_pct'] / 2, 2); ?>
+    <tr><td><?= \App\Libraries\Billing::gstLabel((float) $r['gst_pct']) ?> <small class="muted">(CGST <?= $h + 0 ?>% <?= inr($r['tax'] / 2) ?> + SGST <?= $h + 0 ?>% <?= inr($r['tax'] / 2) ?>)</small></td><td style="text-align:right"><?= inr($r['tax']) ?></td></tr>
+    <?php else: ?>
+    <tr><td>GST <small class="muted">(not charged)</small></td><td style="text-align:right"><?= inr(0) ?></td></tr>
+    <?php endif ?>
     <tr><td><b>Total</b></td><td style="text-align:right"><b style="font-size:17px"><?= inr($r['total']) ?></b></td></tr>
   </tbody></table>
   <p style="margin:14px 0 0;font-size:12.5px"><?= $r['paid_on'] ? 'Paid on ' . d_fmt($r['paid_on']) . ' by ' . esc($r['payment_mode']) . ($r['reference'] ? ' · Ref ' . esc($r['reference']) : '') . '. Thank you.' : 'Please pay by ' . d_fmt($r['due_on']) . '.' . ($co->paymentNote ? ' ' . esc($co->paymentNote) : '') ?></p>
@@ -51,5 +60,24 @@
     <div class="sheet-foot"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-brand" type="submit">Mark as paid</button></div>
   </form>
 </div>
+<?php endif ?>
+<?php if (! $r['paid_on'] && can('receipts', 'edit')): ?>
+<div class="modal" id="gstModal" role="dialog" aria-modal="true" aria-labelledby="gmTitle">
+  <form class="sheet" method="post" action="<?= site_url('super-admin/receipts/' . $r['id'] . '/gst') ?>">
+    <?= csrf_field() ?>
+    <div class="sheet-head"><h2 id="gmTitle">GST bill · <?= esc($r['receipt_no']) ?></h2><button type="button" class="act" data-close aria-label="Close">✕</button></div>
+    <p class="small muted" style="margin:0 0 10px">The amount <?= inr($r['amount']) ?> stays the same; GST is added on top.</p>
+    <div class="form-grid">
+      <div class="field"><label for="gPct">GST %</label><input id="gPct" name="gst_pct" type="number" min="0" max="50" step="0.01" required value="<?= (float) $r['gst_pct'] > 0 ? (float) $r['gst_pct'] : \App\Libraries\Billing::gstFor([]) ?>"></div>
+      <div class="field"><label>New total</label><div id="gNew" style="font-weight:700;padding:12px 0"></div></div>
+    </div>
+    <div class="sheet-foot"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-brand" type="submit">Save</button></div>
+  </form>
+</div>
+<script>
+(function () { var i = document.getElementById('gPct'), o = document.getElementById('gNew'), a = <?= (float) $r['amount'] ?>;
+  function f() { var p = parseFloat(i.value) || 0, t = Math.round(a * p / 100); o.textContent = '₹' + (a + t).toLocaleString('en-IN') + (p ? ' (GST ₹' + t.toLocaleString('en-IN') + ')' : ' (without GST)'); }
+  i.addEventListener('input', f); f(); })();
+</script>
 <?php endif ?>
 <?= $this->endSection() ?>

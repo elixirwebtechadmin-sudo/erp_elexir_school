@@ -88,6 +88,8 @@ class Schools extends BaseSA
             'package_id'          => 'required|is_not_unique[packages.id]',
             'billing_cycle'       => 'required|in_list[monthly,quarterly,half_yearly,yearly]',
             'bill_from'           => 'required|in_list[start,session]',
+            'gst_mode'            => 'required|in_list[default,none,custom]',
+            'gst_custom'          => 'permit_empty|decimal|greater_than_equal_to[0]|less_than_equal_to[50]',
             'student_basis'       => 'required|in_list[contract,enrolled]',
             'contracted_students' => 'required|is_natural',
             'session_start_month' => 'required|is_natural_no_zero|less_than_equal_to[12]',
@@ -114,7 +116,8 @@ class Schools extends BaseSA
             'name' => trim($p['name']), 'code' => strtoupper(trim($p['code'])), 'slug' => strtolower(trim($p['slug'])), 'city' => trim($p['city']),
             'address' => trim($p['address'] ?? '') ?: null, 'phone' => trim($p['phone'] ?? '') ?: null, 'admin_email' => trim($p['admin_email'] ?? '') ?: null,
             'tagline' => trim($p['tagline'] ?? '') ?: null, 'brand_color' => strtoupper($p['brand_color']),
-            'package_id' => (int) $p['package_id'], 'billing_cycle' => $p['billing_cycle'], 'bill_from' => $p['bill_from'], 'student_basis' => $p['student_basis'],
+            'package_id' => (int) $p['package_id'], 'billing_cycle' => $p['billing_cycle'], 'bill_from' => $p['bill_from'],
+            'gst_pct' => match ($p['gst_mode'] ?? 'default') { 'none' => 0.0, 'custom' => is_numeric($p['gst_custom'] ?? '') ? (float) $p['gst_custom'] : null, default => null }, 'student_basis' => $p['student_basis'],
             'contracted_students' => (int) $p['contracted_students'], 'session_start_month' => (int) $p['session_start_month'],
         ];
     }
@@ -243,6 +246,9 @@ class Schools extends BaseSA
         if ($old['billing_cycle'] !== $data['billing_cycle']) {
             $changes[] = 'billing → ' . cycle_label($data['billing_cycle']);
         }
+        if (($old['gst_pct'] === null ? null : (float) $old['gst_pct']) !== $data['gst_pct']) {
+            $changes[] = 'GST → ' . ($data['gst_pct'] === null ? 'company default (' . Billing::gstLabel(Billing::gstFor([])) . ')' : Billing::gstLabel($data['gst_pct']));
+        }
         if ($old['joined_on'] !== $data['joined_on']) {
             $changes[] = 'joining / billing start → ' . d_fmt($data['joined_on']);
         }
@@ -279,6 +285,7 @@ class Schools extends BaseSA
         $this->db->transBegin();
         $this->db->table('schools')->where('id', $id)->update(['package_id' => (int) ($g['package_id'] ?? $keep['package_id']), 'billing_cycle' => $g['billing_cycle'] ?? $keep['billing_cycle'],
             'bill_from' => in_array($g['bill_from'] ?? '', ['start', 'session'], true) ? $g['bill_from'] : $keep['bill_from'],
+            'gst_pct' => ($g['gst'] ?? 'keep') === 'keep' ? $keep['gst_pct'] : (is_numeric($g['gst']) ? max(0, min(50, (float) $g['gst'])) : null),
             'joined_on' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $g['joined_on'] ?? '') && strtotime($g['joined_on']) ? $g['joined_on'] : $keep['joined_on'],
             'student_basis' => in_array($g['student_basis'] ?? '', ['contract', 'enrolled'], true) ? $g['student_basis'] : $keep['student_basis'], 'contracted_students' => (int) ($g['contracted_students'] ?? $keep['contracted_students'])]);
         $rows = $this->billing->reprice($id, true);
@@ -380,10 +387,12 @@ class Schools extends BaseSA
         if (! $packageId || ! isset(Billing::CYCLES[$cycle])) {
             return $this->response->setStatusCode(422)->setJSON(['error' => 'Choose a package and cycle']);
         }
-        $q   = $this->billing->quote($packageId, $cycle, (int) $this->request->getGet('students'));
+        $g   = $this->request->getGet('gst');
+        $gst = is_numeric($g) ? max(0, min(50, (float) $g)) : null;   // '' = company default
+        $q   = $this->billing->quote($packageId, $cycle, (int) $this->request->getGet('students'), $gst);
         $all = [];
         foreach (array_keys(Billing::CYCLES) as $c) {
-            $all[$c] = $this->billing->quote($packageId, $c, (int) $this->request->getGet('students'));
+            $all[$c] = $this->billing->quote($packageId, $c, (int) $this->request->getGet('students'), $gst);
         }
 
         return $this->response->setJSON(['quote' => $q, 'cycles' => $all]);

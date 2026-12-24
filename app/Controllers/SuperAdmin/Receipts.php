@@ -29,7 +29,7 @@ class Receipts extends BaseSA
     {
         $status = "CASE WHEN r.paid_on IS NOT NULL THEN 'Paid' WHEN r.due_on < CURDATE() THEN 'Overdue' ELSE 'Due' END";
         $b = $this->db->table('subscription_receipts r')
-            ->select("r.id, r.receipt_no, r.kind, r.billing_cycle, r.period_start, r.period_end, r.months, r.issued_on, r.due_on, r.paid_on, r.payment_mode, r.reference, r.amount, r.tax, r.total,
+            ->select("r.id, r.receipt_no, r.kind, r.billing_cycle, r.period_start, r.period_end, r.months, r.issued_on, r.due_on, r.paid_on, r.payment_mode, r.reference, r.amount, r.gst_pct, r.tax, r.total,
                       s.id school_id, s.name school, s.city, s.code, a.label session, p.name package, {$status} status", false)
             ->join('schools s', 's.id = r.school_id')->join('academic_sessions a', 'a.id = r.session_id')->join('packages p', 'p.id = r.package_id');
         $g = $this->request->getGet();
@@ -56,7 +56,7 @@ class Receipts extends BaseSA
             'tiebreak' => 'r.id',
             'file'     => 'subscription-receipts',
             'csv'      => ['Receipt' => 'receipt_no', 'Session' => 'session', 'School' => 'school', 'Code' => 'code', 'Package' => 'package', 'Cycle' => fn ($r) => cycle_label($r['billing_cycle']),
-                'Kind' => 'kind', 'Period start' => 'period_start', 'Period end' => 'period_end', 'Issued' => 'issued_on', 'Due' => 'due_on', 'Amount' => 'amount', 'GST' => 'tax',
+                'Kind' => 'kind', 'Period start' => 'period_start', 'Period end' => 'period_end', 'Issued' => 'issued_on', 'Due' => 'due_on', 'Amount' => 'amount', 'GST %' => 'gst_pct', 'GST' => 'tax',
                 'Total' => 'total', 'Status' => 'status', 'Paid on' => 'paid_on', 'Mode' => 'payment_mode', 'Reference' => 'reference'],
         ]);
     }
@@ -93,6 +93,37 @@ class Receipts extends BaseSA
         $this->log((int) $rec['school_id'], 'Receipt ' . $rec['receipt_no'] . ' paid (' . inr($rec['total']) . ', ' . $this->request->getPost('payment_mode') . ')');
 
         return $this->back('success', $rec['receipt_no'] . ' marked as paid.');
+    }
+
+    /** Make an unpaid bill a GST bill (at the given %) or a bill without GST; amount stays, GST and total change */
+    public function gst(int $id)
+    {
+        if ($r = $this->guard('receipts', 'edit')) {
+            return $r;
+        }
+        $pct = $this->request->getPost('gst_pct');
+        if (! is_numeric($pct) || (float) $pct < 0 || (float) $pct > 50) {
+            return $this->back('error', 'Enter a GST % between 0 and 50.');
+        }
+        $pct = round((float) $pct, 2);
+        $rec = $this->db->table('subscription_receipts')->where('id', $id)->get()->getRowArray();
+        if (! $rec) {
+            return $this->back('error', 'Receipt not found.');
+        }
+        if ($rec['paid_on']) {
+            return $this->back('error', 'This receipt is paid, so its GST cannot change. Remove the payment first if it was recorded by mistake.');
+        }
+        if ((float) $rec['gst_pct'] === $pct) {
+            return $this->back('success', 'No change – the bill is already ' . Billing::gstLabel($pct) . '.');
+        }
+        $tax  = round((float) $rec['amount'] * $pct / 100);
+        $note = 'Changed to ' . Billing::gstLabel($pct) . ': total ₹' . number_format((float) $rec['total']) . ' → ₹' . number_format($rec['amount'] + $tax);
+        $this->db->table('subscription_receipts')->where('id', $id)->where('paid_on', null)->update([
+            'gst_pct' => $pct, 'tax' => $tax, 'total' => (float) $rec['amount'] + $tax, 'revised_at' => date('Y-m-d H:i:s'), 'revision_note' => $note,
+        ]);
+        $this->log((int) $rec['school_id'], 'Receipt ' . $rec['receipt_no'] . ': ' . $note);
+
+        return $this->back('success', $rec['receipt_no'] . ' ' . lcfirst($note) . '.');
     }
 
     public function unpay(int $id)

@@ -16,7 +16,7 @@
 </section>
 
 <section class="card orange" style="--ewt-dt-min:820px">
-  <div class="card-head"><span class="hic"><?= ic('receipt') ?></span><h2>All receipts<small>GST at 18%, due <?= \App\Libraries\Billing::DUE_DAYS ?> days after the billing date</small></h2></div>
+  <div class="card-head"><span class="hic"><?= ic('receipt') ?></span><h2>All receipts<small>GST as set per school (default <?= \App\Libraries\Billing::gstLabel(\App\Libraries\Billing::gstFor([])) ?>), due <?= \App\Libraries\Billing::DUE_DAYS ?> days after the billing date</small></h2></div>
   <div id="filters" style="display:flex;gap:10px;flex-wrap:wrap">
     <div class="field" style="min-width:150px"><select id="fSession" aria-label="Session"><option value="">All sessions</option><?php foreach ($sessions as $s): ?><option><?= esc($s['label']) ?></option><?php endforeach ?></select></div>
     <div class="field" style="min-width:140px"><select id="fStatus" aria-label="Status"><option value="">All statuses</option><?php foreach (['Paid', 'Due', 'Overdue'] as $st): ?><option <?= $statusFilter === $st ? 'selected' : '' ?>><?= $st ?></option><?php endforeach ?></select></div>

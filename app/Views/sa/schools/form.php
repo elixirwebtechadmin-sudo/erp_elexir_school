@@ -56,6 +56,12 @@ $action = $isNew ? site_url('super-admin/schools') : site_url('super-admin/schoo
       <div class="field full"><label for="bill_from">Billing periods</label><select id="bill_from" name="bill_from">
         <option value="start" <?= old('bill_from', $school['bill_from'] ?? 'start') === 'start' ? 'selected' : '' ?>>Full cycles from the start date — Yearly = 12 months (e.g. 24 Dec → 23 Dec), full price</option>
         <option value="session" <?= old('bill_from', $school['bill_from'] ?? 'start') === 'session' ? 'selected' : '' ?>>Follow the academic session — first bill only for the months left in the session (pro-rata)</option></select></div>
+      <?php $gp = $school['gst_pct'] ?? null; $gm = old('gst_mode', $gp === null ? 'default' : ((float) $gp == 0 ? 'none' : 'custom')); $defG = \App\Libraries\Billing::gstFor([]); ?>
+      <div class="field"><label for="gst_mode">GST on bills</label><select id="gst_mode" name="gst_mode">
+        <option value="default" <?= $gm === 'default' ? 'selected' : '' ?>>GST bill – company default (<?= \App\Libraries\Billing::gstLabel($defG) ?>)</option>
+        <option value="custom" <?= $gm === 'custom' ? 'selected' : '' ?>>GST bill – own rate for this school</option>
+        <option value="none" <?= $gm === 'none' ? 'selected' : '' ?>>Without GST</option></select></div>
+      <div class="field" id="gstCustomF"><label for="gst_custom">GST % for this school</label><input id="gst_custom" name="gst_custom" type="number" min="0" max="50" step="0.01" value="<?= esc(old('gst_custom', $gp !== null && (float) $gp > 0 ? rtrim(rtrim((string) $gp, '0'), '.') : '18')) ?>"><?= $err('gst_custom') ?></div>
       <div class="field"><label for="contracted_students">Students (agreed in contract)</label><input id="contracted_students" name="contracted_students" type="number" min="0" required value="<?= $v('contracted_students') ?>"><?= $err('contracted_students') ?></div>
       <div class="field" id="basisField"><label for="student_basis">Bill per-student packages on</label><select id="student_basis" name="student_basis">
         <option value="contract" <?= old('student_basis', $school['student_basis']) === 'contract' ? 'selected' : '' ?>>Agreed student count</option>
@@ -127,25 +133,26 @@ $action = $isNew ? site_url('super-admin/schools') : site_url('super-admin/schoo
     $('#basisField').style.display = opt && opt.dataset.type === 'per_student' ? '' : 'none';
     clearTimeout(t);
     t = setTimeout(function () {
-      var q = '?package_id=' + $('#package_id').value + '&cycle=' + $('#billing_cycle').value + '&students=' + ($('#contracted_students').value || 0);
+      var q = '?package_id=' + $('#package_id').value + '&cycle=' + $('#billing_cycle').value + '&students=' + ($('#contracted_students').value || 0) + '&gst=' + gstVal();
       fetch(quoteUrl + q, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); }).then(function (d) {
         var c = d.quote, k = $('#billing_cycle').value;
         if (!c.allowed) { $('#quoteNote').className = 'note red'; $('#quoteNote').textContent = c.package + ' does not allow ' + cyc[k][0].toLowerCase() + ' billing. Choose another cycle.'; return; }
         var how = c.pricing_type === 'per_student' ? inr(c.rate) + ' × ' + c.billed.toLocaleString('en-IN') + ' students' + (c.billed > c.students ? ' (package minimum)' : '') + ' = ' + inr(c.annual) + ' a year' : inr(c.annual) + ' a year';
         var adj = c.adjust_pct ? ' · ' + (c.adjust_pct < 0 ? c.adjust_pct + '% discount' : '+' + c.adjust_pct + '%') + ' for ' + cyc[k][0].toLowerCase() : '';
         $('#quoteNote').className = 'note blue';
-        $('#quoteNote').innerHTML = '<span><b>' + inr(c.amount) + ' per ' + cyc[k][1] + '</b> (excl. GST) · ' + inr(c.total) + ' with 18% GST<br><small>' + how + adj + '. A pro-rata receipt covers part cycles when a school joins mid-way.</small></span>';
+        $('#quoteNote').innerHTML = '<span><b>' + inr(c.amount) + ' per ' + cyc[k][1] + '</b> (excl. GST) · ' + (c.gst_pct > 0 ? inr(c.total) + ' with ' + c.gst_pct + '% GST' : 'Without GST') + '<br><small>' + how + adj + '.</small></span>';
       }).catch(function () { $('#quoteNote').textContent = 'Could not load the price.'; });
     }, 200);
   }
-  ['#package_id', '#billing_cycle', '#contracted_students'].forEach(function (s) { $(s).addEventListener('input', quote); $(s).addEventListener('change', quote); });
+  function gstVal() { var m = $('#gst_mode').value; $('#gstCustomF').style.display = m === 'custom' ? '' : 'none'; return m === 'none' ? '0' : (m === 'custom' ? ($('#gst_custom').value || '0') : ''); }
+  ['#package_id', '#billing_cycle', '#contracted_students', '#gst_mode', '#gst_custom'].forEach(function (s) { $(s).addEventListener('input', quote); $(s).addEventListener('change', quote); });
   <?php if (! $isNew): ?>
   /* what the unpaid receipts would become with the values in the form */
   var rpT;
   function rpPreview() {
     clearTimeout(rpT);
     rpT = setTimeout(function () {
-      var f = document.querySelector('#package_id').form, q = new URLSearchParams({ package_id: f.package_id.value, billing_cycle: f.billing_cycle.value, bill_from: f.bill_from.value, joined_on: f.joined_on.value, contracted_students: f.contracted_students.value || 0, student_basis: (f.student_basis && (f.student_basis.value || (f.querySelector('[name=student_basis]:checked') || {}).value)) || '' });
+      var f = document.querySelector('#package_id').form, q = new URLSearchParams({ package_id: f.package_id.value, billing_cycle: f.billing_cycle.value, bill_from: f.bill_from.value, joined_on: f.joined_on.value, gst: gstVal(), contracted_students: f.contracted_students.value || 0, student_basis: (f.student_basis && (f.student_basis.value || (f.querySelector('[name=student_basis]:checked') || {}).value)) || '' });
       fetch(<?= json_encode(site_url('super-admin/schools/' . $school['id'] . '/reprice-preview')) ?> + '?' + q, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); }).then(function (d) {
         var el = document.getElementById('rpPrev'), inr = function (v) { return '₹' + Math.round(v).toLocaleString('en-IN'); };
         if (!d.unpaid) { el.innerHTML = '<span class="muted">No unpaid receipt right now.</span>'; return; }
@@ -160,7 +167,7 @@ $action = $isNew ? site_url('super-admin/schools') : site_url('super-admin/schoo
       }).catch(function () {});
     }, 350);
   }
-  ['package_id', 'billing_cycle', 'bill_from', 'joined_on', 'contracted_students', 'student_basis'].forEach(function (n) { document.querySelectorAll('[name=' + n + ']').forEach(function (e) { e.addEventListener('change', rpPreview); e.addEventListener('input', rpPreview); }); });
+  ['package_id', 'billing_cycle', 'bill_from', 'joined_on', 'gst_mode', 'gst_custom', 'contracted_students', 'student_basis'].forEach(function (n) { document.querySelectorAll('[name=' + n + ']').forEach(function (e) { e.addEventListener('change', rpPreview); e.addEventListener('input', rpPreview); }); });
   rpPreview();
   <?php endif ?>
   quote();

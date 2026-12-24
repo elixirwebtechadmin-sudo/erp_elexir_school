@@ -43,6 +43,7 @@ $v      = static fn (string $f) => esc(old($f) ?? ($c[$f] ?? ''));
     </section>
     <section class="card purple">
       <div class="card-head"><span class="hic"><?= ic('receipt') ?></span><h2>Receipts</h2></div>
+      <div class="field" style="max-width:260px;margin-bottom:12px"><label for="gst_pct">Default GST % on subscription bills</label><input id="gst_pct" name="gst_pct" type="number" min="0" max="50" step="0.01" required value="<?= esc(old('gst_pct', rtrim(rtrim(number_format((float) $c['gst_pct'], 2, '.', ''), '0'), '.'))) ?>"><?= $err('gst_pct') ?><small class="muted">0 = bills without GST. A school can have its own rate or no GST (School → Edit).</small></div>
       <div class="field"><label for="pay">Payment details printed on unpaid receipts</label><textarea id="pay" name="payment_note" rows="3" maxlength="300" placeholder="Bank: … · A/c … · IFSC … · UPI …" style="border-radius:14px;padding:10px 12px;border:1.5px solid var(--line);background:var(--surface-2);font:inherit;color:var(--ink)"><?= $v('payment_note') ?></textarea><?= $err('payment_note') ?></div>
     </section>
   </div>

@@ -8,7 +8,7 @@ namespace App\Libraries;
  */
 class Company
 {
-    public const FIELDS = ['name', 'tagline', 'logo_url', 'address', 'phone', 'email', 'website', 'gstin', 'helpline', 'helpline_hours', 'payment_note'];
+    public const FIELDS = ['name', 'tagline', 'logo_url', 'address', 'phone', 'email', 'website', 'gstin', 'helpline', 'helpline_hours', 'payment_note', 'gst_pct'];
     private const CACHE = 'company_settings';
     private static ?array $memo = null;
 
@@ -39,6 +39,7 @@ class Company
             }
         }
         $out['name']     = $out['name'] !== '' ? $out['name'] : 'Elexirweb Tech';
+        $out['gst_pct']  = is_numeric($out['gst_pct']) ? (float) $out['gst_pct'] : 18.0;   // default GST on bills
         $out['logo_src'] = $out['logo_url'] !== '' ? base_url($out['logo_url']) : '';
 
         return self::$memo = $out;

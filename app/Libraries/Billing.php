@@ -126,22 +126,35 @@ class Billing
         $annual   = $perStd ? (float) $pkg['rate_per_student'] * $billed : (float) $pkg['annual_price'];
         $adj      = $period['kind'] === 'Adjustment' ? 0.0 : (float) ($pkg['cycles'][$cycle]['adjust_pct'] ?? 0);
         $amount   = round($annual * $months / 12 * (1 + $adj / 100));
-        $tax      = round($amount * self::GST);
+        $gst      = self::gstFor($school);
+        $tax      = round($amount * $gst / 100);
 
         return [
             'package_id' => (int) $pkg['id'], 'package' => $pkg['name'], 'pricing_type' => $pkg['pricing_type'],
             'cycle'      => $cycle, 'months' => $months, 'students' => $students, 'billed' => $billed,
             'rate'       => (float) $pkg['rate_per_student'], 'annual' => $annual, 'adjust_pct' => $adj,
-            'amount'     => $amount, 'tax' => $tax, 'total' => $amount + $tax,
+            'amount'     => $amount, 'gst_pct' => $gst, 'tax' => $tax, 'total' => $amount + $tax,
         ];
     }
 
+    /** GST % for a school's bills: its own rate (0 = without GST) or the company default */
+    public static function gstFor(array $school): float
+    {
+        return isset($school['gst_pct']) && $school['gst_pct'] !== null && $school['gst_pct'] !== '' ? (float) $school['gst_pct'] : (float) Company::get()['gst_pct'];
+    }
+
+    /** '18%' / 'Without GST' */
+    public static function gstLabel(float $pct): string
+    {
+        return $pct > 0 ? 'GST ' . rtrim(rtrim(number_format($pct, 2, '.', ''), '0'), '.') . '%' : 'Without GST';
+    }
+
     /** Price per cycle for any package/cycle/student count (used by forms and the calculator). */
-    public function quote(int $packageId, string $cycle, int $students): array
+    public function quote(int $packageId, string $cycle, int $students, ?float $gst = null): array
     {
         $pkg    = $this->package($packageId);
         $months = self::CYCLES[$cycle]['months'];
-        $school = ['id' => 0, 'package_id' => $packageId, 'billing_cycle' => $cycle, 'student_basis' => 'contract', 'contracted_students' => $students];
+        $school = ['id' => 0, 'package_id' => $packageId, 'billing_cycle' => $cycle, 'student_basis' => 'contract', 'contracted_students' => $students, 'gst_pct' => $gst];
         $start  = self::firstOfMonth(2000, 1);
         $c      = $this->calc($school, ['id' => 0], ['start' => $start, 'end' => self::addMonths($start, $months)->modify('-1 day'), 'kind' => 'x'], $pkg);
         $c['allowed'] = (bool) ($pkg['cycles'][$cycle]['allowed'] ?? 1);
@@ -283,6 +296,7 @@ class Billing
             'annual_price'     => $c['annual'],
             'adjust_pct'       => $c['adjust_pct'],
             'amount'           => $c['amount'],
+            'gst_pct'          => $c['gst_pct'],
             'tax'              => $c['tax'],
             'total'            => $c['total'],
             'issued_on'        => $p['start']->format('Y-m-d'),
@@ -393,7 +407,7 @@ class Billing
             $this->db->table('subscription_receipts')->where('id', $r['id'])->where('paid_on', null)->update([
                 'package_id' => $c['package_id'], 'students_counted' => $per ? $c['students'] : null, 'students_billed' => $per ? $c['billed'] : null,
                 'rate_per_student' => $per ? $c['rate'] : null, 'annual_price' => $c['annual'], 'adjust_pct' => $c['adjust_pct'],
-                'amount' => $c['amount'], 'tax' => $c['tax'], 'total' => $c['total'], 'revised_at' => date('Y-m-d H:i:s'),
+                'amount' => $c['amount'], 'gst_pct' => $c['gst_pct'], 'tax' => $c['tax'], 'total' => $c['total'], 'revised_at' => date('Y-m-d H:i:s'),
                 'revision_note' => mb_substr('Re-priced' . ($why !== '' ? ' (' . $why . ')' : '') . ': ' . $oldPkgName($r['package_id']) . ' ₹' . number_format((float) $r['total']) . ' → ' . $c['package'] . ' ₹' . number_format($c['total']), 0, 255),
             ]);
         }

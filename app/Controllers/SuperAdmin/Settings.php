@@ -32,6 +32,7 @@ class Settings extends BaseSA
             'gstin'          => ['label' => 'GSTIN', 'rules' => 'permit_empty|regex_match[/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/i]'],
             'helpline'       => ['label' => 'Helpline number', 'rules' => 'permit_empty|max_length[30]|regex_match[/^[0-9+\-\s()]+$/]'],
             'helpline_hours' => ['label' => 'Helpline hours', 'rules' => 'permit_empty|max_length[80]'],
+            'gst_pct'        => ['label' => 'Default GST %', 'rules' => 'required|decimal|greater_than_equal_to[0]|less_than_equal_to[50]'],
             'payment_note'   => ['label' => 'Payment details on receipts', 'rules' => 'permit_empty|max_length[300]'],
             'logo'           => ['label' => 'Logo', 'rules' => 'permit_empty|is_image[logo]|max_size[logo,1024]|ext_in[logo,png,jpg,jpeg,webp]'],
         ];

@@ -231,6 +231,11 @@ The React Native app (repo **app_elexir_school**) signs in with the same account
 - Push notifications: `POST /api/v1/device` (see App & Push).
 - Migration 47 adds `api_tokens` and `api_sso_codes`.
 
+### Super admin: GST on bills
+- **Company settings → Receipts → Default GST %** (18 unless changed; 0 = no GST).
+- **School → Edit → GST on bills**: company default, own rate for that school, or **Without GST**. Unpaid bills follow (with preview), paid never change.
+- **Receipt page** (unpaid): **Without GST bill** and **GST bill / Change GST %** buttons switch that one bill; the amount stays and GST/total change. GST bills print as **Tax Invoice** with GSTIN and CGST + SGST split; without GST prints as **Bill of Supply**. Migration 51.
+
 ### Super admin: billing periods
 Each school has **Billing periods** (Package & billing card):
 - **Full cycles from the start date** (default for new schools): Yearly = 12 months from the exact joining / billing start date, e.g. 24 Dec 2026 → 23 Dec 2027, at the full yearly price; after paid bills it carries on from where they end.
