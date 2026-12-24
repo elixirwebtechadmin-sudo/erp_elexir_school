@@ -228,7 +228,15 @@ The React Native app (repo **app_elexir_school**) signs in with the same account
 - **Family data**: `GET /api/v1/family/home | attendance | results | fees | transport | profile | timetable | activities | library | messages/{homework|notices|messages} | message/{id}`, `POST family/message/{id}/reply`, `POST family/password` – the parent portal pages answer with their data as JSON; `?child=<student id>` picks the child (only own children / siblings).
 - **Staff (and any page)**: `POST /api/v1/web-session {to: staff|admin|parent|<path>}` gives a one-time link (60 s, single use) that signs the in-app web view in with a normal web session, so staff use every page with exactly their own permissions. Pages can also be called directly with the bearer token (it signs that request in as the user; CSRF is skipped only for bearer requests).
 - Find a school: `GET /api/v1/schools?q=` or `?code=`.
+- Push notifications: `POST /api/v1/device` (see App & Push).
 - Migration 47 adds `api_tokens` and `api_sso_codes`.
+
+### App & Push (Firebase)
+- **Configuration → App & Push** (school admin only): upload the Firebase **service-account key** (`.json` from Firebase console → Project settings → Service accounts → Generate new private key) with a step-by-step guide on the page. The file is checked (a `google-services.json` is recognised and refused), the private key is **encrypted** (libsodium; key `secrets.key` in .env, or generated once in `writable/keys/secrets.key` – never committed) and never shown again; the page shows only project id, service account and the last characters of the key id. Check connection, send a test to your own phone, remove / replace the key, choose events.
+- **Pushes**: homework & diary / circulars & notices / messages → the students' and parents' app logins of every recipient; leave approved / rejected → the staff member. Sent through FCM HTTP v1 (signed JWT → Google access token, cached 50 min); phones that uninstalled the app are forgotten automatically.
+- **Cron**: `* * * * * cd /path/to/erp && php spark push:send` (sends what the page didn't finish, retries, clears after 60 days).
+- The app registers its phone with `POST /api/v1/device {fcm_token, platform}`; signing out removes it.
+- Migration 48 adds `school_integrations`, `app_devices`, `push_queue`.
 
 ### Fee Reports
 One menu with every fee report; each has filters (month / up to month, from–to dates, class, section, area, school or bus fees, payment mode), totals, CSV download and an A4 print (landscape when wide), and can be bookmarked (filters stay in the address).

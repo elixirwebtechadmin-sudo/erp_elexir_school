@@ -150,4 +150,17 @@ class Auth extends BaseController
 
         return $this->out(['ok' => true, 'url' => site_url($base . '/sso') . '?code=' . $code, 'expires_in' => 60]);
     }
+
+    /** POST api/v1/device {fcm_token, platform} – this phone can receive push notifications for the signed-in user */
+    public function device()
+    {
+        $in  = $this->request->getJSON(true) ?: $this->request->getPost();
+        $fcm = trim((string) ($in['fcm_token'] ?? ''));
+        if (! preg_match('/^[A-Za-z0-9_:\-.]{20,500}$/', $fcm)) {
+            return $this->out(['ok' => false, 'error' => 'Invalid device token.'], 422);
+        }
+        \App\Libraries\Push::registerDevice(db_connect(), ApiTokens::$user, (int) ApiTokens::$token['id'], $fcm, (string) ($in['platform'] ?? ''));
+
+        return $this->out(['ok' => true]);
+    }
 }

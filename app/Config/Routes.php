@@ -18,6 +18,7 @@ $routes->group('api/v1', static function ($routes) {
     $routes->get('me', 'Api\Auth::me', ['filter' => 'apiauth']);
     $routes->post('logout', 'Api\Auth::logout', ['filter' => 'apiauth']);
     $routes->post('web-session', 'Api\Auth::webSession', ['filter' => 'apiauth']);
+    $routes->post('device', 'Api\Auth::device', ['filter' => 'apiauth']);                        // FCM token of this phone (push notifications)
     // parent / student: the same data as the parent portal pages; ?child=<student id> picks the child (own children / siblings only)
     $routes->group('family', ['namespace' => 'App\Controllers\Family', 'filter' => 'apiauth:family'], static function ($routes) {
         $routes->get('home', 'Home::index/app');
@@ -62,6 +63,12 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->post('calendar/import', 'SchoolCalendar::import/$1');
     $routes->post('calendar/import/check', 'SchoolCalendar::import/$1');                                     // dashboard panels (JSON, cached 2 min)
     $routes->get('config', 'Configuration::index/$1');
+    $routes->get('config/app-push', 'AppPush::index/$1');                                          // Firebase key (JSON upload) & push settings – admin only
+    $routes->post('config/app-push/upload', 'AppPush::upload/$1');
+    $routes->post('config/app-push/check', 'AppPush::check/$1');
+    $routes->post('config/app-push/test', 'AppPush::test/$1');
+    $routes->post('config/app-push/settings', 'AppPush::settings/$1');
+    $routes->post('config/app-push/remove', 'AppPush::remove/$1');
     $routes->post('my-session', 'Configuration::workSession/$1');                                    // own working session / whole school
     $routes->post('config/sessions/(:num)/(:alpha)', 'Configuration::session/$1/$2/$3');      // activate | deactivate | current
     $routes->post('config/classes', 'Configuration::addClass/$1');

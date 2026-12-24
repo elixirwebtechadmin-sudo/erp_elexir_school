@@ -91,6 +91,8 @@ class LeaveRequests extends HrBase
         $pay->leaveEffects((int) $l['id'], (int) $this->me['id']);
         $this->db->transComplete();
 
+        $this->pushLeave((int) $l['user_id'], 'Leave approved', $t['code'] . ' · ' . (float) $l['days'] . ' day(s) from ' . date('d M', strtotime($l['from_date'])));
+
         return $this->ok('Leave approved: ' . $l['name'] . ' · ' . $t['code'] . ' · ' . (float) $l['days'] . ' day(s) from ' . date('d-m-Y', strtotime($l['from_date'])) . ($type !== (int) $l['type_id'] ? ' (applied as ' . $l['code'] . ')' : '') . ' – marked in staff attendance and Leave & Substitutes');
     }
 
@@ -109,6 +111,19 @@ class LeaveRequests extends HrBase
         }
         $this->db->table('staff_leaves')->where('id', $l['id'])->update(['status' => 'rejected', 'decided_by' => $this->me['id'], 'decided_at' => date('Y-m-d H:i:s'), 'decision_note' => $note]);
 
+        $this->pushLeave((int) $l['user_id'], 'Leave not approved', $l['code'] . ' from ' . date('d M', strtotime($l['from_date'])) . ' – ' . $note);
+
         return $this->ok('Leave rejected: ' . $l['name'] . ' · ' . $l['code'] . ' from ' . date('d-m-Y', strtotime($l['from_date'])));
+    }
+
+    /** Tell the staff member on their phone (if Firebase is set up and they use the app) */
+    private function pushLeave(int $userId, string $title, string $body): void
+    {
+        try {
+            $p = new \App\Libraries\Push($this->db, (int) $this->school['id']);
+            $p->toUsers([$userId], $title, $body, ['type' => 'leave'], 'leave') && \App\Libraries\Push::process($this->db, (int) $this->school['id'], 3);
+        } catch (\Throwable $e) {
+            log_message('error', 'Leave push: ' . $e->getMessage());
+        }
     }
 }

@@ -61,6 +61,7 @@ class ApiTokens
     {
         $db->table('api_tokens')->where('id', $tokenId)->update(['revoked_at' => date('Y-m-d H:i:s')]);
         $db->table('api_sso_codes')->where('token_id', $tokenId)->delete();
+        $db->tableExists('app_devices') && $db->table('app_devices')->where('token_id', $tokenId)->delete();   // no pushes to a signed-out phone
     }
 
     /** After a password change or reset: sign the user out of the app on every device (except, optionally, this one) */
@@ -68,7 +69,9 @@ class ApiTokens
     {
         $b = $db->table('api_tokens')->where('user_id', $userId)->where('revoked_at', null);
         $keepTokenId && $b->where('id !=', $keepTokenId);
+        $ids = array_column((clone $b)->select('id')->get()->getResultArray(), 'id');
         $b->update(['revoked_at' => date('Y-m-d H:i:s')]);
+        $ids && $db->tableExists('app_devices') && $db->table('app_devices')->whereIn('token_id', $ids)->delete();
     }
 
     /** One-time code to open a web page signed in (60 seconds, single use) */

@@ -199,6 +199,20 @@ class Communication extends BaseSchool
             return $back()->with('error', $e->getMessage());
         }
 
+        // push to the families' phones (students' and parents' app logins)
+        $pushed = 0;
+        try {
+            $push = new \App\Libraries\Push($this->db, $this->sid());
+            $box  = Messaging::box($type);
+            if ($push->enabledFor($box)) {
+                $pushed = $push->toUsers($push->familyUsers(array_column($to, 'enrollment_id')), Messaging::TYPES[$type][0] . ($subject ? ' · ' . ($this->db->table('subjects')->select('name')->where('id', $subject)->get()->getRow()->name ?? '') : ''),
+                    $title, ['type' => 'message', 'id' => (string) $mid, 'box' => $box], $box);
+                $pushed && \App\Libraries\Push::process($this->db, $this->sid(), 4);
+            }
+        } catch (\Throwable $e) {
+            log_message('error', 'Push after message ' . $mid . ': ' . $e->getMessage());   // sending the message itself has worked
+        }
+
         return redirect()->to($this->url('comm/message/' . $mid))->with('success', Messaging::TYPES[$type][0] . ' sent to ' . number_format(count($to)) . ' student' . (count($to) === 1 ? '' : 's') . '. Track below who has seen and opened it.');
     }
 

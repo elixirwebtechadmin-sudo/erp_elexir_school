@@ -50,7 +50,7 @@ class Permissions
     ];
 
     /** Only school admins: giving these away would let someone give themselves more */
-    public const ADMIN_ONLY = ['Login Mgmt', 'Roles & Permissions'];
+    public const ADMIN_ONLY = ['Login Mgmt', 'Roles & Permissions', 'App & Push'];
 
     /** Open to everyone who can use the panel */
     private const ALWAYS = ['#^(profile|my-session|m|my-periods)(/|$)#'];

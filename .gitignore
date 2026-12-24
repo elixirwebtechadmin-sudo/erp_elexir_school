@@ -126,3 +126,6 @@ php_errors.log
 /uploads/staff/*
 /public/uploads/students/*
 /uploads/students/*
+
+# encryption key for keys saved in the admin panel (Firebase etc.) – never commit
+/writable/keys/*
