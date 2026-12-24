@@ -159,6 +159,32 @@ class Billing
         $label     = self::CYCLES[$school['billing_cycle']]['label'] ?? 'Yearly';
         $sm        = (int) $school['session_start_month'];
 
+        // Full cycles from the start date (not tied to the session); each receipt belongs to the session it starts in
+        if (($school['bill_from'] ?? 'session') === 'start') {
+            $sessions = $this->sessions();
+            while ($cursor <= $upTo) {
+                $sess = null;
+                foreach ($sessions as $s) {
+                    $ns = self::firstOfMonth((int) $s['start_year'], $sm);
+                    if ($cursor >= $ns && $cursor <= self::addMonths($ns, 12)->modify('-1 day')) {
+                        $sess = $s;
+                        break;
+                    }
+                }
+                if (! $sess) {
+                    break;   // no academic session for this date yet
+                }
+                $end   = self::addMonths($cursor, $cm)->modify('-1 day');
+                $out[] = ['session' => $sess, 'start' => $cursor, 'end' => $end, 'kind' => $cm === 12 ? 'Annual' : $label];
+                $cursor = $end->modify('+1 day');
+                if ($max && count($out) >= $max) {
+                    break;
+                }
+            }
+
+            return $out;
+        }
+
         foreach ($this->sessions() as $s) {
             $nomStart = self::firstOfMonth((int) $s['start_year'], $sm);
             $nomEnd   = self::addMonths($nomStart, 12)->modify('-1 day');
@@ -307,12 +333,12 @@ class Billing
         $oldPkgName = fn ($id) => $this->db->table('packages')->select('name')->where('id', $id)->get()->getRow()->name ?? '';
         $out        = [];
 
-        /* ---- billing cycle changed: replace the unpaid receipts with receipts of the new cycle ---- */
-        if (array_filter($unpaid, static fn ($r) => $r['billing_cycle'] !== $school['billing_cycle'])) {
-            $paidEnd = $this->db->table('subscription_receipts')->selectMax('period_end')->where('school_id', $schoolId)->where('paid_on IS NOT NULL')->get()->getRow()->period_end;
-            $lastOld = max(array_column($unpaid, 'period_start'));
-            $upTo    = max(new DateTimeImmutable('today'), self::date($lastOld));
-            $periods = $this->simulate($school, $upTo, 0, $paidEnd ?? ''); // '' = nothing paid yet: start from joining
+        /* ---- cycle or billing periods changed: replace the unpaid receipts with the new periods ---- */
+        $paidEnd = $this->db->table('subscription_receipts')->selectMax('period_end')->where('school_id', $schoolId)->where('paid_on IS NOT NULL')->get()->getRow()->period_end;
+        $upTo    = max(new DateTimeImmutable('today'), self::date(max(array_column($unpaid, 'period_start'))));
+        $periods = $this->simulate($school, $upTo, 0, $paidEnd ?? ''); // '' = nothing paid yet: start from joining
+        $same    = array_map(static fn ($p) => $p['start']->format('Y-m-d') . $p['end']->format('Y-m-d'), $periods) === array_map(static fn ($r) => $r['period_start'] . $r['period_end'], $unpaid);
+        if (! $same || array_filter($unpaid, static fn ($r) => $r['billing_cycle'] !== $school['billing_cycle'])) {
             // keep numbers: the old ones of the same session, in order
             $free = [];
             foreach ($unpaid as $r) {

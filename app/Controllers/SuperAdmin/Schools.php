@@ -49,7 +49,7 @@ class Schools extends BaseSA
         $school = [
             'id' => null, 'code' => '', 'slug' => '', 'name' => '', 'city' => '', 'address' => '', 'phone' => '', 'admin_email' => '', 'tagline' => '',
             'brand_color' => '#7A4F00', 'logo_url' => null, 'package_id' => $this->packages()[0]['id'] ?? null, 'billing_cycle' => 'yearly',
-            'student_basis' => 'contract', 'contracted_students' => 500, 'session_start_month' => 4, 'joined_on' => date('Y-m-d'), 'status' => 'Active',
+            'student_basis' => 'contract', 'bill_from' => 'start', 'contracted_students' => 500, 'session_start_month' => 4, 'joined_on' => date('Y-m-d'), 'status' => 'Active',
         ];
         $lead = null;
         if ($leadId = (int) $this->request->getGet('lead')) {
@@ -87,6 +87,7 @@ class Schools extends BaseSA
             'brand_color'         => 'required|regex_match[/^#[0-9A-Fa-f]{6}$/]',
             'package_id'          => 'required|is_not_unique[packages.id]',
             'billing_cycle'       => 'required|in_list[monthly,quarterly,half_yearly,yearly]',
+            'bill_from'           => 'required|in_list[start,session]',
             'student_basis'       => 'required|in_list[contract,enrolled]',
             'contracted_students' => 'required|is_natural',
             'session_start_month' => 'required|is_natural_no_zero|less_than_equal_to[12]',
@@ -113,7 +114,7 @@ class Schools extends BaseSA
             'name' => trim($p['name']), 'code' => strtoupper(trim($p['code'])), 'slug' => strtolower(trim($p['slug'])), 'city' => trim($p['city']),
             'address' => trim($p['address'] ?? '') ?: null, 'phone' => trim($p['phone'] ?? '') ?: null, 'admin_email' => trim($p['admin_email'] ?? '') ?: null,
             'tagline' => trim($p['tagline'] ?? '') ?: null, 'brand_color' => strtoupper($p['brand_color']),
-            'package_id' => (int) $p['package_id'], 'billing_cycle' => $p['billing_cycle'], 'student_basis' => $p['student_basis'],
+            'package_id' => (int) $p['package_id'], 'billing_cycle' => $p['billing_cycle'], 'bill_from' => $p['bill_from'], 'student_basis' => $p['student_basis'],
             'contracted_students' => (int) $p['contracted_students'], 'session_start_month' => (int) $p['session_start_month'],
         ];
     }
@@ -242,6 +243,9 @@ class Schools extends BaseSA
         if ($old['billing_cycle'] !== $data['billing_cycle']) {
             $changes[] = 'billing → ' . cycle_label($data['billing_cycle']);
         }
+        if ($old['bill_from'] !== $data['bill_from']) {
+            $changes[] = 'billing periods → ' . ($data['bill_from'] === 'start' ? 'full cycles from joining' : 'follow the session');
+        }
         if ((int) $old['session_start_month'] !== $data['session_start_month']) {
             $changes[] = 'session start → ' . month_name($data['session_start_month']);
         }
@@ -271,6 +275,7 @@ class Schools extends BaseSA
         // try the form's values inside a transaction that is rolled back
         $this->db->transBegin();
         $this->db->table('schools')->where('id', $id)->update(['package_id' => (int) ($g['package_id'] ?? $keep['package_id']), 'billing_cycle' => $g['billing_cycle'] ?? $keep['billing_cycle'],
+            'bill_from' => in_array($g['bill_from'] ?? '', ['start', 'session'], true) ? $g['bill_from'] : $keep['bill_from'],
             'student_basis' => in_array($g['student_basis'] ?? '', ['contract', 'enrolled'], true) ? $g['student_basis'] : $keep['student_basis'], 'contracted_students' => (int) ($g['contracted_students'] ?? $keep['contracted_students'])]);
         $rows = $this->billing->reprice($id, true);
         $this->db->transRollback();
