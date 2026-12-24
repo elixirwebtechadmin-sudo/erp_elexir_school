@@ -258,7 +258,7 @@ class Push
                     }
                     $data = json_decode((string) $q['data_json'], true) ?: [];
                     $msg  = ['message' => ['token' => $q['fcm_token'], 'notification' => ['title' => $q['title'], 'body' => (string) $q['body']], 'data' => (object) $data,
-                        'android' => ['priority' => 'high', 'notification' => ['channel_id' => 'school']], 'apns' => ['payload' => ['aps' => ['sound' => 'default']]]]];
+                        'android' => ['priority' => 'high'], 'apns' => ['payload' => ['aps' => ['sound' => 'default']]]]];
                     $c = curl_init($url);
                     curl_setopt_array($c, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => json_encode($msg), CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10, CURLOPT_CONNECTTIMEOUT => 5,
                         CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $tok, 'Content-Type: application/json']]);
