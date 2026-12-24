@@ -174,6 +174,7 @@ class Pages extends BaseFamily
             return redirect()->back()->with('error', 'Your current password is wrong.');
         }
         $this->db->table('users')->where('id', $u['id'])->update(['password_hash' => password_hash((string) $this->request->getPost('password'), PASSWORD_DEFAULT)]);
+        \App\Libraries\ApiTokens::revokeUser($this->db, (int) $u['id'], \App\Libraries\ApiTokens::$token['id'] ?? null);   // other phones sign in again
 
         return redirect()->back()->with('success', 'Password changed.');
     }

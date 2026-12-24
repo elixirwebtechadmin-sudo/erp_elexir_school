@@ -288,6 +288,7 @@ class Students extends BaseSchool
         }
         $pw = SchoolService::password();
         $this->db->table('users')->where(['id' => $userId, 'school_id' => $this->school['id']])->update(['password_hash' => password_hash($pw, PASSWORD_DEFAULT), 'status' => 'Active']);
+        \App\Libraries\ApiTokens::revokeUser($this->db, (int) $userId);
 
         return redirect()->back()->with('newpw', ['label' => $label, 'password' => $pw])->with('success', 'New password set for ' . $label . '.');
     }

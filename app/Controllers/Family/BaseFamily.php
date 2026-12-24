@@ -30,16 +30,19 @@ abstract class BaseFamily extends BaseController
         helper(['sa', 'url', 'form']);
         $this->db      = db_connect();
         $this->svc     = new SchoolService($this->db);
-        $this->me      = session('school_user') ?? [];
+        $this->me      = \App\Libraries\ApiTokens::$user ?? session('school_user') ?? [];
         $this->school  = $this->db->table('schools')->where('id', $this->me['school_id'] ?? 0)->get()->getRowArray() ?? [];
         $this->session = $this->school ? $this->svc->currentSession((int) $this->school['id']) : null;
 
         if (($this->me['role_key'] ?? '') === 'parent' && ! empty($this->me['guardian_id'])) {
             $this->children = $this->svc->children((int) $this->me['guardian_id']);
         } elseif (! empty($this->me['student_id'])) {
-            $this->children = $this->db->query('SELECT st.*, "Self" relation FROM students st WHERE st.id = ? AND st.school_id = ?', [$this->me['student_id'], $this->school['id']])->getResultArray();
+            // a student sees themself first, then brothers / sisters (students sharing a parent)
+            $this->children = $this->svc->siblings((int) $this->me['student_id'], (int) $this->school['id']);
         }
-        $want = (int) session('family_child');
+        $want = \App\Libraries\ApiTokens::$user !== null
+            ? (int) ($this->request->getGet('child') ?: $this->request->getHeaderLine('X-Child'))   // app: the child is sent with each request
+            : (int) session('family_child');
         foreach ($this->children as $c) {
             if ((int) $c['id'] === $want) {
                 $this->child = $c;
@@ -60,13 +63,45 @@ abstract class BaseFamily extends BaseController
         return site_url('s/' . $this->school['slug'] . '/parent' . ($path !== '' ? '/' . ltrim($path, '/') : ''));
     }
 
-    protected function render(string $view, array $data = []): string
+    protected function render(string $view, array $data = [])
     {
+        if (\App\Libraries\ApiTokens::$user !== null) {   // mobile app: the same data as JSON
+            unset($data['title'], $data['page']);
+
+            return $this->response->setJSON(['ok' => true, 'data' => self::clean($data), 'child' => $this->child ? self::childCard($this->child) : null, 'children' => array_map([self::class, 'childCard'], $this->children),
+                'enrollment' => $this->enrollment ? ['id' => (int) $this->enrollment['id'], 'class' => $this->enrollment['class_name'], 'section' => $this->enrollment['section'], 'roll_no' => $this->enrollment['roll_no'], 'session' => $this->enrollment['session']] : null,
+                'unread' => $this->unreadBoxes()]);
+        }
+
         return view('school/family/' . $view, $data + [
             'me' => $this->me, 'school' => $this->school, 'session' => $this->session, 'base' => $this->url(),
             'children' => $this->children, 'child' => $this->child, 'e' => $this->enrollment, 'isParent' => $this->me['role_key'] === 'parent',
             'unreadBox' => $this->unreadBoxes(),
         ]);
+    }
+
+    /** Never send hashes or secrets to the app */
+    protected static function clean(mixed $v): mixed
+    {
+        if (! is_array($v)) {
+            return $v instanceof \Closure ? null : $v;
+        }
+        $out = [];
+        foreach ($v as $k => $x) {
+            if (is_string($k) && preg_match('/aadhaar_hash|password|secret|token_hash/i', $k)) {
+                continue;
+            }
+            $out[$k] = self::clean($x);
+        }
+
+        return $out;
+    }
+
+    /** What the app needs about a child (no Aadhaar or other private fields) */
+    public static function childCard(array $c): array
+    {
+        return ['id' => (int) $c['id'], 'name' => $c['name'], 'relation' => $c['relation'] ?? null, 'admission_no' => $c['admission_no'] ?? null, 'class' => trim(($c['class_name'] ?? '') . (isset($c['section']) && $c['section'] !== null ? '-' . $c['section'] : ''), '-') ?: null,
+            'roll_no' => $c['roll_no'] ?? null, 'photo' => ! empty($c['photo_url']) ? base_url($c['photo_url']) : null, 'gender' => $c['gender'] ?? null, 'dob' => $c['dob'] ?? null];
     }
 
     /** School messages to this child not opened yet, per inbox (homework / notices / messages) */

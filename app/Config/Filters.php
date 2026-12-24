@@ -25,7 +25,8 @@ class Filters extends BaseFilters
      * or [filter_name => [classname1, classname2, ...]]
      */
     public array $aliases = [
-        'csrf'          => CSRF::class,
+        'csrf'          => \App\Filters\Csrf::class,      // skips app requests signed with a bearer token
+        'apiauth'       => \App\Filters\ApiAuth::class,
         'toolbar'       => DebugToolbar::class,
         'honeypot'      => Honeypot::class,
         'invalidchars'  => InvalidChars::class,
@@ -76,7 +77,7 @@ class Filters extends BaseFilters
     public array $globals = [
         'before' => [
             // 'honeypot',
-            'csrf' => ['except' => ['track/*']],   // bus live location link: drivers' phones and GPS devices have no form token
+            'csrf' => ['except' => ['track/*', 'api/v1/*']],   // app API: bearer token, no cookies   // bus live location link: drivers' phones and GPS devices have no form token
             // 'invalidchars',
         ],
         'after' => [

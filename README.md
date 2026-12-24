@@ -220,6 +220,16 @@ A multi-school ERP on **CodeIgniter 4.7** with **MySQL 8 / MariaDB 10.6+**. It h
 - Salary-slip password reset, Login Mgmt and Roles & Permissions are school-admin only.
 - Login Mgmt and Roles & Permissions stay with school admins. Staff with the Staff module can't change school admins or their own record; only admins (or full Configuration) can change the session for the whole school; a school holiday needs access to all classes.
 
+### Mobile app API (app_elexir_school)
+The React Native app (repo **app_elexir_school**) signs in with the same accounts as the website.
+- **Sign in**: `POST /api/v1/login` `{school: <slug>, role: student|parent|staff, username, password, device, platform}` → `{token, expires_at, user, school, home: family|staff, children | staff}`. Staff = teachers and the principal / school admin (email). Same throttling and switched-off checks as the website; failed staff sign-ins are logged.
+- **Token**: send `Authorization: Bearer <token>`. Only a SHA-256 of it is stored (`api_tokens`); it slides to 90 days from last use; at most 10 devices per user; `POST /api/v1/logout` (`{all:true}` = every device). Changing or resetting a password signs the user out of the app on the other devices; switching a login or the school off stops its tokens at once.
+- **Siblings**: a parent sees all their children; a **student now sees their brothers / sisters** too (students sharing a parent) – in the app and on the website's student portal.
+- **Family data**: `GET /api/v1/family/home | attendance | results | fees | transport | profile | timetable | activities | library | messages/{homework|notices|messages} | message/{id}`, `POST family/message/{id}/reply`, `POST family/password` – the parent portal pages answer with their data as JSON; `?child=<student id>` picks the child (only own children / siblings).
+- **Staff (and any page)**: `POST /api/v1/web-session {to: staff|admin|parent|<path>}` gives a one-time link (60 s, single use) that signs the in-app web view in with a normal web session, so staff use every page with exactly their own permissions. Pages can also be called directly with the bearer token (it signs that request in as the user; CSRF is skipped only for bearer requests).
+- Find a school: `GET /api/v1/schools?q=` or `?code=`.
+- Migration 47 adds `api_tokens` and `api_sso_codes`.
+
 ### Fee Reports
 One menu with every fee report; each has filters (month / up to month, from–to dates, class, section, area, school or bus fees, payment mode), totals, CSV download and an A4 print (landscape when wide), and can be bookmarked (filters stay in the address).
 - **Yearly Fee Report** / **Monthly Busfee Report**: student × month of the session – paid, due or billed in each month – with billed, paid, discount and due totals.

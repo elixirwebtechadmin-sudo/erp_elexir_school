@@ -464,4 +464,17 @@ class SchoolService
             LEFT JOIN classes c ON c.id = e.class_id LEFT JOIN sections sec ON sec.id = e.section_id
             WHERE sg.guardian_id = ? ORDER BY st.dob', [$guardianId])->getResultArray();
     }
+
+    /** A student and their brothers / sisters (students who share a parent), the student first */
+    public function siblings(int $studentId, int $schoolId): array
+    {
+        $rows = $this->db->query('SELECT st.*, IF(st.id = ?, "Self", "Sibling") relation, e.student_yearly_id, e.roll_no, c.name class_name, sec.name section, e.session_id
+            FROM students st
+            LEFT JOIN student_enrollments e ON e.id = (SELECT e2.id FROM student_enrollments e2 JOIN academic_sessions a2 ON a2.id = e2.session_id WHERE e2.student_id = st.id ORDER BY a2.start_year DESC LIMIT 1)
+            LEFT JOIN classes c ON c.id = e.class_id LEFT JOIN sections sec ON sec.id = e.section_id
+            WHERE st.school_id = ? AND (st.id = ? OR st.id IN (SELECT sg2.student_id FROM student_guardians sg1 JOIN student_guardians sg2 ON sg2.guardian_id = sg1.guardian_id WHERE sg1.student_id = ?))
+            ORDER BY st.id = ? DESC, st.dob', [$studentId, $schoolId, $studentId, $studentId, $studentId])->getResultArray();
+
+        return $rows;
+    }
 }

@@ -134,6 +134,7 @@ class Logins extends BaseSchool
         foreach ($users as $u) {
             $pw = $typed !== '' ? $typed : SchoolService::password();
             $this->db->table('users')->where('id', $u['id'])->update(['password_hash' => password_hash($pw, PASSWORD_DEFAULT), 'status' => 'Active']);
+            \App\Libraries\ApiTokens::revokeUser($this->db, (int) $u['id']);   // signed out of the mobile app too
             $out[] = ['id' => (int) $u['id'], 'name' => $u['name'], 'username' => $u['username'], 'password' => $pw, 'phone' => $u['phone'] ?: null];
         }
         $this->db->transComplete();

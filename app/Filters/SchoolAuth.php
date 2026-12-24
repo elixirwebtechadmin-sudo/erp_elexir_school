@@ -17,8 +17,18 @@ class SchoolAuth implements FilterInterface
         $uri  = $request->getUri();
         $path = trim(method_exists($uri, 'getRoutePath') ? $uri->getRoutePath() : $uri->getPath(), '/');
         $slug = preg_match('#^s/([^/]+)#', $path, $m) ? strtolower($m[1]) : '';
-        $user = session('school_user');
         $want = $arguments[0] ?? 'admin';
+        // the mobile app may call any page with its token: it signs in this request as that user (same permissions as the web)
+        if ($plain = \App\Libraries\ApiTokens::bearer($request)) {
+            $r = \App\Libraries\ApiTokens::resolve(db_connect(), $plain);
+            if (! $r || $r[1]['slug'] !== $slug) {
+                return service('response')->setStatusCode(401)->setJSON(['ok' => false, 'error' => 'Please sign in again.', 'code' => 'auth']);
+            }
+            \App\Libraries\ApiTokens::$user  = $r[1];
+            \App\Libraries\ApiTokens::$token = $r[0];
+            session()->set('school_user', $r[1]);
+        }
+        $user = session('school_user');
         $ok   = match ($want) { 'admin' => ['school_admin', 'teacher'], 'staff' => ['teacher'], default => ['parent', 'student'] };
 
         if (! $user || $user['slug'] !== $slug || ! in_array($user['role_key'], $ok, true)) {

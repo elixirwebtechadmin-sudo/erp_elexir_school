@@ -13,12 +13,7 @@ use App\Libraries\SchoolService;
  */
 class SchoolLogin extends BaseController
 {
-    public const ROLES = [
-        'admin'   => ['label' => 'Admin', 'roles' => ['school_admin'], 'field' => 'Email', 'placeholder' => 'principal@school.edu.in', 'type' => 'email', 'mode' => 'email'],
-        'parent'  => ['label' => 'Parent', 'roles' => ['parent'], 'field' => 'Mobile number', 'placeholder' => '98765 43210', 'type' => 'tel', 'mode' => 'tel'],
-        'student' => ['label' => 'Student', 'roles' => ['student'], 'field' => 'Admission number', 'placeholder' => 'SPS/2026/0001', 'type' => 'text', 'mode' => 'text'],
-        'staff'   => ['label' => 'Teacher', 'roles' => ['teacher'], 'field' => 'Email', 'placeholder' => 'teacher@school.edu.in', 'type' => 'email', 'mode' => 'email'],
-    ];
+    public const ROLES = \App\Libraries\SchoolLogins::ROLES;
 
     protected function findSchool(string $slug): ?array
     {
@@ -79,45 +74,13 @@ class SchoolLogin extends BaseController
             return $back->with('error', 'Too many attempts. Please wait a minute and try again.');
         }
 
-        $role = $this->request->getPost('role');
-        $cfg  = self::ROLES[$role] ?? null;
-        $id   = trim((string) $this->request->getPost('username'));
-        $pw   = (string) $this->request->getPost('password');
-        if (! $cfg || $id === '' || $pw === '') {
-            return $back->with('error', 'Enter your ' . strtolower($cfg['field'] ?? 'user ID') . ' and password.');
-        }
-        $username = match ($role) {
-            'parent'  => SchoolService::mobile($id),
-            'student' => strtoupper(preg_replace('/\s+/', '', $id)),
-            default   => strtolower($id),
-        };
-        if (! $username) {
-            return $back->with('error', 'Enter a valid 10-digit mobile number.');
-        }
-
+        $role = (string) $this->request->getPost('role');
         $db   = db_connect();
-        $user = $db->table('users u')->select('u.*, r.role_key, r.name role_name')->join('roles r', 'r.id = u.role_id')
-            ->where('u.school_id', $school['id'])->where('u.username', $username)->whereIn('r.role_key', $cfg['roles'])->get()->getRowArray();
-
-        if (! $user || ! password_verify($pw, $user['password_hash'])) {
-            if ($user && ($role === 'admin' || $role === 'staff')) {
-                ActivityLog::write('Failed sign-in', 'Wrong password', ['school_id' => (int) $school['id'], 'user_id' => (int) $user['id'], 'name' => $user['name'], 'role' => $user['role_name']]);
-            }
-
-            return $back->with('error', $cfg['field'] . ' or password is wrong.');
+        [$sess, $err] = \App\Libraries\SchoolLogins::verify($db, $school, $role, (string) $this->request->getPost('username'), (string) $this->request->getPost('password'));
+        if (! $sess) {
+            return $back->with('error', $err);
         }
-        if ($user['status'] !== 'Active') {
-            return $back->with('error', 'This login is switched off. Please contact the school office.');
-        }
-
-        $sess = ['id' => (int) $user['id'], 'school_id' => (int) $school['id'], 'slug' => $school['slug'], 'name' => $user['name'], 'username' => $user['username'],
-            'role_key' => $user['role_key'], 'role_name' => $user['role_name'], 'checked_at' => time()];
-        if ($role === 'parent') {
-            $sess['guardian_id'] = (int) $db->table('guardians')->select('id')->where('user_id', $user['id'])->get()->getRow()?->id;
-        }
-        if ($role === 'student') {
-            $sess['student_id'] = (int) $db->table('students')->select('id')->where('user_id', $user['id'])->get()->getRow()?->id;
-        }
+        $user = ['id' => $sess['id'], 'name' => $sess['name'], 'role_name' => $sess['role_name']];
 
         $db->table('users')->where('id', $user['id'])->update(['last_login_at' => date('Y-m-d H:i:s')]);
         session()->regenerate(true);

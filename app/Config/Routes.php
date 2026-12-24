@@ -9,6 +9,34 @@ $routes->get('school-search', 'SchoolLogin::search');
 $routes->get('s/(:segment)', 'SchoolLogin::school/$1');
 $routes->post('s/(:segment)/login', 'SchoolLogin::attempt/$1');
 $routes->get('s/(:segment)/logout', 'SchoolLogin::logout/$1');
+$routes->get('s/(:segment)/sso', 'Sso::index/$1');                                                // mobile app: one-time link into the website
+
+// Mobile app API (JSON). Sign in gives a bearer token; send it as "Authorization: Bearer …"
+$routes->group('api/v1', static function ($routes) {
+    $routes->get('schools', 'Api\Auth::schools');
+    $routes->post('login', 'Api\Auth::login');
+    $routes->get('me', 'Api\Auth::me', ['filter' => 'apiauth']);
+    $routes->post('logout', 'Api\Auth::logout', ['filter' => 'apiauth']);
+    $routes->post('web-session', 'Api\Auth::webSession', ['filter' => 'apiauth']);
+    // parent / student: the same data as the parent portal pages; ?child=<student id> picks the child (own children / siblings only)
+    $routes->group('family', ['namespace' => 'App\Controllers\Family', 'filter' => 'apiauth:family'], static function ($routes) {
+        $routes->get('home', 'Home::index/app');
+        $routes->get('attendance', 'Pages::attendance/app');
+        $routes->get('results', 'Pages::results/app');
+        $routes->get('fees', 'Pages::fees/app');
+        $routes->get('transport', 'Pages::transport/app');
+        $routes->get('transport/live', 'Pages::transportLive/app');
+        $routes->get('profile', 'Pages::profile/app');
+        $routes->post('password', 'Pages::password/app');
+        $routes->get('timetable', 'Timetable::index/app');
+        $routes->get('activities', 'Activities::index/app');
+        $routes->get('library', 'Library::index/app');
+        $routes->get('messages/(:segment)', 'Messages::index/app/$1');
+        $routes->get('message/(:num)', 'Messages::show/app/$1');
+        $routes->post('message/(:num)/reply', 'Messages::reply/app/$1');
+        $routes->get('message-file/(:num)', 'Messages::file/app/$1');
+    });
+});
 $routes->get('s/(:segment)/apply', 'Apply::form/$1');                       // public admission form for parents
 $routes->post('s/(:segment)/apply', 'Apply::submit/$1');
 $routes->get('s/(:segment)/apply/(:alphanum)', 'Apply::view/$1/$2');
