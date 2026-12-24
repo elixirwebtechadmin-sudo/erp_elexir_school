@@ -86,7 +86,7 @@ $action = $isNew ? site_url('super-admin/schools') : site_url('super-admin/schoo
   <section class="card" id="rpCard">
     <div class="card-head"><span class="hic"><?= ic('receipt') ?></span><h2>Unpaid bills<small>When the package, billing cycle or students change</small></h2></div>
     <label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;cursor:pointer"><input type="checkbox" name="reprice_unpaid" value="1" checked style="width:20px;height:20px;min-height:0;margin-top:2px;accent-color:#7A4F00">
-      <span><b>Update unpaid bills to the new package</b><br><span class="small muted">Each unpaid receipt keeps its number, period and due date; only the amount changes. Paid receipts never change. Untick to change only from the next receipt.</span></span></label>
+      <span><b>Update unpaid bills to the new package</b><br><span class="small muted">Each unpaid receipt keeps its number, period and due date; only the amount changes. If the billing cycle changes, unpaid receipts are replaced by receipts of the new cycle (same numbers where possible). Paid receipts never change. Untick to change only from the next receipt.</span></span></label>
     <div id="rpPrev" class="small" style="margin-top:10px"></div>
   </section>
   <?php endif ?>
@@ -147,8 +147,13 @@ $action = $isNew ? site_url('super-admin/schools') : site_url('super-admin/schoo
       fetch(<?= json_encode(site_url('super-admin/schools/' . $school['id'] . '/reprice-preview')) ?> + '?' + q, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); }).then(function (d) {
         var el = document.getElementById('rpPrev'), inr = function (v) { return '₹' + Math.round(v).toLocaleString('en-IN'); };
         if (!d.unpaid) { el.innerHTML = '<span class="muted">No unpaid receipt right now.</span>'; return; }
-        el.innerHTML = d.rows.length ? '<b>' + d.rows.length + ' of ' + d.unpaid + ' unpaid receipt(s) will change:</b><table class="simple-table" style="margin-top:6px"><thead><tr><th>Receipt</th><th>Period</th><th>Now</th><th>New</th></tr></thead><tbody>' +
-          d.rows.map(function (r) { return '<tr><td>' + r.receipt_no + '</td><td>' + r.period + '</td><td>' + inr(r.old) + '</td><td><b>' + inr(r.new) + '</b></td></tr>'; }).join('') + '</tbody></table>'
+        var cyc = d.rows.some(function (r) { return r.action !== 'repriced'; });
+        var tr = function (r) {
+          var st = r.action === 'removed' ? ' style="text-decoration:line-through;opacity:.6"' : '';
+          return '<tr' + st + '><td>' + r.receipt_no + (r.action === 'added' ? ' <span class="pill">new</span>' : '') + '</td><td>' + r.period + '</td><td>' + r.cycle + '</td><td>' + (r.old === null ? '–' : inr(r.old)) + '</td><td><b>' + (r.new === null ? 'cancelled' : inr(r.new)) + '</b></td></tr>';
+        };
+        el.innerHTML = d.rows.length ? '<b>' + (cyc ? 'Billing cycle changed – the ' + d.unpaid + ' unpaid receipt(s) will be replaced by receipts of the new cycle:' : d.rows.length + ' of ' + d.unpaid + ' unpaid receipt(s) will change:') + '</b><table class="simple-table" style="margin-top:6px"><thead><tr><th>Receipt</th><th>Period</th><th>Cycle</th><th>Now</th><th>New</th></tr></thead><tbody>' +
+          d.rows.map(tr).join('') + '</tbody></table>'
           : '<span class="muted">' + d.unpaid + ' unpaid receipt(s) – the amount stays the same with these settings.</span>';
       }).catch(function () {});
     }, 350);

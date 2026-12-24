@@ -232,7 +232,7 @@ The React Native app (repo **app_elexir_school**) signs in with the same account
 - Migration 47 adds `api_tokens` and `api_sso_codes`.
 
 ### Super admin: package changes and unpaid bills
-- **Editing a school** (package, billing cycle, student count / basis): the form has **“Update unpaid bills to the new package”** (ticked by default) with a live preview of every unpaid receipt – now → new amount – before saving. Each unpaid receipt keeps its number, period and due date; amount, tax and total follow the new settings. **Paid receipts never change.** Untick to apply only from the next receipt.
+- **Editing a school** (package, billing cycle, student count / basis): the form has **“Update unpaid bills to the new package”** (ticked by default) with a live preview of every unpaid receipt – now → new amount – before saving. Each unpaid receipt keeps its number, period and due date; amount, tax and total follow the new settings. **Paid receipts never change.** If the **billing cycle** changes, unpaid receipts are replaced by receipts of the new cycle from where the paid ones end (e.g. unpaid Jul–Dec half-yearly → six monthly receipts Jul…Dec; unpaid Dec–Feb quarterly → one yearly pro-rata Dec–May), reusing the old receipt numbers first. Untick to apply only from the next receipt.
 - **Editing a package price**: tick “Also update unpaid bills of the n school(s) on this package” to re-price their unpaid receipts too.
 - **School page → Re-price unpaid** does the same at any time. Re-priced receipts show a **Revised** tag with old → new in its note, and the school history records it (migration 49).
 

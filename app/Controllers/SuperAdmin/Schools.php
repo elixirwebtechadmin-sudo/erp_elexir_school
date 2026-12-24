@@ -253,10 +253,10 @@ class Schools extends BaseSA
             $revised = $this->billing->reprice($id, false, implode(', ', $changes));
         }
         if ($changes) {
-            $this->log($id, 'Changed ' . implode(', ', $changes) . '.' . ($revised ? ' Unpaid receipts re-priced: ' . implode(', ', array_map(static fn ($r) => $r['receipt_no'] . ' ₹' . number_format($r['old']) . ' → ₹' . number_format($r['new']), $revised)) . '.' : ' Applies from the next receipt.'));
+            $this->log($id, 'Changed ' . implode(', ', $changes) . '.' . ($revised ? ' Unpaid receipts re-priced: ' . \App\Libraries\Billing::describe($revised) . '.' : ' Applies from the next receipt.'));
         }
 
-        return redirect()->to(site_url('super-admin/schools/' . $id))->with('success', 'School details saved.' . ($changes ? ($revised ? ' ' . count($revised) . ' unpaid receipt(s) updated to the new price: ' . implode(', ', array_map(static fn ($r) => $r['receipt_no'] . ' ₹' . number_format($r['old']) . ' → ₹' . number_format($r['new']), $revised)) . '.' : ' Billing changes apply from the next receipt' . ($this->request->getPost('reprice_unpaid') ? ' (no unpaid receipt to change).' : '; unpaid receipts kept as they were.')) : ''));
+        return redirect()->to(site_url('super-admin/schools/' . $id))->with('success', 'School details saved.' . ($changes ? ($revised ? ' ' . 'Unpaid receipts updated: ' . \App\Libraries\Billing::describe($revised) . '.' : ' Billing changes apply from the next receipt' . ($this->request->getPost('reprice_unpaid') ? ' (no unpaid receipt to change).' : '; unpaid receipts kept as they were.')) : ''));
     }
 
     /** JSON: what unpaid receipts would become with the settings typed in the form (nothing is saved) */
@@ -287,9 +287,9 @@ class Schools extends BaseSA
         }
         $this->findOr404($id);
         $rows = $this->billing->reprice($id, false, 'current package price');
-        $rows && $this->log($id, 'Unpaid receipts re-priced: ' . implode(', ', array_map(static fn ($r) => $r['receipt_no'] . ' ₹' . number_format($r['old']) . ' → ₹' . number_format($r['new']), $rows)) . '.');
+        $rows && $this->log($id, 'Unpaid receipts re-priced: ' . \App\Libraries\Billing::describe($rows) . '.');
 
-        return redirect()->to(site_url('super-admin/schools/' . $id))->with($rows ? 'success' : 'info', $rows ? count($rows) . ' unpaid receipt(s) updated: ' . implode(', ', array_map(static fn ($r) => $r['receipt_no'] . ' ₹' . number_format($r['old']) . ' → ₹' . number_format($r['new']), $rows)) . '.' : 'Unpaid receipts already match the current package.');
+        return redirect()->to(site_url('super-admin/schools/' . $id))->with($rows ? 'success' : 'info', $rows ? 'Unpaid receipts updated: ' . \App\Libraries\Billing::describe($rows) . '.' : 'Unpaid receipts already match the current package.');
     }
 
     public function show(int $id)

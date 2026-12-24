@@ -225,6 +225,34 @@ class Billing
         return $prefix . str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
     }
 
+    /** The database row of a receipt for one billing period */
+    protected function receiptRow(array $school, array $p, array $c, string $no): array
+    {
+        $per = $c['pricing_type'] === 'per_student';
+
+        return [
+            'receipt_no'       => $no,
+            'school_id'        => $school['id'],
+            'session_id'       => $p['session']['id'],
+            'package_id'       => $c['package_id'],
+            'billing_cycle'    => $c['cycle'],
+            'period_start'     => $p['start']->format('Y-m-d'),
+            'period_end'       => $p['end']->format('Y-m-d'),
+            'months'           => $c['months'],
+            'kind'             => $p['kind'],
+            'students_counted' => $per ? $c['students'] : null,
+            'students_billed'  => $per ? $c['billed'] : null,
+            'rate_per_student' => $per ? $c['rate'] : null,
+            'annual_price'     => $c['annual'],
+            'adjust_pct'       => $c['adjust_pct'],
+            'amount'           => $c['amount'],
+            'tax'              => $c['tax'],
+            'total'            => $c['total'],
+            'issued_on'        => $p['start']->format('Y-m-d'),
+            'due_on'           => $p['start']->modify('+' . self::DUE_DAYS . ' days')->format('Y-m-d'),
+        ];
+    }
+
     /**
      * Create every receipt that is due up to $upTo for all active schools.
      * Safe to run many times (daily cron: php spark receipts:generate).
@@ -243,27 +271,7 @@ class Billing
             $pkg = $this->package((int) $school['package_id']);
             foreach ($this->simulate($school, $upTo) as $p) {
                 $c   = $this->calc($school, $p['session'], $p, $pkg);
-                $row = [
-                    'receipt_no'       => $this->nextReceiptNo($p['session']),
-                    'school_id'        => $school['id'],
-                    'session_id'       => $p['session']['id'],
-                    'package_id'       => $c['package_id'],
-                    'billing_cycle'    => $c['cycle'],
-                    'period_start'     => $p['start']->format('Y-m-d'),
-                    'period_end'       => $p['end']->format('Y-m-d'),
-                    'months'           => $c['months'],
-                    'kind'             => $p['kind'],
-                    'students_counted' => $c['pricing_type'] === 'per_student' ? $c['students'] : null,
-                    'students_billed'  => $c['pricing_type'] === 'per_student' ? $c['billed'] : null,
-                    'rate_per_student' => $c['pricing_type'] === 'per_student' ? $c['rate'] : null,
-                    'annual_price'     => $c['annual'],
-                    'adjust_pct'       => $c['adjust_pct'],
-                    'amount'           => $c['amount'],
-                    'tax'              => $c['tax'],
-                    'total'            => $c['total'],
-                    'issued_on'        => $p['start']->format('Y-m-d'),
-                    'due_on'           => $p['start']->modify('+' . self::DUE_DAYS . ' days')->format('Y-m-d'),
-                ];
+                $row = $this->receiptRow($school, $p, $c, $this->nextReceiptNo($p['session']));
                 $this->db->table('subscription_receipts')->insert($row);
                 $row['id'] = $this->db->insertID();
                 $created[] = $row;
@@ -274,12 +282,14 @@ class Billing
     }
 
     /**
-     * Re-price a school's UNPAID receipts after its package / students / cycle or the package price changed.
-     * Each receipt keeps its number, period and due date; amount, tax and total follow the current settings
-     * (the cycle discount of the receipt's own cycle). Paid receipts never change.
+     * Bring a school's UNPAID receipts in line with its current package, students and billing cycle.
+     *  - same billing cycle: each unpaid receipt keeps its number, period and due date; amount, tax and total are re-calculated
+     *  - billing cycle changed: the unpaid receipts are replaced by receipts of the new cycle, from where the paid ones end up to
+     *    today (receipt numbers of the same session are reused in order, so there are no gaps)
+     * Paid receipts never change.
      *
      * @param bool $dry true = only work out the changes (preview)
-     * @return list<array{id:int, receipt_no:string, period:string, old:float, new:float}>
+     * @return list<array{action:string, receipt_no:string, period:string, cycle:string, old:?float, new:?float}>
      */
     public function reprice(int $schoolId, bool $dry = false, string $why = ''): array
     {
@@ -287,31 +297,81 @@ class Billing
         if (! $school) {
             return [];
         }
-        $pkg = $this->package((int) $school['package_id']);
-        $out = [];
-        $rows = $this->db->table('subscription_receipts r')->select('r.*, a.label, a.start_year, a.id sid')->join('academic_sessions a', 'a.id = r.session_id')
+        $pkg    = $this->package((int) $school['package_id']);
+        $unpaid = $this->db->table('subscription_receipts r')->select('r.*, a.label')->join('academic_sessions a', 'a.id = r.session_id')
             ->where('r.school_id', $schoolId)->where('r.paid_on', null)->orderBy('r.period_start')->get()->getResultArray();
-        foreach ($rows as $r) {
+        if (! $unpaid) {
+            return [];
+        }
+        $cycleLabel = static fn ($c) => self::CYCLES[$c]['label'] ?? $c;
+        $oldPkgName = fn ($id) => $this->db->table('packages')->select('name')->where('id', $id)->get()->getRow()->name ?? '';
+        $out        = [];
+
+        /* ---- billing cycle changed: replace the unpaid receipts with receipts of the new cycle ---- */
+        if (array_filter($unpaid, static fn ($r) => $r['billing_cycle'] !== $school['billing_cycle'])) {
+            $paidEnd = $this->db->table('subscription_receipts')->selectMax('period_end')->where('school_id', $schoolId)->where('paid_on IS NOT NULL')->get()->getRow()->period_end;
+            $lastOld = max(array_column($unpaid, 'period_start'));
+            $upTo    = max(new DateTimeImmutable('today'), self::date($lastOld));
+            $periods = $this->simulate($school, $upTo, 0, $paidEnd ?? ''); // '' = nothing paid yet: start from joining
+            // keep numbers: the old ones of the same session, in order
+            $free = [];
+            foreach ($unpaid as $r) {
+                $free[(int) $r['session_id']][] = $r['receipt_no'];
+                $out[] = ['action' => 'removed', 'receipt_no' => $r['receipt_no'], 'period' => $r['period_start'] . ' – ' . $r['period_end'], 'cycle' => $cycleLabel($r['billing_cycle']), 'old' => (float) $r['total'], 'new' => null];
+            }
+            $new = [];
+            foreach ($periods as $p) {
+                $c     = $this->calc($school, $p['session'], $p, $pkg);
+                $no    = array_shift($free[(int) $p['session']['id']]) ?? null;
+                $new[] = [$p, $c, $no];
+                $out[] = ['action' => 'added', 'receipt_no' => $no ?? '(new number)', 'period' => $p['start']->format('Y-m-d') . ' – ' . $p['end']->format('Y-m-d'), 'cycle' => $cycleLabel($c['cycle']) . ($p['kind'] === 'Pro-rata' ? ' (pro-rata)' : ''), 'old' => null, 'new' => (float) $c['total']];
+            }
+            if ($dry) {
+                return $out;
+            }
+            $note = mb_substr('Billing changed' . ($why !== '' ? ' (' . $why . ')' : '') . ': replaced unpaid ' . implode(', ', array_map(static fn ($r) => $r['receipt_no'] . ' ' . $cycleLabel($r['billing_cycle']) . ' ₹' . number_format((float) $r['total']), $unpaid)), 0, 255);
+            $this->db->transStart();
+            $this->db->table('subscription_receipts')->whereIn('id', array_column($unpaid, 'id'))->where('paid_on', null)->delete();
+            foreach ($new as [$p, $c, $no]) {
+                $row = $this->receiptRow($school, $p, $c, $no ?? $this->nextReceiptNo($p['session'])) + ['revised_at' => date('Y-m-d H:i:s'), 'revision_note' => $note];
+                $this->db->table('subscription_receipts')->insert($row);
+            }
+            $this->db->transComplete();
+
+            return $out;
+        }
+
+        /* ---- same cycle: re-calculate each unpaid receipt in place ---- */
+        foreach ($unpaid as $r) {
             $period = ['start' => self::date($r['period_start']), 'end' => self::date($r['period_end']), 'kind' => $r['kind']];
-            $c      = $this->calc(['billing_cycle' => $r['billing_cycle']] + $school, ['id' => (int) $r['session_id'], 'label' => $r['label']], $period, $pkg);
+            $c      = $this->calc($school, ['id' => (int) $r['session_id'], 'label' => $r['label']], $period, $pkg);
             if ((float) $c['total'] === (float) $r['total'] && (int) $c['package_id'] === (int) $r['package_id']) {
                 continue;
             }
             $per   = $c['pricing_type'] === 'per_student';
-            $out[] = ['id' => (int) $r['id'], 'receipt_no' => $r['receipt_no'], 'period' => $r['period_start'] . ' – ' . $r['period_end'], 'old' => (float) $r['total'], 'new' => (float) $c['total'], 'package' => $c['package']];
+            $out[] = ['action' => 'repriced', 'receipt_no' => $r['receipt_no'], 'period' => $r['period_start'] . ' – ' . $r['period_end'], 'cycle' => $cycleLabel($r['billing_cycle']), 'old' => (float) $r['total'], 'new' => (float) $c['total']];
             if ($dry) {
                 continue;
             }
-            $oldPkg = $this->db->table('packages')->select('name')->where('id', $r['package_id'])->get()->getRow()->name ?? '';
             $this->db->table('subscription_receipts')->where('id', $r['id'])->where('paid_on', null)->update([
                 'package_id' => $c['package_id'], 'students_counted' => $per ? $c['students'] : null, 'students_billed' => $per ? $c['billed'] : null,
                 'rate_per_student' => $per ? $c['rate'] : null, 'annual_price' => $c['annual'], 'adjust_pct' => $c['adjust_pct'],
                 'amount' => $c['amount'], 'tax' => $c['tax'], 'total' => $c['total'], 'revised_at' => date('Y-m-d H:i:s'),
-                'revision_note' => mb_substr('Re-priced' . ($why !== '' ? ' (' . $why . ')' : '') . ': ' . $oldPkg . ' ₹' . number_format((float) $r['total']) . ' → ' . $c['package'] . ' ₹' . number_format($c['total']), 0, 255),
+                'revision_note' => mb_substr('Re-priced' . ($why !== '' ? ' (' . $why . ')' : '') . ': ' . $oldPkgName($r['package_id']) . ' ₹' . number_format((float) $r['total']) . ' → ' . $c['package'] . ' ₹' . number_format($c['total']), 0, 255),
             ]);
         }
 
         return $out;
+    }
+
+    /** One line per change, for messages and the school history */
+    public static function describe(array $rows): string
+    {
+        return implode(', ', array_map(static fn ($r) => match ($r['action']) {
+            'removed' => $r['receipt_no'] . ' (' . $r['cycle'] . ' ₹' . number_format((float) $r['old']) . ') replaced',
+            'added'   => $r['receipt_no'] . ' ' . $r['cycle'] . ' ' . $r['period'] . ' ₹' . number_format((float) $r['new']),
+            default   => $r['receipt_no'] . ' ₹' . number_format((float) $r['old']) . ' → ₹' . number_format((float) $r['new']),
+        }, $rows));
     }
 
     /** Next receipt for every active school within $days (overview "upcoming" list). */
