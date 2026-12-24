@@ -231,6 +231,12 @@ The React Native app (repo **app_elexir_school**) signs in with the same account
 - Push notifications: `POST /api/v1/device` (see App & Push).
 - Migration 47 adds `api_tokens` and `api_sso_codes`.
 
+### Student & staff photos
+- **Student Mgmt → Student Photos** (pick class & section) and **Staff Mgmt → Staff Photos** (all staff or one department): a card per person showing who still has no photo, with counts.
+- Two ways for each photo: **Crop** – choose a file or take one with the phone camera (📷), then move / zoom (slider, mouse wheel or pinch) / rotate it inside a passport frame; or **Direct upload** – the file is used as it is and fitted to the frame automatically (best for ready passport photos; phone photos are turned upright).
+- “After saving, go to the next one without a photo” opens the next person straight away, the same way (crop or direct) – quick for a whole class.
+- Every photo is saved as a 500 × 600 JPEG (5:6, the ID-card shape); the server re-draws it, so camera details (EXIF, location) are removed and only real JPG / PNG / WebP images are accepted (8 MB max). Replacing or removing a photo deletes the old file. Needs the Students / Staff permission at “full”; class / section scope applies.
+
 ### App & Push (Firebase)
 - **Configuration → App & Push** (school admin only): upload the Firebase **service-account key** (`.json` from Firebase console → Project settings → Service accounts → Generate new private key) with a step-by-step guide on the page. The file is checked (a `google-services.json` is recognised and refused), the private key is **encrypted** (libsodium; key `secrets.key` in .env, or generated once in `writable/keys/secrets.key` – never committed) and never shown again; the page shows only project id, service account and the last characters of the key id. Check connection, send a test to your own phone, remove / replace the key, choose events.
 - **Pushes**: homework & diary / circulars & notices / messages → the students' and parents' app logins of every recipient; leave approved / rejected → the staff member. Sent through FCM HTTP v1 (signed JWT → Google access token, cached 50 min); phones that uninstalled the app are forgotten automatically.

@@ -204,6 +204,10 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->get('fees/receipts/list', 'FeeReports::receiptsList/$1');
     $routes->get('fees/receipts/totals', 'FeeReports::receiptsTotals/$1');
     $routes->get('staff', 'Staff::index/$1');                                                      // staff management
+    $routes->get('staff/photos', 'Photos::staff/$1');                                                // department-wise staff photo crop or direct upload
+    $routes->get('staff/photos/list', 'Photos::staffList/$1');
+    $routes->post('staff/photos/(:num)', 'Photos::staffUpload/$1/$2');
+    $routes->post('staff/photos/(:num)/remove', 'Photos::staffRemove/$1/$2');
     $routes->get('staff/disabled', 'Staff::disabled/$1');
     $routes->get('staff/list', 'Staff::list/$1');
     $routes->get('staff/new', 'Staff::new/$1');
@@ -227,6 +231,10 @@ $routes->group('s/(:segment)/admin', ['namespace' => 'App\Controllers\School', '
     $routes->post('masters/list/(:num)/delete', 'Masters::deleteMaster/$1/$2');
     $routes->get('students', 'Students::index/$1');
     $routes->get('students/list', 'Students::list/$1');
+    $routes->get('students/photos', 'Photos::students/$1');                                          // class / section-wise photo crop or direct upload
+    $routes->get('students/photos/list', 'Photos::studentList/$1');
+    $routes->post('students/photos/(:num)', 'Photos::studentUpload/$1/$2');
+    $routes->post('students/photos/(:num)/remove', 'Photos::studentRemove/$1/$2');
     $routes->get('students/caste', 'BulkStudents::caste/$1');                                      // class-wise religion / category / caste
     $routes->get('students/houses', 'Houses::index/$1');                                           // house assign with auto-share
     $routes->get('students/houses/data', 'Houses::data/$1');
